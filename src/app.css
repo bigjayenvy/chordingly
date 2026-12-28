@@ -107,6 +107,10 @@ fieldset {
 
 .theme-option input {
   margin: 0;
-  outline: none;
   accent-color: var(--ink);
+}
+
+/* The ring goes around the whole button instead. */
+.theme-option input:focus-visible {
+  outline: none;
 }
