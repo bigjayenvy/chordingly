@@ -119,13 +119,17 @@ fieldset {
 }
 
 .button {
+  display: flex;
   flex: 1;
+  align-items: center;
+  justify-content: center;
   min-height: var(--space-16);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: none;
   color: var(--ink);
   cursor: pointer;
+  text-decoration: none;
   touch-action: manipulation;
 }
 
@@ -144,16 +148,69 @@ fieldset {
 
 .song {
   display: grid;
-  gap: var(--space-1);
-  width: 100%;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-4);
   min-height: var(--space-16);
   padding: var(--space-3) var(--space-4);
-  border: 0;
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
-  text-align: start;
-  cursor: pointer;
+  text-decoration: none;
+}
+
+.song-credit {
+  grid-row: 2;
+}
+
+.song-chords {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+/* Home */
+
+.home {
+  gap: var(--space-8);
+}
+
+.home header {
+  text-align: center;
+}
+
+.home .logo img {
+  margin-inline: auto;
+}
+
+.search {
+  width: 100%;
+  min-height: var(--space-16);
+  padding-inline: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  appearance: none;
+}
+
+.search::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.actions .link {
+  justify-self: center;
+}
+
+.home section > .body,
+.actions .muted + .button {
+  margin-top: var(--space-2);
 }
 
 /* Song ready */
@@ -486,6 +543,8 @@ fieldset {
 }
 
 .link {
+  display: flex;
+  align-items: center;
   min-height: var(--space-16);
   padding-inline: var(--space-2);
   border: 0;

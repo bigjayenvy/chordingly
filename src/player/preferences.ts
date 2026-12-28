@@ -33,3 +33,16 @@ export async function loadPreferences(songId: string): Promise<SongPreferences> 
   const [view, bpm, key] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId)])
   return { view, bpm, key }
 }
+
+const RECENT_LIMIT = 5
+
+/** Ids of the songs played last, newest first. */
+export async function loadRecent(): Promise<string[]> {
+  const saved = await readSetting('recent')
+  return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : []
+}
+
+export async function addRecent(songId: string) {
+  const others = (await loadRecent()).filter((id) => id !== songId)
+  await writeSetting('recent', [songId, ...others].slice(0, RECENT_LIMIT))
+}
