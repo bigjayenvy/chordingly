@@ -1,0 +1,138 @@
+# Chordingly build spec, Phase 1
+
+## Goal
+
+Someone at a campfire can open the site, choose or add a song, and play it from start to finish without touching the screen.
+
+**First audience:** campfire players. **Not in Phase 1:** accounts, payments, set-lists, group play, tabs, publishing, microphone listening. Hide any button for these rather than showing it disabled.
+
+## Stack
+
+- Vite, React and TypeScript
+- IndexedDB for songs and settings
+- Installable web app that works offline (service worker)
+- Vitest for the parser and timing, Playwright for main journeys
+- Static hosting. There is no backend in Phase 1.
+
+## Screens
+
+### 1. Home
+- Logo, then the line: `Play chords accordingly`
+- Search field, placeholder: `Search a song`. It searches the included library and the user's own songs.
+- Main button: `Add a Song`. Label below it: `Paste a song from the web`
+- Link: `Try the demo` (plays Tiny Sun)
+- First visit: a `Ready to play` list with the three library songs. After that, `Recent` comes first and `Ready to play` stays below it.
+- No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
+
+### 2. Add a song
+1. **Add:** a large text box. Accept chords-over-lyrics text and ChordPro.
+2. **Check:** show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. Allow a line to be changed between chords, lyrics and section.
+3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line.
+4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.
+5. Save on the device and open Song ready.
+
+### 3. Song ready
+Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View. Then one large `Play` button.
+- Hide a credit row when it is empty.
+- Changing the key transposes the chords.
+
+### 4. Player
+**Default view by width:** Campfire View below 768px, Sheet View from 768px. Remember the user's own choice after that.
+
+- **Campfire View:** the current line as large as fits, chords above the right words, and the next line below in `ink-next`.
+- **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
+- **Always visible:** section name and beat dots.
+- **Count-in:** one bar at the song's tempo. Also use it on every resume.
+- **Controls:** fade after 3 seconds of play.
+
+| Action | Result |
+|---|---|
+| Tap an empty area | Pause and show controls |
+| Tap a line while paused | Move to that line |
+| Tap a section | Jump to that section |
+| Slower / Faster | Change by 2 BPM and remember it |
+| Space, or a page-turn pedal | Pause or resume |
+
+### 5. Chord pop-up
+- **Touch:** tap a chord to open it, and tap again or elsewhere to close. That closing tap must not pause the song.
+- **Mouse:** hover to open, leave to close. **Keyboard:** focus to open, Escape to close.
+- Shows the name, six strings, frets, open and muted strings, and finger numbers.
+- Opening it never pauses the song. It must not cover the current line. Flip or move it if there is no room.
+- Reference shape, GM7, low E to high e: frets `3 2 0 0 0 2`, fingers `3 1 - - - 2`.
+- Cover major, minor, 7, M7/maj7, m7, sus2, sus4, add9, dim and slash chords. If a shape is unknown, say `No shape for this chord yet`.
+
+## Song data
+
+```ts
+type Song = {
+  id: string; title: string;
+  originalArtist?: string; composer?: string;
+  rights: 'public-domain' | 'original' | 'licensed' | 'private';
+  key?: string; capo: number; bpm: number;
+  beatsPerBar: number; barsPerLine: number; pickupBeats: number;
+  sections: { name: string; lines: Line[] }[];
+};
+type Line = { lyric: string; chords: { name: string; at: number }[]; bars?: number };
+```
+
+`at` is the position in the lyric. `bars` overrides `barsPerLine` for one line. Songs a user adds always get `rights: 'private'`.
+
+Files in `songs/` are ChordPro with a few extra `x_` fields that match this type.
+
+## Timing
+
+- Line length in seconds = bars x beatsPerBar x 60 / bpm.
+- Lines start on the first full bar. Pickup words are sung just before it, so move the highlight early by `pickupBeats`.
+- Work from a clock (`performance.now()` or the audio clock), never by adding up timer ticks, so it does not drift.
+- A tempo change keeps the current position within the line.
+- Keep the screen awake while playing (Screen Wake Lock). Ask for it again when the tab returns, and carry on quietly where it is not supported.
+
+## Parser rules
+
+- A line is a chord line when nearly all its words are valid chords. Watch for lyric words such as "A" and "Am".
+- Read section names such as `[Verse 1]`, `Chorus:` and `[Intro]`.
+- Keep chord positions when tabs or uneven spaces are used.
+- Ignore tab staves for now and tell the user they were skipped.
+- Treat pasted text as plain text. Never render it as HTML.
+
+## Library
+
+- `amazing-grace.cho`, `auld-lang-syne.cho`, `red-river-valley.cho`: public domain, shown in the library.
+- `tiny-sun.cho`: our own demo song.
+- The chords, tempos and bars are simple starting arrangements. A guitarist must play each one through before launch.
+
+## Accessibility
+
+- Text contrast of at least 4.5:1 in both themes. Player controls at least 64px high.
+- Never show the current line or beat by colour alone.
+- When reduced motion is on, change lines without sliding.
+- Everything works with a keyboard.
+
+## Done when
+
+1. A new visitor can start Amazing Grace in two taps from Home.
+2. A typical chords-over-lyrics sheet can be pasted, checked and playing in under a minute.
+3. After a five-minute song, the highlight is within 100 ms of where the tempo says it should be.
+4. The phone stays awake for a whole song on current iPhone and Android browsers that support it.
+5. After one visit, the library and saved songs open and play in aeroplane mode.
+6. No network request ever contains lyrics or chords.
+7. Three guitarists each finish a song without touching the screen.
+
+## Build steps
+
+1. Project setup, tokens, fonts and both themes
+2. Song type, ChordPro parser and the included songs, with tests
+3. Timing engine, with tests
+4. Campfire View, then Sheet View
+5. Chord pop-up and transposing
+6. Home and search
+7. Add a song: paste, check, details, tempo
+8. Offline, install and wake lock
+9. Accessibility pass and real-phone testing
+
+## Later phases, for context only
+
+2. **Set-lists:** order, notes, per-set key and tempo, next-up screen.
+3. **Group play:** a read-only live mirror of the leader's screen, joined by link or QR code, showing the original artist and composer. This sends lyrics to other people, so it needs legal advice before launch. Use the `rights` field to control which songs can be mirrored.
+4. **Accounts and premium:** sync, and publishing original songs with approval.
+5. **Licensed songs, tabs with lyrics below them, and listening for when the player stops.**

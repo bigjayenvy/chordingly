@@ -1,0 +1,67 @@
+Chordingly turns a chord sheet into something you can play from start to finish without touching the screen. The brand should feel like the friend who holds the songbook up to the firelight: warm, useful and never in the way.
+
+## The idea
+
+The name joins **chord** and **accordingly**. The app keeps time with the song and moves accordingly, so the line under the logo is **Play accordingly.**
+
+Everything in the brand comes from one image: a chord sitting above a line of a song, lit, with the next line waiting below it.
+
+## Personality
+
+- **Easygoing.** A campfire has no front row. Beginners are welcome.
+- **Ready.** It is already on the next line when you get there.
+- **Clear.** Big words and few of them.
+- **Generous.** Songs are better with more people playing.
+
+## How we write
+
+Write like a bandmate talking between songs. Use "you" for the player and "we" sparingly. Use sentence case, contractions and short sentences. No emoji in the app.
+
+| Moment | Write | Not |
+|---|---|---|
+| Home search | Search a song | Search our song database |
+| Paused | Paused at Verse 2. Ready when you are. | Playback interrupted |
+| Import problem | We couldn't read two chords. Tap them to fix. | Error: invalid input |
+| Joining a group | You're in. Waiting for Sam to start. | Connection established |
+| End of a set | That's the set. Nice one. | Session complete |
+
+Music puns are for headlines only, one at a time. Never joke in an error message.
+
+## Colour
+
+Start from `ground`, deep pine at night. Most of the screen stays quiet so two warm colours can do the work:
+
+- `ember` is the brand and the one main action on a screen. Put `on-ember` on top of it.
+- `chord` marks chords, the current beat and the ring around where you are, and nothing else. It is yellow at night and burnt orange in Daylight. Players learn that it means "play this".
+- `ink` is the current line. `ink-next` is the line that is waiting.
+- `glow` and `pine` are for posters, posts and covers. They are not interface colours.
+
+The dark theme is the default. Use Daylight outdoors in the sun. Never show state by colour alone: the current line is also larger, and the current beat is also filled.
+
+## Type
+
+- **Bricolage Grotesque** (`display`, `title`, `heading`) is the brand's voice. It is a little uneven, like hand-painted gig lettering. Use it for headlines, never for lyrics.
+- **Atkinson Hyperlegible Next** (`lyric-now`, `lyric-next`, `chord-now`, `body`, `label`, `small`) was drawn for readers with low vision. It keeps similar letters apart, which matters at arm's length in the dark.
+- **Atkinson Hyperlegible Mono** (`sheet`) keeps chords lined up over words in Sheet View and tabs.
+
+## Shape and space
+
+Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`.
+
+Keep `space-4` at the sides of a phone screen. Player controls are at least `space-16` high.
+
+## The song-line pattern
+
+Dots over rounded bars: chords over lyrics. Use it large, on one flat colour, with a single row lit. Do not run it behind text.
+
+## Motion
+
+Things move at the speed of the song. Lines slide up on the beat and the next line brightens as it arrives. Nothing bounces. When someone has asked their device for less motion, swap lines without sliding.
+
+## Icons and pictures
+
+Use simple rounded line icons, 2px thick, always beside a word. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
+
+## Accessibility
+
+Focus is a solid 3px `focus` ring, 3px clear of the control. Body text is never below `body`, and nothing is below `small`.
