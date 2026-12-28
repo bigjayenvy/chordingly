@@ -31,6 +31,21 @@ async function pass(page: Page, ms: number) {
   await page.clock.runFor(50)
 }
 
+const savedView = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const open = indexedDB.open('chordingly')
+        open.onsuccess = () => {
+          const read = open.result.transaction('settings').objectStore('settings').get('view')
+          read.onsuccess = () => {
+            open.result.close()
+            resolve(read.result)
+          }
+        }
+      }),
+  )
+
 test('opens Campfire View on a phone and Sheet View on a big screen', async ({ page, isMobile }) => {
   await open(page)
   await expect(page.locator(isMobile ? '.campfire' : '.sheet-view')).toBeVisible()
@@ -38,6 +53,8 @@ test('opens Campfire View on a phone and Sheet View on a big screen', async ({ p
   await page.keyboard.press('Space')
   await page.clock.runFor(50)
   await button(page, isMobile ? 'Sheet View' : 'Campfire View').click()
+  // Saving takes a moment, and a reload would cut it off.
+  await expect.poll(() => savedView(page)).toBe(isMobile ? 'sheet' : 'campfire')
   await page.reload()
   await page.clock.runFor(50)
   await expect(page.locator(isMobile ? '.sheet-view' : '.campfire')).toBeVisible()

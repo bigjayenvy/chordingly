@@ -1,0 +1,222 @@
+import { useState, type ReactNode } from 'react'
+import type { Draft } from '../songs/draft'
+import { changeKind, isClear, moveChord, repeated, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
+import type { Section } from '../songs/types'
+import { Problem, StepPage } from './AddSong'
+import { StackedLine } from './StackedLine'
+
+type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void }
+type Selected = { row: number; chord?: number }
+
+const KINDS: [RowKind, string][] = [
+  ['chords', 'Chords'],
+  ['lyrics', 'Lyrics'],
+  ['section', 'Section'],
+]
+
+/** Shows what we read, and lets every chord and line be put right. */
+export function CheckSong({ draft, onDraft, onNext }: Props) {
+  const { rows, skippedTabs } = draft
+  const [selected, setSelected] = useState<Selected>()
+  const [problem, setProblem] = useState('')
+  const blocks = toBlocks(rows)
+  const unclear = rows.flatMap((row) => row.chords).filter((chord) => !isClear(chord.name)).length
+  const hasChords = rows.some((row) => row.chords.length)
+
+  function setRows(next: Row[], keep?: Selected) {
+    setProblem('')
+    setSelected(keep)
+    onDraft({ ...draft, rows: next })
+  }
+  const setRow = (index: number, row: Row, keep?: Selected) =>
+    setRows(rows.map((r, i) => (i === index ? row : r)), keep)
+  const removeRow = (index: number) =>
+    // The line below must not join up with the chords above the one that went.
+    setRows(rows.map((r, i) => (i === index + 1 ? { ...r, gap: true } : r)).filter((_, i) => i !== index))
+
+  const toggle = (next: Selected) =>
+    setSelected(selected?.row === next.row && selected.chord === next.chord ? undefined : next)
+
+  function editor({ row: index, chord }: Selected) {
+    const row = rows[index]!
+    const at = chord !== undefined ? row.chords[chord] : undefined
+    return (
+      <div className="editor" role="group" aria-label={at ? `Change ${at.name || 'chord'}` : 'Change this line'}>
+        {at && (
+          <>
+            <label className="body">
+              <span className="label">Chord</span>
+              <input
+                className="field body"
+                value={at.name}
+                spellCheck={false}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                onChange={(event) => {
+                  const chords = row.chords.map((c) => (c === at ? { ...c, name: event.target.value.trim() } : c))
+                  setRow(index, { ...row, chords }, { row: index, chord })
+                }}
+                onKeyDown={(event) => event.key === 'Enter' && close()}
+              />
+            </label>
+            <div className="controls-main">
+              {([['Move left', -1], ['Move right', 1]] as const).map(([name, by]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="button label"
+                  onClick={() => {
+                    const moved = moveChord(rows, index, chord!, by)
+                    setRows(moved.rows, { row: index, chord: moved.chord })
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+              <button type="button" className="button label" onClick={() => removeChord(index, chord!)}>
+                Delete
+              </button>
+            </div>
+          </>
+        )}
+        <fieldset className="theme-switch">
+          <legend className="label">This line is</legend>
+          {KINDS.map(([kind, name]) => (
+            <label key={kind} className="theme-option label">
+              <input
+                type="radio"
+                name="kind"
+                checked={row.kind === kind}
+                onChange={() => setRow(index, changeKind(row, kind), { row: index })}
+              />
+              {name}
+            </label>
+          ))}
+        </fieldset>
+        <div className="controls-main">
+          {!at && (
+            <button type="button" className="button label" onClick={() => removeRow(index)}>
+              Remove line
+            </button>
+          )}
+          <button type="button" className="button label" onClick={close}>
+            Done
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  function removeChord(index: number, chord: number) {
+    const row = rows[index]!
+    const chords = row.chords.filter((_, i) => i !== chord)
+    if (chords.length) setRow(index, { ...row, chords })
+    else removeRow(index)
+  }
+
+  /** An emptied chord means it should go. */
+  function close() {
+    const name = selected?.chord !== undefined && rows[selected.row]?.chords[selected.chord]?.name
+    if (name === '') removeChord(selected!.row, selected!.chord!)
+    else setSelected(undefined)
+  }
+
+  const cards: { section?: { row: number; name: string }; lines: ReactNode[] }[] = []
+  const names: Section[] = []
+  for (const block of blocks) {
+    if (block.kind === 'section') {
+      cards.push({ section: block, lines: [] })
+      names.push({ name: block.name, lines: [] })
+      continue
+    }
+    if (!cards.length) {
+      cards.push({ lines: [] })
+      names.push({ name: '', lines: [] })
+    }
+    names.at(-1)!.lines.push(block.line)
+    const first = (block.chords ?? block.lyrics)!
+    const isOpen = selected && (selected.row === block.chords || selected.row === block.lyrics)
+    const whole = { row: block.lyrics ?? block.chords! }
+    cards.at(-1)!.lines.push(
+      <li key={first}>
+        <div
+          className={isOpen ? 'check-line open' : 'check-line'}
+          onClick={(event) => {
+            const chord = (event.target as Element).closest<HTMLElement>('[data-chord]')?.dataset.chord
+            toggle(chord ? { row: block.chords!, chord: Number(chord.split('-')[1]) } : whole)
+          }}
+        >
+          <StackedLine
+            line={block.line}
+            index={first}
+            isClear={isClear}
+            open={isOpen && selected.chord !== undefined ? `${selected.row}-${selected.chord}` : undefined}
+          />
+          <button type="button" className="line-button label">
+            Change this line
+          </button>
+        </div>
+        {isOpen && editor(selected)}
+      </li>,
+    )
+  }
+
+  return (
+    <StepPage
+      title="Does this look right?"
+      intro={
+        <>
+          <p role="status">
+            {!hasChords
+              ? "We couldn't find any chords. Tap a line to change what it is."
+              : unclear === 1
+                ? 'One chord needs a look. Tap it to fix.'
+                : unclear
+                  ? `${unclear} chords need a look. Tap them to fix.`
+                  : 'Tap a chord or a line to change it.'}
+          </p>
+          {skippedTabs && <p>We skipped the guitar tab. We can't read it yet.</p>}
+        </>
+      }
+    >
+      {cards.map(({ section, lines }, i) => (
+        <section key={i} className="check-section">
+          {section && (
+            <>
+              <h2>
+                <button
+                  type="button"
+                  className="heading-button label"
+                  aria-expanded={selected?.row === section.row}
+                  onClick={() => toggle({ row: section.row })}
+                >
+                  {section.name}
+                </button>
+              </h2>
+              {selected?.row === section.row && editor(selected)}
+            </>
+          )}
+          {lines.length > 0 ? (
+            <ul className="check-card sheet">{lines}</ul>
+          ) : (
+            <p className="body muted">
+              {repeated(names, i) ? `Plays ${repeated(names, i)!.name} again.` : 'Nothing under this one, so we skip it.'}
+            </p>
+          )}
+        </section>
+      ))}
+      <Problem>{problem}</Problem>
+      <button
+        type="button"
+        className="button main label"
+        onClick={() => {
+          if (toSections(rows).length) onNext()
+          else setProblem('There are no lines left to play. Go back and paste the song again.')
+        }}
+      >
+        Looks right
+      </button>
+    </StepPage>
+  )
+}

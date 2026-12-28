@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { addRecent, loadPreferences, loadRecent, type SongPreferences } from './player/preferences'
+import { saveOwnSong } from './storage/songs'
+import { EMPTY_DRAFT } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
@@ -7,25 +9,33 @@ import { AddSong } from './ui/AddSong'
 import { Home } from './ui/Home'
 import { Player } from './ui/Player'
 import { SongReady } from './ui/SongReady'
-import { goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
+import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
-const SONGS = [...librarySongs, demoSong]
-
-export function App({ initialTheme }: { initialTheme: Theme }) {
+export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initialSongs: Song[] }) {
   const [theme, setTheme] = useState(initialTheme)
+  const [ownSongs, setOwnSongs] = useState(initialSongs)
+  // The song being added. Kept here so leaving to look something up loses nothing.
+  const [draft, setDraft] = useState(EMPTY_DRAFT)
   // Kept here so the search is still there after looking at a song.
   const [query, setQuery] = useState('')
   // The song started from inside the app. Then Stop can go back, and the
   // player may start by itself. After a reload it waits for Play.
   const [started, setStarted] = useState<string>()
   const route = useRoute()
-  const song = 'id' in route ? SONGS.find((s) => s.id === route.id) : undefined
+  const songs = [...ownSongs, ...librarySongs, demoSong]
+  const song = 'id' in route ? songs.find((s) => s.id === route.id) : undefined
   const recent = useRecent(!song)
 
   // A new screen starts at its top.
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [route.screen])
+  }, [address(route)])
+
+  async function saveSong(added: Song) {
+    await saveOwnSong(added)
+    await addRecent(added.id)
+    setOwnSongs((own) => [...own, added])
+  }
 
   function changeTheme(next: Theme) {
     setTheme(next)
@@ -44,13 +54,15 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
       />
     )
   }
-  if (route.screen === 'add') return <AddSong onBack={() => goTo({ screen: 'home' })} />
+  if (route.screen === 'add') {
+    return <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} />
+  }
   if (!recent) return null
   return (
     <Home
-      songs={SONGS}
-      library={librarySongs}
-      recent={recent.flatMap((id) => SONGS.find((s) => s.id === id) ?? [])}
+      songs={songs}
+      library={librarySongs.concat([...ownSongs].sort(byTitle))}
+      recent={recent.flatMap((id) => songs.find((s) => s.id === id) ?? [])}
       demo={demoSong}
       query={query}
       onQuery={setQuery}
@@ -60,6 +72,8 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
     />
   )
 }
+
+const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)
 
 /** Reads the recent songs each time Home is about to show. */
 function useRecent(show: boolean) {

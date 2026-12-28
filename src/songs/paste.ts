@@ -1,0 +1,299 @@
+import { parseChordName } from '../chords/names'
+import { parseChordPro, readDirective, SECTION_WORDS, sectionHeading, TAB_STAVE, type ParsedSong } from './chordpro'
+import type { Chord, Line, Section } from './types'
+
+// Reads a song pasted from anywhere: chords over lyrics, or ChordPro. The
+// result is a list of rows, so a row we read wrongly can be changed by hand.
+
+export type RowKind = 'chords' | 'lyrics' | 'section'
+
+export type Row = {
+  kind: RowKind
+  /** The row as it was pasted. */
+  text: string
+  /** For a chords row, always in order of position. */
+  chords: Chord[]
+  /** There was a blank line above, so this isn't sung to the chords above it. */
+  gap: boolean
+}
+
+export type Pasted = {
+  rows: Row[]
+  /** Whatever the sheet said about itself. */
+  details: Partial<Omit<ParsedSong, 'sections'>>
+  skippedTabs: boolean
+}
+
+export function readPasted(pasted: string): Pasted {
+  const text = pasted
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/[\u00A0\u2000-\u200A\u202F]/g, ' ')
+    .replace(/\r\n?/g, '\n')
+  const lines = text.split('\n').map(expandTabs)
+  return lines.some(hasInlineChords) ? readChordPro(text) : readSheet(lines, text)
+}
+
+/** Chords we can name, and "no chord", which sheets use as an instruction. */
+export const isClear = (name: string) => /^n\.?c\.?$/i.test(name) || parseChordName(name) !== undefined
+
+/** Tabs jump to the next eighth column, for chords and lyrics alike. */
+function expandTabs(line: string) {
+  let out = ''
+  for (const ch of line) out += ch === '\t' ? ' '.repeat(8 - (out.length % 8)) : ch
+  return out
+}
+
+/** True for "A[G]mazing grace", but not for "[Verse 1]" or a row of "[G] [D]". */
+function hasInlineChords(line: string) {
+  const inBrackets = [...line.matchAll(/\[([^[\]]+)\]/g)].map((m) => m[1]!.trim())
+  return inBrackets.some((name) => parseChordName(name)) && /\p{L}/u.test(line.replace(/\[[^[\]]*\]/g, ''))
+}
+
+function readChordPro(text: string): Pasted {
+  const { song, skippedTabs } = parseChordPro(text)
+  const { sections, ...details } = song
+  const rows: Row[] = []
+  for (const { name, lines } of sections) {
+    rows.push(sectionRow(name))
+    for (const { lyric, chords } of lines) {
+      if (chords.length) rows.push({ kind: 'chords', text: chordText(chords), chords, gap: true })
+      if (lyric.trim()) rows.push(lyricsRow(lyric, !chords.length))
+    }
+  }
+  return { rows, details, skippedTabs }
+}
+
+const sectionRow = (text: string): Row => ({ kind: 'section', text, chords: [], gap: true })
+const lyricsRow = (text: string, gap: boolean): Row => ({ kind: 'lyrics', text, chords: [], gap })
+
+/** Writes chords out in columns, never letting two run together. */
+function chordText(chords: Chord[]) {
+  let out = ''
+  for (const { name, at } of chords) out = (out && `${out} `).padEnd(at) + name
+  return out
+}
+
+// Written between chords, and not chords themselves.
+const DIVIDER = /^(?:[|:/%.\-–—,]+)$/
+const REPEAT = /^\(?(?:x\d+|\d+x)\)?$/i
+const RULE = /^[\s\-=_*~]+$/
+const BARE_TAB = /^(?=.*--)(?=.*[\d|])[\s|\-\dhpbrx~/\\().]+$/
+
+/** Reads every word of a row as a chord, clear or not. */
+function readChords(text: string): Chord[] {
+  const chords: Chord[] = []
+  for (const { 0: word, index: at } of text.matchAll(/\S+/g)) {
+    if (DIVIDER.test(word)) continue
+    const name = isClear(word) ? word : word.replace(/^[[(|]+/, '').replace(/[\])|,;*.]+$/, '')
+    if (name) chords.push({ name: isClear(name) ? name : capitalised(name), at })
+  }
+  return chords
+}
+
+function capitalised(name: string) {
+  const upper = name.charAt(0).toUpperCase() + name.slice(1)
+  return isClear(upper) ? upper : name
+}
+
+// A misspelt chord, such as Dmm or Gsu4. Never an ordinary word.
+const NEARLY_CHORD = /^[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|[mM\d#b♯♭+°ø()/-]|[A-G])*$|^[A-G]\S{0,4}\d$/
+// Good chord names, but also how a lyric line starts: "Go", "Do".
+const ALSO_A_WORD = /^[A-G]o$/
+
+/** Nearly every word is a chord. "Am I" and "A long time" are lyrics. */
+function isChordLine(text: string) {
+  const words = [...text.matchAll(/\S+/g)].map((m) => m[0]).filter((w) => !DIVIDER.test(w) && !REPEAT.test(w))
+  // Read as written: a lower-case "a" or "am" is a word.
+  const names = words.map((w) => (isClear(w) ? w : w.replace(/^[[(|]+/, '').replace(/[\])|,;*.]+$/, '')))
+  const certain = names.filter((n) => isClear(n) && !ALSO_A_WORD.test(n)).length
+  const likely = names.filter((n) => isClear(n) || NEARLY_CHORD.test(n)).length
+  return certain > 0 && likely / names.length >= 0.75
+}
+
+/** Headings as people type them: [Verse 1], (Chorus), CHORUS x2, [Riff]. */
+function looseHeading(line: string): string | undefined {
+  const text = line.trim()
+  const strict = sectionHeading(text)
+  if (strict) return strict
+  const inside = text.match(/^\[([^[\]]+)\]:?$/)?.[1] ?? text.match(/^\(([^()]+)\):?$/)?.[1]
+  const name = (inside ?? text).replace(/:$/, '').trim()
+  if (SECTION_WORDS.test(name.replace(/\s*\(?(?:x\s?\d+|\d+\s?x)\)?$/i, ''))) return name
+  return text.startsWith('[') && inside && !isChordLine(inside) ? name : undefined
+}
+
+function readSheet(lines: string[], text: string): Pasted {
+  // Directives can still give the title and key when the chords sit above.
+  const { sections: _, ...details } = parseChordPro(text).song
+  const given: Pasted['details'] = lines.some((l) => readDirective(l)) ? { ...details } : {}
+  const rows: Row[] = []
+  let skippedTabs = false
+  let gap = false
+  let inHeader = true
+
+  // Some sites put a blank line between every two lines. Then it means nothing.
+  const doubleSpaced = lines.length > 3 && !lines.some((l, i) => l.trim() && lines[i + 1]?.trim())
+
+  for (const line of lines) {
+    const directive = readDirective(line)
+    if (directive) {
+      if (directive.name.startsWith('start_of_') && !/_(tab|grid)$/.test(directive.name)) {
+        const kind = directive.name.slice('start_of_'.length)
+        rows.push(sectionRow(directive.value || kind.charAt(0).toUpperCase() + kind.slice(1)))
+      }
+      continue
+    }
+    const isTab = TAB_STAVE.test(line) || BARE_TAB.test(line)
+    if (isTab) skippedTabs = true
+    if (isTab || !line.trim() || RULE.test(line)) {
+      gap = !doubleSpaced
+      continue
+    }
+    if (inHeader && readFact(line, given)) continue
+
+    const heading = looseHeading(line)
+    const [, start = '', rest = ''] = line.match(/^\s*(\[[^[\]]+\]|\([^()]+\)|[^:]+:)\s*(\S.*)$/) ?? []
+    const opening = heading ?? (isChordLine(rest) ? looseHeading(start) : undefined)
+    if (opening) {
+      inHeader = false
+      rows.push(sectionRow(opening))
+      if (heading) {
+        gap = false
+        continue
+      }
+    }
+    const body = opening ? rest : line
+    if (isChordLine(body)) {
+      inHeader = false
+      rows.push({ kind: 'chords', text: body, chords: readChords(body), gap })
+    } else {
+      rows.push(lyricsRow(body.trimEnd(), gap))
+    }
+    gap = false
+  }
+
+  if (!given.title) takeTitle(rows, given)
+  return { rows, details: given, skippedTabs }
+}
+
+/** Lines above the song, such as "Capo: 2nd fret" or "Key: G". */
+function readFact(line: string, details: Pasted['details']): boolean {
+  const capo = line.match(/^\s*capo\b\D*(\d{1,2})\D*$/i)
+  if (capo) {
+    details.capo = Number(capo[1])
+    return true
+  }
+  const [, name, value] =
+    line.match(/^\s*(title|song|artist|composer|written by|key|tempo|bpm|time|time signature)\s*:\s*(.+?)\s*$/i) ?? []
+  if (!name || !value) return false
+  switch (name.toLowerCase()) {
+    case 'title':
+    case 'song':
+      details.title = value
+      break
+    case 'artist':
+      details.originalArtist = value
+      break
+    case 'composer':
+    case 'written by':
+      details.composer = value
+      break
+    case 'key':
+      details.key = value
+      break
+    case 'tempo':
+    case 'bpm':
+      details.bpm = Number(value.match(/\d+/)?.[0]) || undefined
+      break
+    default:
+      details.beatsPerBar = Number(value.match(/^\d+/)?.[0]) || undefined
+  }
+  return true
+}
+
+/** One or two lines standing alone above the song are its title and artist. */
+function takeTitle(rows: Row[], details: Pasted['details']) {
+  const first = rows.findIndex((row) => row.kind !== 'lyrics')
+  if (first < 1 || first > 2 || !rows[first]!.gap) return
+  const [title, artist] = rows.splice(0, first).map((row) => row.text.trim())
+  const [, name, by] = title!.match(/^(.+?)\s+chords(?:\s+by\s+(.+))?$/i) ?? []
+  details.title = name ?? title
+  details.originalArtist ??= by ?? artist?.replace(/^by\s+/i, '')
+}
+
+/** Changes what a row is, starting again from its pasted text. */
+export function changeKind(row: Row, kind: RowKind): Row {
+  return { ...row, kind, chords: kind === 'chords' ? readChords(row.text) : [] }
+}
+
+/** What the rows make when read together. Numbers point into the rows. */
+export type Block =
+  | { kind: 'section'; row: number; name: string }
+  | { kind: 'line'; chords?: number; lyrics?: number; line: Line }
+
+export function toBlocks(rows: Row[]): Block[] {
+  const blocks: Block[] = []
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!
+    const next = rows[i + 1]
+    if (row.kind === 'section') {
+      blocks.push({ kind: 'section', row: i, name: row.text.trim() })
+    } else if (row.kind === 'lyrics') {
+      blocks.push({ kind: 'line', lyrics: i, line: { lyric: row.text.trim(), chords: [] } })
+    } else if (next?.kind === 'lyrics' && !next.gap) {
+      blocks.push({ kind: 'line', chords: i, lyrics: i + 1, line: joined(row.chords, next.text) })
+      i++
+    } else {
+      blocks.push({ kind: 'line', chords: i, line: { lyric: '', chords: row.chords } })
+    }
+  }
+  return blocks
+}
+
+/** Drops an indent the chords and lyric share, so they stay lined up. */
+function joined(chords: Chord[], text: string): Line {
+  const indent = Math.min(text.length - text.trimStart().length, chords[0]?.at ?? 0)
+  return { lyric: text.slice(indent).trimEnd(), chords: chords.map((c) => ({ ...c, at: c.at - indent })) }
+}
+
+export function toSections(rows: Row[]): Section[] {
+  const sections: Section[] = []
+  for (const block of toBlocks(rows)) {
+    if (block.kind === 'section') sections.push({ name: block.name, lines: [] })
+    else {
+      if (!sections.length) sections.push({ name: 'Song', lines: [] })
+      sections.at(-1)!.lines.push(block.line)
+    }
+  }
+  return sections
+    .map((section, i) =>
+      section.lines.length ? section : { ...section, lines: structuredClone(repeated(sections, i)?.lines ?? []) },
+    )
+    .filter((section) => section.lines.length > 0)
+}
+
+/** "[Chorus]" with nothing under it means the last chorus again. */
+export function repeated(sections: Section[], index: number): Section | undefined {
+  const plain = (name: string) => name.toLowerCase().replace(/\s*\(?(?:x\s?\d+|\d+\s?x)\)?$/, '')
+  const name = plain(sections[index]!.name)
+  return sections.slice(0, index).reverse().find((s) => s.lines.length > 0 && plain(s.name) === name)
+}
+
+/** Moves a chord one letter, or past its neighbour when there are no words. */
+export function moveChord(rows: Row[], rowIndex: number, chord: number, by: -1 | 1): { rows: Row[]; chord: number } {
+  const row = rows[rowIndex]!
+  const next = rows[rowIndex + 1]
+  const lyric = next?.kind === 'lyrics' && !next.gap ? next.text.trimEnd() : undefined
+  const chords = row.chords.map((c) => ({ ...c }))
+  const moving = chords[chord]!
+  if (lyric === undefined) {
+    const other = chords[chord + by]
+    if (!other) return { rows, chord }
+    ;[moving.at, other.at] = [other.at, moving.at]
+  } else {
+    const at = moving.at + by
+    if (at < 0 || (by > 0 && at > lyric.length)) return { rows, chord }
+    moving.at = at
+  }
+  chords.sort((a, b) => a.at - b.at)
+  return { rows: rows.map((r, i) => (i === rowIndex ? { ...row, chords } : r)), chord: chords.indexOf(moving) }
+}

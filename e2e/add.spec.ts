@@ -1,0 +1,153 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const SHEET = `Tiny Sun
+
+[Verse 1]
+G          GM7      D
+Sparks are climbing to the sky
+Em           C
+Every coal a tiny sun
+
+[Chorus]
+C            Dmm
+Sing it low, sing it high
+`
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+async function paste(page: Page, text = SHEET) {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Add a Song' }).click()
+  await page.getByRole('textbox', { name: 'Chords and words' }).fill(text)
+  await button(page, 'Next').click()
+}
+
+async function tapTempo(page: Page) {
+  const circle = page.locator('.tap-circle')
+  for (let i = 0; i < 4; i++) {
+    await circle.click()
+    await page.waitForTimeout(400)
+  }
+  await expect(circle).toContainText('beats per minute')
+}
+
+test('paste, check, details, tempo, play, and it is still there next time', async ({ page, baseURL }) => {
+  // No request may hold any of the song, and none may leave our own site.
+  const requests: string[] = []
+  page.on('request', (r) => requests.push(r.url() + (r.postData() ?? '')))
+
+  await paste(page)
+  await expect(page.getByRole('heading', { name: 'Does this look right?' })).toBeVisible()
+  await expect(page.getByText('One chord needs a look. Tap it to fix.')).toBeVisible()
+  await button(page, 'Dmm?').click()
+  await page.getByRole('textbox', { name: 'Chord' }).fill('G')
+  await button(page, 'Done').click()
+  await expect(page.getByText('Tap a chord or a line to change it.')).toBeVisible()
+  await button(page, 'Looks right').click()
+
+  await expect(page.getByLabel('Title')).toHaveValue('Tiny Sun')
+  await expect(page.getByLabel('Key')).toHaveValue('G')
+  await page.getByLabel('Title').fill('My Campfire Song')
+  await page.getByLabel('Composed by').fill('Sam')
+  await button(page, 'Next').click()
+
+  await button(page, 'Use this tempo').click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Tap the circle' })).toBeVisible()
+  await tapTempo(page)
+  await button(page, 'Use this tempo').click()
+
+  await expect(page.getByRole('heading', { name: 'My Campfire Song' })).toBeVisible()
+  await button(page, 'Play').click()
+  await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+  await expect(page.getByTestId('line-now')).toContainText('climbing')
+  await page.goBack()
+  // The steps are gone from the back button.
+  await page.goBack()
+  await expect(page.getByRole('region', { name: 'Recent' })).toContainText('My Campfire Song')
+
+  await page.reload()
+  await page.getByRole('searchbox').fill('campfire')
+  await page.getByRole('link', { name: 'My Campfire Song' }).click()
+  await button(page, 'Play').click()
+  await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+
+  for (const request of requests) {
+    expect(request.startsWith(baseURL!)).toBe(true)
+    expect(request).not.toMatch(/sparks|climbing|campfire/i)
+  }
+})
+
+test('chords can be moved and deleted, and lines changed', async ({ page }) => {
+  await paste(page)
+  await button(page, 'GM7').click()
+  await button(page, 'Move left').click()
+  await button(page, 'Move left').click()
+  // Now over the "e" that ends "are".
+  await expect(page.locator('.segment', { has: button(page, 'GM7') })).toContainText('e')
+  await button(page, 'Delete').click()
+  await expect(button(page, 'GM7')).toHaveCount(0)
+
+  await page.getByText('coal').click()
+  await page.getByRole('radio', { name: 'Section' }).check()
+  await expect(page.getByRole('heading', { name: 'Every coal a tiny sun' })).toBeVisible()
+  await page.getByRole('radio', { name: 'Lyrics' }).check()
+  await button(page, 'Remove line').click()
+  await expect(page.getByText('coal')).toHaveCount(0)
+
+  // Going back and on again keeps the fixes, as the text is the same.
+  await page.goBack()
+  await button(page, 'Next').click()
+  await expect(page.getByText('coal')).toHaveCount(0)
+})
+
+test('a line can be changed with only a keyboard', async ({ page }) => {
+  await paste(page, 'G\nSparks are\n')
+  await button(page, 'G').focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('group', { name: 'Change this line' })).toBeVisible()
+})
+
+test('says what to do when something is missing', async ({ page }) => {
+  await paste(page, '  ')
+  await expect(page.getByRole('alert')).toHaveText('Paste a song in the box first.')
+  await page.getByRole('textbox').fill('e|---0---3---|\nB|---1---0---|')
+  await button(page, 'Next').click()
+  await expect(page.getByRole('alert')).toContainText("That's guitar tab")
+  await page.getByRole('textbox').fill('G\n<b>Sparks</b> are\n')
+  await button(page, 'Next').click()
+  await expect(page.locator('.check-card')).toContainText('<b>Sparks</b>')
+  await button(page, 'Looks right').click()
+  await button(page, 'Next').click()
+  await expect(page.getByText('Give it a title, so you can find it again.')).toBeVisible()
+  await expect(page.getByLabel('Title')).toBeFocused()
+  // A reload loses the draft, so start again.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Add a song' })).toBeVisible()
+})
+
+test('says so when the song cannot be saved', async ({ page }) => {
+  await page.addInitScript(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new Error('blocked')
+    }
+  })
+  await paste(page, '{title: Mine}\n{tempo: 100}\n[G]Sparks')
+  await button(page, 'Looks right').click()
+  await button(page, 'Next').click()
+  await button(page, 'Use this tempo').click()
+  await expect(page.getByText("We couldn't save this song.")).toBeVisible()
+})
+
+test('every step fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  const fits = async () =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await paste(page)
+  await button(page, 'Dmm?').click()
+  await fits()
+  await button(page, 'Looks right').click()
+  await fits()
+  await button(page, 'Next').click()
+  await expect(page.getByRole('heading', { name: 'Tap along' })).toBeVisible()
+  await fits()
+})

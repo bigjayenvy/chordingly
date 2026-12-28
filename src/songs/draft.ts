@@ -1,0 +1,66 @@
+import { guessKey } from '../chords/guessKey'
+import { keyChoices } from '../chords/names'
+import { readPasted, toSections, type Row } from './paste'
+import type { Song } from './types'
+
+export type Details = {
+  title: string
+  originalArtist: string
+  composer: string
+  /** Empty when the key isn't known. */
+  key: string
+  capo: number
+  beatsPerBar: number
+  barsPerLine: number
+}
+
+export type Draft = {
+  text: string
+  /** What we made of `readFrom`. Kept while the text is the same, with any fixes. */
+  readFrom?: string
+  rows: Row[]
+  skippedTabs: boolean
+  details: Details
+  bpm?: number
+}
+
+export const EMPTY_DRAFT: Draft = {
+  text: '',
+  rows: [],
+  skippedTabs: false,
+  details: { title: '', originalArtist: '', composer: '', key: '', capo: 0, beatsPerBar: 4, barsPerLine: 4 },
+}
+
+export function readDraft(draft: Draft): Draft {
+  if (draft.readFrom === draft.text) return draft
+  const { rows, details, skippedTabs } = readPasted(draft.text)
+  const { title = '', originalArtist = '', composer = '', capo = 0, beatsPerBar = 4, barsPerLine = 4 } = details
+  const names = rows.flatMap((row) => row.chords.map((chord) => chord.name))
+  // A key we can't read would leave the song without a choice of keys.
+  const key = details.key && keyChoices(details.key).length ? details.key : (guessKey(names) ?? '')
+  return {
+    text: draft.text,
+    readFrom: draft.text,
+    rows,
+    skippedTabs,
+    details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
+    bpm: details.bpm,
+  }
+}
+
+export function toSong({ rows, details }: Draft, bpm: number, id: string): Song {
+  return {
+    id,
+    title: details.title.trim(),
+    originalArtist: details.originalArtist.trim() || undefined,
+    composer: details.composer.trim() || undefined,
+    rights: 'private',
+    key: details.key || undefined,
+    capo: details.capo,
+    bpm,
+    beatsPerBar: details.beatsPerBar,
+    barsPerLine: details.barsPerLine,
+    pickupBeats: 0,
+    sections: toSections(rows),
+  }
+}
