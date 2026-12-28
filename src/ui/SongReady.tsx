@@ -2,10 +2,20 @@ import { useState } from 'react'
 import { keyChoices } from '../chords/names'
 import { saveKey, saveView, type SongPreferences, type View } from '../player/preferences'
 import type { Song } from '../songs/types'
+import { Problem } from './AddSong'
 
-type Props = { song: Song; saved: SongPreferences; onPlay: () => void; onBack: () => void }
+/** Only for songs the user added. */
+export type OwnSongActions = { onEdit: (bpm: number) => void; onDelete: () => Promise<void> }
 
-export function SongReady({ song, saved, onPlay, onBack }: Props) {
+type Props = {
+  song: Song
+  saved: SongPreferences
+  own: OwnSongActions | false
+  onPlay: () => void
+  onBack: () => void
+}
+
+export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
   const keys = keyChoices(song.key)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
   const [view, setView] = useState(saved.view)
@@ -64,7 +74,42 @@ export function SongReady({ song, saved, onPlay, onBack }: Props) {
       <button className="button main label" onClick={onPlay}>
         Play
       </button>
+      {own && <OwnSong onEdit={() => own.onEdit(saved.bpm ?? song.bpm)} onDelete={own.onDelete} />}
     </main>
+  )
+}
+
+function OwnSong({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (!asking) {
+    return (
+      <div className="controls-links">
+        <button className="link label" onClick={onEdit}>
+          Edit song
+        </button>
+        <button className="link label" onClick={() => setAsking(true)}>
+          Delete song
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="step" role="group" aria-labelledby="delete-question">
+      <p className="body" id="delete-question">
+        Delete this song from your device? You can't undo this.
+      </p>
+      <div className="controls-main">
+        {/* The safe answer comes first and takes the focus. */}
+        <button className="button label" autoFocus onClick={() => setAsking(false)}>
+          Keep it
+        </button>
+        <button className="button label" onClick={() => void onDelete().catch(() => setFailed(true))}>
+          Delete
+        </button>
+      </div>
+      <Problem>{failed && "We couldn't delete this song. Close the app, open it and try again."}</Problem>
+    </div>
   )
 }
 

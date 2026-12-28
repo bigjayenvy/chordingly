@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
-import { addRecent, loadPreferences, loadRecent, type SongPreferences } from './player/preferences'
-import { saveOwnSong } from './storage/songs'
-import { EMPTY_DRAFT } from './songs/draft'
+import {
+  addRecent,
+  clearKey,
+  clearTempo,
+  loadPreferences,
+  loadRecent,
+  removeRecent,
+  type SongPreferences,
+} from './player/preferences'
+import { deleteOwnSong, saveOwnSong } from './storage/songs'
+import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
 import { AddSong } from './ui/AddSong'
 import { Home } from './ui/Home'
 import { Player } from './ui/Player'
-import { SongReady } from './ui/SongReady'
+import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
 export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initialSongs: Song[] }) {
@@ -16,6 +24,7 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
   const [ownSongs, setOwnSongs] = useState(initialSongs)
   // The song being added. Kept here so leaving to look something up loses nothing.
   const [draft, setDraft] = useState(EMPTY_DRAFT)
+  const [edit, setEdit] = useState<{ id: string; draft: Draft }>()
   // Kept here so the search is still there after looking at a song.
   const [query, setQuery] = useState('')
   // The song started from inside the app. Then Stop can go back, and the
@@ -34,7 +43,22 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
   async function saveSong(added: Song) {
     await saveOwnSong(added)
     await addRecent(added.id)
-    setOwnSongs((own) => [...own, added])
+    setOwnSongs((own) => [...own.filter((s) => s.id !== added.id), added])
+  }
+
+  async function saveChanges(changed: Song) {
+    await saveOwnSong(changed)
+    // The tempo just chosen wins over one set while playing.
+    await clearTempo(changed.id)
+    if (changed.key !== song?.key) await clearKey(changed.id)
+    setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
+  }
+
+  async function deleteSong(id: string) {
+    await deleteOwnSong(id)
+    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id)])
+    replaceWith({ screen: 'home' })
+    setOwnSongs((own) => own.filter((s) => s.id !== id))
   }
 
   function changeTheme(next: Theme) {
@@ -43,6 +67,19 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
     void saveTheme(next)
   }
 
+  if (route.screen === 'edit' && song && ownSongs.includes(song)) {
+    return (
+      <AddSong
+        step={route.step}
+        editing={song.id}
+        // After a reload the changes are gone, so start from the saved song.
+        draft={edit?.id === song.id ? edit.draft : draftOf(song, song.bpm)}
+        onDraft={(draft) => setEdit({ id: song.id, draft })}
+        onSave={saveChanges}
+        onSaved={() => setEdit(undefined)}
+      />
+    )
+  }
   if (song) {
     return (
       <SongScreens
@@ -51,11 +88,20 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
         screen={route.screen}
         started={started === song.id}
         onStart={(yes) => setStarted(yes ? song.id : undefined)}
+        own={
+          ownSongs.includes(song) && {
+            onEdit: (bpm) => {
+              setEdit({ id: song.id, draft: draftOf(song, bpm) })
+              goTo({ screen: 'edit', id: song.id, step: 'check' })
+            },
+            onDelete: () => deleteSong(song.id),
+          }
+        }
       />
     )
   }
   if (route.screen === 'add') {
-    return <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} />
+    return <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} onSaved={() => setDraft(EMPTY_DRAFT)} />
   }
   if (!recent) return null
   return (
@@ -97,8 +143,9 @@ function SongScreens(props: {
   screen: Route['screen']
   started: boolean
   onStart: (started: boolean) => void
+  own: OwnSongActions | false
 }) {
-  const { song, screen, started, onStart } = props
+  const { song, screen, started, onStart, own } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
 
   useEffect(() => {
@@ -133,6 +180,7 @@ function SongScreens(props: {
     <SongReady
       song={song}
       saved={saved.preferences}
+      own={own}
       onPlay={() => {
         onStart(true)
         goTo({ screen: 'play', id: song.id })

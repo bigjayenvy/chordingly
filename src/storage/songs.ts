@@ -17,3 +17,8 @@ export async function saveOwnSong(song: Song): Promise<void> {
   // Ask the browser not to clear our storage when space runs low.
   void navigator.storage?.persist?.().catch(() => false)
 }
+
+/** Throws when the song could not be deleted. */
+export async function deleteOwnSong(id: string): Promise<void> {
+  await withStore('songs', 'readwrite', (store) => store.delete(id))
+}

@@ -1,6 +1,6 @@
 import { guessKey } from '../chords/guessKey'
 import { keyChoices } from '../chords/names'
-import { readPasted, toSections, type Row } from './paste'
+import { readPasted, toRows, toSections, type Row } from './paste'
 import type { Song } from './types'
 
 export type Details = {
@@ -45,6 +45,17 @@ export function readDraft(draft: Draft): Draft {
     skippedTabs,
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm: details.bpm,
+  }
+}
+
+/** A saved song, ready to change. */
+export function draftOf(song: Song, bpm: number): Draft {
+  const { title, originalArtist = '', composer = '', key = '', capo, beatsPerBar, barsPerLine } = song
+  return {
+    ...EMPTY_DRAFT,
+    rows: toRows(song.sections),
+    details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
+    bpm,
   }
 }
 

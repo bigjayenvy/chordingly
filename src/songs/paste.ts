@@ -52,6 +52,11 @@ function hasInlineChords(line: string) {
 function readChordPro(text: string): Pasted {
   const { song, skippedTabs } = parseChordPro(text)
   const { sections, ...details } = song
+  return { rows: toRows(sections), details, skippedTabs }
+}
+
+/** The rows a song is made of, so a saved song can be changed too. */
+export function toRows(sections: Section[]): Row[] {
   const rows: Row[] = []
   for (const { name, lines } of sections) {
     rows.push(sectionRow(name))
@@ -60,7 +65,7 @@ function readChordPro(text: string): Pasted {
       if (lyric.trim()) rows.push(lyricsRow(lyric, !chords.length))
     }
   }
-  return { rows, details, skippedTabs }
+  return rows
 }
 
 const sectionRow = (text: string): Row => ({ kind: 'section', text, chords: [], gap: true })
