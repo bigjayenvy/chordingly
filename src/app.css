@@ -21,6 +21,7 @@
 body,
 h1,
 h2,
+h3,
 p,
 pre,
 fieldset {
@@ -113,4 +114,28 @@ fieldset {
 /* The ring goes around the whole button instead. */
 .theme-option input:focus-visible {
   outline: none;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-12);
+  cursor: pointer;
+}
+
+summary::before {
+  content: '+';
+  width: var(--space-6);
+}
+
+[open] > summary::before {
+  content: '\2212';
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.card > section {
+  margin-top: var(--space-6);
 }
