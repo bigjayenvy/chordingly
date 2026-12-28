@@ -1,12 +1,297 @@
-// Temporary: step 7 builds this screen.
-export function AddSong({ onBack }: { onBack: () => void }) {
+import { useEffect, useState, type ReactNode } from 'react'
+import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
+import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
+import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
+import { EMPTY_DRAFT, readDraft, toSong, type Details, type Draft } from '../songs/draft'
+import type { Song } from '../songs/types'
+import { CheckSong } from './CheckSong'
+import { finishSteps, goTo, replaceWith, type AddStep } from './useRoute'
+
+type StepProps = { draft: Draft; onDraft: (draft: Draft) => void }
+type Props = StepProps & { step: AddStep; onSave: (song: Song) => Promise<void> }
+
+const next = (step: AddStep) => goTo({ screen: 'add', step })
+
+/** Paste, check, details, tempo. Nothing here is ever sent anywhere. */
+export function AddSong({ step, draft, onDraft, onSave }: Props) {
+  // A reload loses the draft, so there is nothing to check yet.
+  const lost = step !== 'paste' && !draft.rows.length
+  useEffect(() => {
+    if (lost) replaceWith({ screen: 'add', step: 'paste' })
+  }, [lost])
+  if (lost) return null
+
+  if (step === 'check') return <CheckSong draft={draft} onDraft={onDraft} onNext={() => next('details')} />
+  if (step === 'details') return <DetailsStep draft={draft} onDraft={onDraft} />
+  if (step === 'tempo') return <TempoStep draft={draft} onDraft={onDraft} onSave={onSave} />
+  return <PasteStep draft={draft} onDraft={onDraft} />
+}
+
+export function StepPage({ title, intro, back, children }: {
+  title: string
+  intro: ReactNode
+  back?: () => void
+  children: ReactNode
+}) {
   return (
     <main className="page ready">
-      <button className="link label back" onClick={onBack}>
+      <button type="button" className="link label back" onClick={back ?? (() => history.back())}>
         Back
       </button>
-      <h1 className="title">Add a song</h1>
-      <p className="body">Pasting your own songs is coming next. For now, try one of the songs on the home screen.</p>
+      <header>
+        <h1 className="title">{title}</h1>
+        <div className="body muted">{intro}</div>
+      </header>
+      {children}
     </main>
+  )
+}
+
+/** Always in the page, so screen readers speak a message when it appears. */
+export const Problem = ({ children }: { children?: ReactNode }) => (
+  <p role="alert" className="body problem">
+    {children}
+  </p>
+)
+
+function PasteStep({ draft, onDraft }: StepProps) {
+  const [problem, setProblem] = useState('')
+  return (
+    <StepPage title="Add a song" intro="Paste a song from the web." back={() => goTo({ screen: 'home' })}>
+      <form
+        className="step"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!draft.text.trim()) return setProblem('Paste a song in the box first.')
+          const read = readDraft(draft)
+          if (!read.rows.length) {
+            return setProblem(
+              read.skippedTabs
+                ? "That's guitar tab, which we can't read yet. Paste the chords and words instead."
+                : "We couldn't find a song in that. Paste the chords and words.",
+            )
+          }
+          onDraft(read)
+          next('check')
+        }}
+      >
+        {/* Spell checking is off because some browsers send the text away for it. */}
+        <textarea
+          className="field sheet paste"
+          aria-label="Chords and words"
+          wrap="off"
+          spellCheck={false}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          value={draft.text}
+          onChange={(event) => {
+            setProblem('')
+            onDraft({ ...draft, text: event.target.value })
+          }}
+        />
+        <Problem>{problem}</Problem>
+        <button className="button main label">Next</button>
+      </form>
+    </StepPage>
+  )
+}
+
+const TIMES = [2, 3, 4, 5, 6, 7, 9, 12]
+const timeName = (beats: number) => `${beats}/${beats > 5 ? 8 : 4}`
+
+function DetailsStep({ draft, onDraft }: StepProps) {
+  const [problem, setProblem] = useState(false)
+  const { details } = draft
+  const set = (change: Partial<Details>) => onDraft({ ...draft, details: { ...details, ...change } })
+  const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  // Keeps a value the pasted song came with, even an unusual one.
+  const including = <T,>(list: T[], value: T) => (list.includes(value) ? list : [...list, value])
+  const keys = including([...MAJOR_KEYS, ...MINOR_KEYS], details.key).filter(Boolean)
+
+  return (
+    <StepPage title="Song details" intro="Only the title is needed. Change the rest if it looks wrong.">
+      <form
+        className="step"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (details.title.trim()) return next('tempo')
+          setProblem(true)
+          event.currentTarget.querySelector('input')?.focus()
+        }}
+      >
+        <TextField
+          name="Title"
+          value={details.title}
+          problem={problem && !details.title.trim() ? 'Give it a title, so you can find it again.' : undefined}
+          onChange={(title) => set({ title })}
+        />
+        <TextField
+          name="Originally played by"
+          value={details.originalArtist}
+          onChange={(originalArtist) => set({ originalArtist })}
+        />
+        <TextField name="Composed by" value={details.composer} onChange={(composer) => set({ composer })} />
+        <div className="field-pairs">
+          <Choice name="Key" value={details.key} onChange={(key) => set({ key })}>
+            <option value="">Not sure</option>
+            {keys.map((key) => (
+              <option key={key}>{key}</option>
+            ))}
+          </Choice>
+          <Choice name="Capo" value={details.capo} onChange={(capo) => set({ capo: Number(capo) })}>
+            {including(numbers(0, 11), details.capo).map((fret) => (
+              <option key={fret} value={fret}>
+                {fret ? `Fret ${fret}` : 'None'}
+              </option>
+            ))}
+          </Choice>
+          <Choice
+            name="Time signature"
+            value={details.beatsPerBar}
+            onChange={(beats) => set({ beatsPerBar: Number(beats) })}
+          >
+            {including(TIMES, details.beatsPerBar).map((beats) => (
+              <option key={beats} value={beats}>
+                {timeName(beats)}
+              </option>
+            ))}
+          </Choice>
+          <Choice
+            name="Bars per line"
+            value={details.barsPerLine}
+            onChange={(bars) => set({ barsPerLine: Number(bars) })}
+          >
+            {including(numbers(1, 8), details.barsPerLine).map((bars) => (
+              <option key={bars}>{bars}</option>
+            ))}
+          </Choice>
+        </div>
+        <p className="body muted">Bars per line sets how long each line stays up. Count the bars while you sing one.</p>
+        <button className="button main label">Next</button>
+      </form>
+    </StepPage>
+  )
+}
+
+function TextField({ name, value, problem, onChange }: {
+  name: string
+  value: string
+  problem?: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div>
+      <label className="body">
+        <span className="label">{name}</span>
+        <input
+          className="field body"
+          value={value}
+          spellCheck={false}
+          autoComplete="off"
+          aria-invalid={problem ? true : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+      <Problem>{problem}</Problem>
+    </div>
+  )
+}
+
+function Choice({ name, value, onChange, children }: {
+  name: string
+  value: string | number
+  onChange: (value: string) => void
+  children: ReactNode
+}) {
+  return (
+    <label className="body">
+      <span className="label">{name}</span>
+      <select className="field body" value={value} onChange={(event) => onChange(event.target.value)}>
+        {children}
+      </select>
+    </label>
+  )
+}
+
+// Where Slower and Faster start from when nobody has tapped yet.
+const MIDDLE_BPM = 90
+
+function TempoStep({ draft, onDraft, onSave }: StepProps & Pick<Props, 'onSave'>) {
+  const [taps, setTaps] = useState<number[]>([])
+  const [problem, setProblem] = useState('')
+  const [saving, setSaving] = useState(false)
+  const { bpm } = draft
+  const setBpm = (value: number) => {
+    setProblem('')
+    onDraft({ ...draft, bpm: Math.min(MAX_BPM, Math.max(MIN_BPM, value)) })
+  }
+
+  function tap(time: number) {
+    const all = addTap(taps, time)
+    setTaps(all)
+    const tapped = tappedBpm(all)
+    if (tapped) setBpm(tapped)
+  }
+
+  async function save() {
+    if (!bpm) return setProblem('Tap the circle four times first, in time with the song.')
+    if (saving) return
+    setSaving(true)
+    const song = toSong(draft, Math.round(bpm), `my-${crypto.randomUUID()}`)
+    try {
+      await onSave(song)
+      finishSteps(3, { screen: 'song', id: song.id }, () => onDraft(EMPTY_DRAFT))
+    } catch {
+      setSaving(false)
+      setProblem("We couldn't save this song. Your browser may be in private mode, or out of space.")
+    }
+  }
+
+  // Taps so far, until there are enough for a tempo.
+  const counting = taps.length > 0 && taps.length < TAPS_NEEDED
+  const big = counting ? taps.length : (bpm && Math.round(bpm)) || 'Tap'
+  const beats = draft.details.beatsPerBar
+  return (
+    <StepPage
+      title="Tap along"
+      intro={
+        <>
+          <p>Four taps or more, at the speed you play.</p>
+          {beats > 5 && <p>{`Tap all ${beats} beats of each bar.`}</p>}
+        </>
+      }
+    >
+      <div className="step tempo">
+        <button
+          type="button"
+          className="tap-circle"
+          // On touch, not on release, so the timing is right.
+          onPointerDown={(event) => event.button === 0 && tap(event.timeStamp)}
+          onClick={(event) => event.detail === 0 && tap(event.timeStamp)}
+        >
+          <span className="display">{big}</span>
+          <span className="label">
+            {counting ? `of ${TAPS_NEEDED} taps` : bpm ? 'beats per minute' : 'in time with the song'}
+          </span>
+        </button>
+        <p role="status" className="visually-hidden">
+          {bpm && !counting ? `${Math.round(bpm)} BPM` : ''}
+        </p>
+        <div className="controls-main">
+          <button type="button" className="button label" onClick={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}>
+            Slower
+          </button>
+          <button type="button" className="button label" onClick={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}>
+            Faster
+          </button>
+        </div>
+        <Problem>{problem}</Problem>
+        <button type="button" className="button label" onClick={() => void save()}>
+          Use this tempo
+        </button>
+      </div>
+    </StepPage>
   )
 }

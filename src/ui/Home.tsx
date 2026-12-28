@@ -62,7 +62,7 @@ export function Home({ songs, library, recent, demo, query, onQuery, onDemo, the
       )}
 
       <div className="actions">
-        <a className="button main label" href={address({ screen: 'add' })}>
+        <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
           Add a Song
         </a>
         <p className="small muted">Paste a song from the web</p>

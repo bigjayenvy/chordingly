@@ -1,28 +1,11 @@
-// Small key-value store for settings, kept on this device in IndexedDB.
-// Reads and writes never throw: private browsing can block storage, and the
-// app must still work without it.
+import { withStore } from './db'
 
-const DB_NAME = 'chordingly'
-const STORE = 'settings'
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
+// Small key-value store for settings. Reads and writes never throw: private
+// browsing can block storage, and the app must still work without it.
 
 export async function readSetting(key: string): Promise<unknown> {
   try {
-    const db = await openDb()
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly')
-      const request = tx.objectStore(STORE).get(key)
-      tx.oncomplete = () => resolve(request.result)
-      tx.onabort = () => reject(tx.error)
-    }).finally(() => db.close())
+    return await withStore('settings', 'readonly', (store) => store.get(key))
   } catch {
     return undefined
   }
@@ -30,13 +13,7 @@ export async function readSetting(key: string): Promise<unknown> {
 
 export async function writeSetting(key: string, value: unknown): Promise<void> {
   try {
-    const db = await openDb()
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).put(value, key)
-      tx.oncomplete = () => resolve()
-      tx.onabort = () => reject(tx.error)
-    }).finally(() => db.close())
+    await withStore('settings', 'readwrite', (store) => store.put(value, key))
   } catch {
     // The choice still applies until the page is closed.
   }

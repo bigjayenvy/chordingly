@@ -38,11 +38,11 @@ const RIGHTS: readonly string[] = ['public-domain', 'original', 'licensed', 'pri
 // Blocks that hold something other than lyrics and chords.
 const NOT_LYRICS = new Set(['tab', 'grid', 'abc', 'ly', 'svg', 'textblock'])
 
-const SECTION_WORDS =
+export const SECTION_WORDS =
   /^(?:intro|verse|pre-?\s?chorus|chorus|refrain|bridge|solo|instrumental|interlude|break|outro|ending|coda|tag)(?:\s+(?:\d+|[ivx]+))?$/i
 
 // One string of a tab stave, such as e|---0---3---|
-const TAB_STAVE = /^\s*[A-Ga-g][#b]?\s*[|:][^\s]*-{2,}.*$/
+export const TAB_STAVE = /^\s*[A-Ga-g][#b]?\s*[|:][^\s]*-{2,}.*$/
 
 /** Reads a heading such as [Verse 1], [Intro] or Chorus: and returns its name. */
 export function sectionHeading(line: string): string | undefined {
@@ -181,7 +181,7 @@ export function parseChordPro(text: string): ParseResult {
   return { song, skippedTabs }
 }
 
-function readDirective(line: string): { name: string; value: string } | undefined {
+export function readDirective(line: string): { name: string; value: string } | undefined {
   const match = line.match(/^\s*\{\s*([\w-]+)\s*(?:[:\s]\s*(.*?))?\s*\}\s*$/)
   if (!match) return undefined
   const name = match[1]!.toLowerCase()
