@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 // Tests run against the production build, which is what gets deployed.
 export default defineConfig({
   testDir: 'e2e',
+  fullyParallel: true,
   use: { baseURL: 'http://localhost:4173' },
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',

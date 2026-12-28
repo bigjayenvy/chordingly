@@ -1,0 +1,162 @@
+import { highlightAt, lineAt, type Timeline } from './timeline'
+
+export const BPM_STEP = 2
+export const MIN_BPM = 20
+export const MAX_BPM = 300
+
+export type Status = 'ready' | 'count-in' | 'playing' | 'paused' | 'ended'
+
+export type Snapshot = {
+  status: Status
+  /** Index of the highlighted line in the timeline. */
+  line: number
+  /** Beat of the bar, from 0. During the count-in it counts that bar. */
+  beat: number
+  bpm: number
+}
+
+/**
+ * Knows where the song is. Position is always worked out from the clock and
+ * the moment play began, never by adding up ticks, so it cannot drift. Late or
+ * missed frames change when we look, not what we see.
+ */
+export class Transport {
+  #timeline: Timeline
+  #now: () => number
+  #bpm: number
+  #status: 'ready' | 'running' | 'paused' | 'ended' = 'ready'
+  /** While running, the song was at #beat when the clock read #time. */
+  #beat = 0
+  #time = 0
+  /** Where the count-in hands over to the song. */
+  #entry = 0
+
+  /** `now` returns milliseconds from a clock that never goes backwards. */
+  constructor(timeline: Timeline, bpm: number, now: () => number = () => performance.now()) {
+    this.#timeline = timeline
+    this.#bpm = clampBpm(bpm)
+    this.#now = now
+  }
+
+  /** Starts or resumes, always after one bar of count-in. */
+  play() {
+    this.#settle()
+    if (this.#status === 'running' || !this.#timeline.lines.length) return
+    this.#countInTo(this.#status === 'ended' ? 0 : this.#resumePoint())
+  }
+
+  pause() {
+    this.#settle()
+    if (this.#status !== 'running') return
+    // Pausing during the count-in goes back to the place it was leading to.
+    this.#beat = Math.max(this.#position(), this.#entry)
+    this.#status = 'paused'
+  }
+
+  toggle() {
+    this.#settle()
+    if (this.#status === 'running') this.pause()
+    else this.play()
+  }
+
+  /** Moves to a line. If the song is playing, it counts in again from there. */
+  goToLine(index: number) {
+    const line = this.#timeline.lines[index]
+    if (!line) return
+    this.#settle()
+    if (this.#status === 'running') {
+      this.#countInTo(line.start)
+    } else {
+      this.#beat = line.start
+      this.#status = 'paused'
+    }
+  }
+
+  goToSection(index: number) {
+    const section = this.#timeline.sections[index]
+    if (section) this.goToLine(section.firstLine)
+  }
+
+  /** Changes the speed from this moment and keeps the place in the line. */
+  setBpm(bpm: number) {
+    if (!Number.isFinite(bpm)) return
+    this.#settle()
+    if (this.#status === 'running') {
+      const now = this.#now()
+      this.#beat = this.#position(now)
+      this.#time = now
+    }
+    this.#bpm = clampBpm(bpm)
+  }
+
+  slower() {
+    this.setBpm(this.#bpm - BPM_STEP)
+  }
+
+  faster() {
+    this.setBpm(this.#bpm + BPM_STEP)
+  }
+
+  snapshot(): Snapshot {
+    this.#settle()
+    const timeline = this.#timeline
+    const position = this.#position()
+    const bpm = this.#bpm
+
+    if (this.#status === 'running' && position < this.#entry) {
+      return {
+        status: 'count-in',
+        line: this.#highlight(this.#entry),
+        beat: Math.floor(position - this.#entry + timeline.beatsPerBar),
+        bpm,
+      }
+    }
+    const start = timeline.lines[lineAt(timeline, position)]?.start ?? 0
+    return {
+      status: this.#status === 'running' ? 'playing' : this.#status,
+      line: this.#highlight(position),
+      beat: Math.floor(position - start) % timeline.beatsPerBar,
+      bpm,
+    }
+  }
+
+  #highlight(position: number) {
+    return highlightAt(this.#timeline, position)
+  }
+
+  #position(now = this.#now()) {
+    if (this.#status !== 'running') return this.#beat
+    return this.#beat + ((now - this.#time) * this.#bpm) / 60_000
+  }
+
+  /** Notices that the song has finished, however late we look. */
+  #settle() {
+    if (this.#status === 'running' && this.#position() >= this.#timeline.totalBeats) {
+      this.#status = 'ended'
+      this.#beat = this.#timeline.lines.at(-1)!.start
+    }
+  }
+
+  #countInTo(entry: number) {
+    this.#entry = entry
+    this.#beat = entry - this.#timeline.beatsPerBar
+    this.#time = this.#now()
+    this.#status = 'running'
+  }
+
+  /**
+   * A count-in has to lead to the first beat of a bar, so go back to the start
+   * of the bar. If pickup words had already lit the next line, start that line.
+   */
+  #resumePoint() {
+    const { lines, beatsPerBar } = this.#timeline
+    const lit = lines[this.#highlight(this.#beat)]!
+    if (this.#beat < lit.start) return lit.start
+    const into = this.#beat - lit.start
+    return lit.start + Math.floor(into / beatsPerBar) * beatsPerBar
+  }
+}
+
+function clampBpm(bpm: number) {
+  return Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))
+}

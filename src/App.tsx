@@ -5,8 +5,9 @@ import { demoSong, librarySongs } from './songs/library'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
 import { SongSheet } from './ui/SongSheet'
 import { ThemeSwitch } from './ui/ThemeSwitch'
+import { TimingCheck } from './ui/TimingCheck'
 
-// Temporary: a page for checking the type, themes and songs on a real phone.
+// Temporary: a page for checking the themes, timing and songs on a real phone.
 // Home replaces it in step 6.
 export function App({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState(initialTheme)
@@ -29,12 +30,8 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
       <ThemeSwitch theme={theme} onChange={changeTheme} />
 
       <section>
-        <h2 className="heading">Campfire View type</h2>
-        <div className="card">
-          <p className="chord-now chord">G</p>
-          <p className="lyric-now">Someone knows</p>
-          <p className="lyric-next next">Every coal a tiny sun</p>
-        </div>
+        <h2 className="heading">Timing check</h2>
+        <TimingCheck />
       </section>
 
       <section>
