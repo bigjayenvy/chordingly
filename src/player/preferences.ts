@@ -18,3 +18,18 @@ export async function loadTempo(songId: string): Promise<number | undefined> {
 }
 
 export const saveTempo = (songId: string, bpm: number) => writeSetting(`tempo:${songId}`, bpm)
+
+/** The key this song was last moved to, if it was changed. */
+export async function loadKey(songId: string): Promise<string | undefined> {
+  const saved = await readSetting(`key:${songId}`)
+  return typeof saved === 'string' ? saved : undefined
+}
+
+export const saveKey = (songId: string, key: string) => writeSetting(`key:${songId}`, key)
+
+export type SongPreferences = { view: View; bpm?: number; key?: string }
+
+export async function loadPreferences(songId: string): Promise<SongPreferences> {
+  const [view, bpm, key] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId)])
+  return { view, bpm, key }
+}

@@ -1,36 +1,27 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { loadTempo, loadView, saveTempo, saveView, type View } from '../player/preferences'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { transposeSong } from '../chords/names'
+import { saveTempo, saveView, type SongPreferences, type View } from '../player/preferences'
 import { useTransport } from '../player/useTransport'
 import type { Song } from '../songs/types'
 import { CampfireView } from './CampfireView'
+import { ChordPopup } from './ChordPopup'
 import { PlayerControls } from './PlayerControls'
 import { SheetView } from './SheetView'
+import { useChordPopup } from './useChordPopup'
 
 const FADE_AFTER = 3000
 // Page-turn pedals send these keys.
 const PEDAL_KEYS = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft']
 
-type Props = { song: Song; playNow: boolean; onStop: () => void }
+type Props = { song: Song; saved: SongPreferences; playNow: boolean; onStop: () => void }
 
-/** Reads the saved view and tempo, then opens the player. */
-export function Player(props: Props) {
-  const { id } = props.song
-  const [saved, setSaved] = useState<{ view: View; bpm?: number }>()
-  useEffect(() => {
-    let current = true
-    void Promise.all([loadView(), loadTempo(id)]).then(([view, bpm]) => {
-      if (current) setSaved({ view, bpm })
-    })
-    return () => {
-      current = false
-    }
-  }, [id])
-  return saved && <OpenPlayer {...props} savedView={saved.view} savedBpm={saved.bpm} />
-}
-
-function OpenPlayer({ song, playNow, onStop, savedView, savedBpm }: Props & { savedView: View; savedBpm?: number }) {
-  const { timeline, transport, now } = useTransport(song, savedBpm)
-  const [view, setView] = useState(savedView)
+export function Player({ song: original, saved, playNow, onStop }: Props) {
+  const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
+  const { timeline, transport, now } = useTransport(song, saved.bpm)
+  const [view, setView] = useState(saved.view)
+  const player = useRef<HTMLElement>(null)
+  const { open: openChord, close: closeChord, handleClick, listeners } = useChordPopup()
+  const [popupHeight, setPopupHeight] = useState(0)
   const [controlsHeight, setControlsHeight] = useState(0)
   const controls = useRef<HTMLDivElement>(null)
   const running = now.status === 'playing' || now.status === 'count-in'
@@ -49,10 +40,19 @@ function OpenPlayer({ song, playNow, onStop, savedView, savedBpm }: Props & { sa
     return () => observer.disconnect()
   }, [])
 
+  // Both hands are on the guitar, so nobody can close the pop-up. It goes when
+  // the song has moved past its line.
+  const passed = openChord && running && now.line > openChord.line
+  useEffect(() => {
+    if (passed) closeChord()
+  })
+
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    // Space on a focused button presses that button.
-    const onButton = event.target instanceof HTMLButtonElement
+    // Space on a focused button presses that button, except on a chord, where
+    // it still pauses and Enter opens the shape.
+    const onButton = event.target instanceof HTMLButtonElement && !event.target.dataset.chord
+    if (event.key === 'Escape' && openChord) return closeChord()
     if (PEDAL_KEYS.includes(event.key) || (event.key === ' ' && !onButton)) {
       event.preventDefault()
       if (!event.repeat) transport.toggle()
@@ -70,12 +70,15 @@ function OpenPlayer({ song, playNow, onStop, savedView, savedBpm }: Props & { sa
   }, [])
 
   function onTap(event: MouseEvent) {
+    if (handleClick(event)) return
     if ((event.target as Element).closest('button')) show()
     else if (running) transport.pause()
   }
 
-  function onLine(index: number) {
-    if (!running) transport.goToLine(index)
+  function onLine(index: number, event: MouseEvent) {
+    // A tap that opens or closes a chord does nothing else.
+    if (running || openChord || (event.target as Element).closest('[data-chord]')) return
+    transport.goToLine(index)
   }
 
   function onTempo(change: 'slower' | 'faster') {
@@ -94,6 +97,8 @@ function OpenPlayer({ song, playNow, onStop, savedView, savedBpm }: Props & { sa
   return (
     <main
       className="player"
+      ref={player}
+      {...listeners}
       data-status={now.status}
       onClick={onTap}
       onPointerMove={(event) => event.pointerType === 'mouse' && show()}
@@ -113,6 +118,7 @@ function OpenPlayer({ song, playNow, onStop, savedView, savedBpm }: Props & { sa
           current={now.line}
           running={running}
           controlsHeight={controlsHeight}
+          popupHeight={popupHeight}
           slide={30 / now.bpm}
           onLine={onLine}
         />
@@ -132,6 +138,7 @@ function OpenPlayer({ song, playNow, onStop, savedView, savedBpm }: Props & { sa
         onView={onView}
         onStop={onStop}
       />
+      {openChord && <ChordPopup chord={openChord} player={player} onHeight={setPopupHeight} onLost={closeChord} />}
     </main>
   )
 }
