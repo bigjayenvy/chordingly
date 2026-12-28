@@ -1,0 +1,40 @@
+import { expect, it } from 'vitest'
+import { demoSong, librarySongs } from '../src/songs/library'
+import { searchSongs, webSearchUrl } from '../src/songs/search'
+
+const songs = [...librarySongs, demoSong]
+const titles = (query: string, list = songs) => searchSongs(list, query).map((s) => s.title)
+
+it('finds songs by part of the title, in any case and word order', () => {
+  expect(titles('amaz')).toEqual(['Amazing Grace'])
+  expect(titles('  VALLEY red ')).toEqual(['Red River Valley'])
+})
+
+it('finds songs by who wrote or played them', () => {
+  expect(titles('burns')).toEqual(['Auld Lang Syne'])
+  expect(titles('newton grace')).toEqual(['Amazing Grace'])
+})
+
+it('ignores accents, apostrophes and punctuation', () => {
+  const own = [{ ...demoSong, title: "Don't Go, Señora" }]
+  for (const query of ['dont go', 'don’t', 'go senora', 'SEÑORA']) expect(titles(query, own)).toHaveLength(1)
+})
+
+it('puts titles before credits', () => {
+  const byGrace = { ...demoSong, title: 'Another', composer: 'Grace Lee' }
+  expect(titles('grace', [byGrace, ...songs])).toEqual(['Amazing Grace', 'Another'])
+})
+
+it('finds nothing for an empty or unknown search', () => {
+  expect(titles('  ')).toEqual([])
+  expect(titles('?!')).toEqual([])
+  expect(titles('Goat on the Ferry')).toEqual([])
+})
+
+it('does not search lyrics', () => {
+  expect(titles('wretch')).toEqual([])
+})
+
+it('builds a safe web address', () => {
+  expect(webSearchUrl(' You & Me? ')).toBe('https://www.google.com/search?q=You+%26+Me%3F+chords')
+})

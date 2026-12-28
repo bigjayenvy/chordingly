@@ -17,12 +17,11 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const afterWords = (box: { width: number } | null) => ({ x: box!.width - 5, y: 5 })
 
 /** Opens a song with the clock stopped, so the test decides when time passes. */
-async function open(page: Page, title = 'Tiny Sun') {
+async function open(page: Page, id = 'tiny-sun') {
   await page.clock.install({ time: 0 })
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: title })).toBeVisible()
+  await page.goto(`/#/song/${id}`)
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   await page.clock.pauseAt(10_000)
-  await page.getByRole('button', { name: title }).click()
   await button(page, 'Play').click()
   await expect(status(page)).toBeVisible()
   await page.clock.runFor(50)
@@ -125,15 +124,17 @@ test('remembers a new speed for that song only', async ({ page }) => {
 })
 
 test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {
-  await open(page)
-  await page.keyboard.press('Space')
-  await page.clock.runFor(50)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Amazing Grace' }).click()
+  await button(page, 'Play').click()
+  await expect(status(page)).toHaveAttribute('data-status', 'count-in')
+  await page.keyboard.press('PageDown')
   await button(page, 'Stop').click()
-  await expect(page.getByRole('heading', { name: 'Tiny Sun' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeVisible()
   await button(page, 'Play').click()
   await expect(status(page)).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Tiny Sun' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
 })
@@ -145,7 +146,7 @@ for (const [name, width, height] of [
 ] as const) {
   test(`Campfire View fits every line on a ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await open(page, 'Amazing Grace')
+    await open(page, 'amazing-grace')
     await expect(page.locator('.campfire')).toBeVisible()
     const line = 12 * (60_000 / 80)
     await pass(page, 3 * (60_000 / 80))
@@ -173,7 +174,7 @@ for (const [name, width, height] of [
 test('Sheet View keeps the current line in the upper half', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 800, height: 500 })
-  await open(page, 'Amazing Grace')
+  await open(page, 'amazing-grace')
   await expect(page.locator('.sheet-view')).toBeVisible()
   await pass(page, 3 * (60_000 / 80))
   for (let i = 0; i < 12; i++) {
@@ -185,7 +186,7 @@ test('Sheet View keeps the current line in the upper half', async ({ page }) => 
 })
 
 test('a chord in the middle of a word leaves no gap in it', async ({ page }) => {
-  await open(page, 'Amazing Grace')
+  await open(page, 'amazing-grace')
   await page.keyboard.press('PageDown')
   await page.clock.runFor(50)
   for (const view of ['.campfire', '.sheet-view']) {

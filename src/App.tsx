@@ -1,21 +1,31 @@
 import { useEffect, useState } from 'react'
-import logoOnDark from '../brand/logos/logo-on-dark.svg'
-import logoOnLight from '../brand/logos/logo-on-light.svg'
-import { loadPreferences, type SongPreferences } from './player/preferences'
+import { addRecent, loadPreferences, loadRecent, type SongPreferences } from './player/preferences'
 import { demoSong, librarySongs } from './songs/library'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
+import { AddSong } from './ui/AddSong'
+import { Home } from './ui/Home'
 import { Player } from './ui/Player'
 import { SongReady } from './ui/SongReady'
-import { ThemeSwitch } from './ui/ThemeSwitch'
 import { goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
-const SONGS = [demoSong, ...librarySongs]
+const SONGS = [...librarySongs, demoSong]
 
 export function App({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState(initialTheme)
+  // Kept here so the search is still there after looking at a song.
+  const [query, setQuery] = useState('')
+  // The song started from inside the app. Then Stop can go back, and the
+  // player may start by itself. After a reload it waits for Play.
+  const [started, setStarted] = useState<string>()
   const route = useRoute()
-  const song = route.screen === 'home' ? undefined : SONGS.find((s) => s.id === route.id)
+  const song = 'id' in route ? SONGS.find((s) => s.id === route.id) : undefined
+  const recent = useRecent(!song)
+
+  // A new screen starts at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route.screen])
 
   function changeTheme(next: Theme) {
     setTheme(next)
@@ -23,43 +33,59 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
     void saveTheme(next)
   }
 
-  if (song) return <SongScreens key={song.id} song={song} screen={route.screen} />
-
-  // Temporary: a list for trying the player. Home replaces it in step 6.
+  if (song) {
+    return (
+      <SongScreens
+        key={song.id}
+        song={song}
+        screen={route.screen}
+        started={started === song.id}
+        onStart={(yes) => setStarted(yes ? song.id : undefined)}
+      />
+    )
+  }
+  if (route.screen === 'add') return <AddSong onBack={() => goTo({ screen: 'home' })} />
+  if (!recent) return null
   return (
-    <main className="page">
-      <header>
-        <h1 className="logo">
-          <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
-        </h1>
-        <p className="body muted">Play chords accordingly</p>
-      </header>
-
-      <section>
-        <h2 className="heading">Ready to play</h2>
-        <ul className="songs">
-          {SONGS.map(({ id, title, composer }) => (
-            <li key={id}>
-              <button className="song" onClick={() => goTo({ screen: 'song', id })}>
-                <span className="label">{title}</span>
-                <span className="small muted">{composer}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <ThemeSwitch theme={theme} onChange={changeTheme} />
-    </main>
+    <Home
+      songs={SONGS}
+      library={librarySongs}
+      recent={recent.flatMap((id) => SONGS.find((s) => s.id === id) ?? [])}
+      demo={demoSong}
+      query={query}
+      onQuery={setQuery}
+      onDemo={() => setStarted(demoSong.id)}
+      theme={theme}
+      onTheme={changeTheme}
+    />
   )
 }
 
+/** Reads the recent songs each time Home is about to show. */
+function useRecent(show: boolean) {
+  const [recent, setRecent] = useState<string[]>()
+  useEffect(() => {
+    if (!show) return setRecent(undefined)
+    let current = true
+    void loadRecent().then((ids) => {
+      if (current) setRecent(ids)
+    })
+    return () => {
+      current = false
+    }
+  }, [show])
+  return recent
+}
+
 /** Song ready and the player, which share the song's saved key, tempo and view. */
-function SongScreens({ song, screen }: { song: Song; screen: Route['screen'] }) {
+function SongScreens(props: {
+  song: Song
+  screen: Route['screen']
+  started: boolean
+  onStart: (started: boolean) => void
+}) {
+  const { song, screen, started, onStart } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
-  // True once we moved here from inside the app. Then Stop and Back can go
-  // back, and the player may start by itself. A reload waits for Play.
-  const [pressedPlay, setPressedPlay] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -79,11 +105,12 @@ function SongScreens({ song, screen }: { song: Song; screen: Route['screen'] }) 
       <Player
         song={song}
         saved={saved.preferences}
-        playNow={pressedPlay}
+        playNow={started}
+        onPlayed={() => void addRecent(song.id)}
         onStop={() => {
-          if (pressedPlay) history.back()
+          if (started) history.back()
           else replaceWith({ screen: 'song', id: song.id })
-          setPressedPlay(false)
+          onStart(false)
         }}
       />
     )
@@ -93,7 +120,7 @@ function SongScreens({ song, screen }: { song: Song; screen: Route['screen'] }) 
       song={song}
       saved={saved.preferences}
       onPlay={() => {
-        setPressedPlay(true)
+        onStart(true)
         goTo({ screen: 'play', id: song.id })
       }}
       onBack={() => goTo({ screen: 'home' })}

@@ -13,9 +13,9 @@ const FADE_AFTER = 3000
 // Page-turn pedals send these keys.
 const PEDAL_KEYS = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft']
 
-type Props = { song: Song; saved: SongPreferences; playNow: boolean; onStop: () => void }
+type Props = { song: Song; saved: SongPreferences; playNow: boolean; onPlayed: () => void; onStop: () => void }
 
-export function Player({ song: original, saved, playNow, onStop }: Props) {
+export function Player({ song: original, saved, playNow, onPlayed, onStop }: Props) {
   const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
   const { timeline, transport, now } = useTransport(song, saved.bpm)
   const [view, setView] = useState(saved.view)
@@ -39,6 +39,12 @@ export function Player({ song: original, saved, playNow, onStop }: Props) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+
+  // A song counts as recent once it has started, not when it is only opened.
+  const played = useEffectEvent(onPlayed)
+  useEffect(() => {
+    if (running) played()
+  }, [running])
 
   // Both hands are on the guitar, so nobody can close the pop-up. It goes when
   // the song has moved past its line.

@@ -4,12 +4,11 @@ const popup = (page: Page) => page.getByTestId('chord-popup')
 const player = (page: Page) => page.locator('.player')
 const chord = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
 
-async function open(page: Page, title = 'Tiny Sun') {
+async function open(page: Page, id = 'tiny-sun') {
   await page.clock.install({ time: 0 })
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: title })).toBeVisible()
+  await page.goto(`/#/song/${id}`)
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   await page.clock.pauseAt(10_000)
-  await page.getByRole('button', { name: title }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(player(page)).toBeVisible()
   // Past the count-in, with the controls faded.
@@ -130,7 +129,7 @@ test.describe('mouse and keyboard', () => {
 
 test('Song ready shows the details, and a new key moves every chord and is remembered', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Amazing Grace' }).click()
+  await page.getByRole('link', { name: 'Amazing Grace' }).click()
   await expect(page.locator('.rows dt')).toHaveText([
     'Key',
     'Capo',

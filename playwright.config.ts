@@ -5,6 +5,7 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   timeout: 12_000,
+  maxFailures: 5,
   use: { baseURL: 'http://localhost:4173' },
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
