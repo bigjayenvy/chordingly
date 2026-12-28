@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import logoOnDark from '../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../brand/logos/logo-on-light.svg'
+import { demoSong, librarySongs } from './songs/library'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
+import { SongSheet } from './ui/SongSheet'
 import { ThemeSwitch } from './ui/ThemeSwitch'
 
-// Build step 1: a page for checking the fonts and both themes on a real phone.
+// Temporary: a page for checking the type, themes and songs on a real phone.
 // Home replaces it in step 6.
 export function App({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState(initialTheme)
@@ -36,11 +38,11 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
       </section>
 
       <section>
-        <h2 className="heading">Sheet View type</h2>
-        <pre className="card sheet">
-          <span className="chord">{'G                 D'}</span>
-          {'\nSomeone knows the harmony'}
-        </pre>
+        <h2 className="heading">Included songs</h2>
+        <SongSheet song={demoSong} open />
+        {librarySongs.map((song) => (
+          <SongSheet key={song.id} song={song} />
+        ))}
       </section>
     </main>
   )
