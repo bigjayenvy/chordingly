@@ -1,20 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import logoOnDark from '../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../brand/logos/logo-on-light.svg'
+import { loadPreferences, type SongPreferences } from './player/preferences'
 import { demoSong, librarySongs } from './songs/library'
+import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
 import { Player } from './ui/Player'
+import { SongReady } from './ui/SongReady'
 import { ThemeSwitch } from './ui/ThemeSwitch'
-import { openHome, openPlayer, usePlayingId } from './ui/useRoute'
+import { goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
 const SONGS = [demoSong, ...librarySongs]
 
 export function App({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState(initialTheme)
-  // Only a tap on a song starts it. Reloading the player page waits for Play.
-  const [chosen, setChosen] = useState<string>()
-  const playingId = usePlayingId()
-  const song = SONGS.find((s) => s.id === playingId)
+  const route = useRoute()
+  const song = route.screen === 'home' ? undefined : SONGS.find((s) => s.id === route.id)
 
   function changeTheme(next: Theme) {
     setTheme(next)
@@ -22,19 +23,7 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
     void saveTheme(next)
   }
 
-  if (song) {
-    return (
-      <Player
-        key={song.id}
-        song={song}
-        playNow={chosen === song.id}
-        onStop={() => {
-          setChosen(undefined)
-          openHome()
-        }}
-      />
-    )
-  }
+  if (song) return <SongScreens key={song.id} song={song} screen={route.screen} />
 
   // Temporary: a list for trying the player. Home replaces it in step 6.
   return (
@@ -51,13 +40,7 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
         <ul className="songs">
           {SONGS.map(({ id, title, composer }) => (
             <li key={id}>
-              <button
-                className="song"
-                onClick={() => {
-                  setChosen(id)
-                  openPlayer(id)
-                }}
-              >
+              <button className="song" onClick={() => goTo({ screen: 'song', id })}>
                 <span className="label">{title}</span>
                 <span className="small muted">{composer}</span>
               </button>
@@ -68,5 +51,52 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
 
       <ThemeSwitch theme={theme} onChange={changeTheme} />
     </main>
+  )
+}
+
+/** Song ready and the player, which share the song's saved key, tempo and view. */
+function SongScreens({ song, screen }: { song: Song; screen: Route['screen'] }) {
+  const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
+  // True once we moved here from inside the app. Then Stop and Back can go
+  // back, and the player may start by itself. A reload waits for Play.
+  const [pressedPlay, setPressedPlay] = useState(false)
+
+  useEffect(() => {
+    let current = true
+    void loadPreferences(song.id).then((preferences) => {
+      if (current) setSaved({ screen, preferences })
+    })
+    return () => {
+      current = false
+    }
+  }, [song.id, screen])
+
+  // Wait for this screen's own read, so a new key or tempo always shows.
+  if (saved?.screen !== screen) return null
+
+  if (screen === 'play') {
+    return (
+      <Player
+        song={song}
+        saved={saved.preferences}
+        playNow={pressedPlay}
+        onStop={() => {
+          if (pressedPlay) history.back()
+          else replaceWith({ screen: 'song', id: song.id })
+          setPressedPlay(false)
+        }}
+      />
+    )
+  }
+  return (
+    <SongReady
+      song={song}
+      saved={saved.preferences}
+      onPlay={() => {
+        setPressedPlay(true)
+        goTo({ screen: 'play', id: song.id })
+      }}
+      onBack={() => goTo({ screen: 'home' })}
+    />
   )
 }

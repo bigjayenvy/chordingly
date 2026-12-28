@@ -13,6 +13,9 @@ const lyric = (page: Page, id = 'line-now') =>
 const status = (page: Page) => page.locator('.player')
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
+// The end of the line, clear of its chords.
+const afterWords = (box: { width: number } | null) => ({ x: box!.width - 5, y: 5 })
+
 /** Opens a song with the clock stopped, so the test decides when time passes. */
 async function open(page: Page, title = 'Tiny Sun') {
   await page.clock.install({ time: 0 })
@@ -20,6 +23,7 @@ async function open(page: Page, title = 'Tiny Sun') {
   await expect(page.getByRole('button', { name: title })).toBeVisible()
   await page.clock.pauseAt(10_000)
   await page.getByRole('button', { name: title }).click()
+  await button(page, 'Play').click()
   await expect(status(page)).toBeVisible()
   await page.clock.runFor(50)
 }
@@ -83,11 +87,11 @@ test('fades the controls after 3 seconds and brings them back with a tap that pa
 test('tapping a line moves there only while paused', async ({ page, isMobile }) => {
   await open(page)
   const next = isMobile ? page.getByTestId('line-next') : page.locator('.sheet-line').nth(1)
-  await next.click({ position: { x: 5, y: 5 } })
+  await next.click({ position: afterWords(await next.boundingBox()) })
   await page.clock.runFor(50)
   await expect(status(page)).toHaveAttribute('data-status', 'paused')
   expect(await lyric(page)).toBe(FIRST)
-  await next.click({ position: { x: 5, y: 5 } })
+  await next.click({ position: afterWords(await next.boundingBox()) })
   await page.clock.runFor(50)
   await expect(status(page)).toHaveAttribute('data-status', 'paused')
   expect(await lyric(page)).toBe(SECOND)
@@ -120,14 +124,16 @@ test('remembers a new speed for that song only', async ({ page }) => {
   await expect(page.getByText('80 BPM')).toBeVisible()
 })
 
-test('Stop and the back button both leave the player', async ({ page }) => {
+test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {
   await open(page)
   await page.keyboard.press('Space')
   await page.clock.runFor(50)
   await button(page, 'Stop').click()
-  await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
-  await page.getByRole('button', { name: 'Red River Valley' }).click()
+  await expect(page.getByRole('heading', { name: 'Tiny Sun' })).toBeVisible()
+  await button(page, 'Play').click()
   await expect(status(page)).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Tiny Sun' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
 })

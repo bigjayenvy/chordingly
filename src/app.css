@@ -24,6 +24,8 @@ h2,
 h3,
 p,
 ul,
+dl,
+dd,
 fieldset {
   margin: 0;
   padding: 0;
@@ -154,6 +156,46 @@ fieldset {
   cursor: pointer;
 }
 
+/* Song ready */
+
+.ready {
+  gap: var(--space-6);
+}
+
+.back {
+  justify-self: start;
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+
+.rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--space-16);
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.rows dt {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+/* At body size, because iPhones zoom the page in on smaller fields. */
+.rows select {
+  min-height: var(--space-12);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.rows dd {
+  text-align: end;
+}
+
 /* Player */
 
 .player {
@@ -213,6 +255,98 @@ fieldset {
 /* Keeps two chords in one word apart. */
 .segment:not(:last-child) > .named {
   padding-inline-end: 0.3em;
+}
+
+[data-chord] {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+/* A larger area to tap than the letters themselves. */
+[data-chord]::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+}
+
+[data-chord].open {
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+/* Chord pop-up */
+
+.chord-popup {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  max-width: 24ch;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  text-align: center;
+}
+
+/* So it can never sit between the mouse and its chord. */
+.chord-popup.hover {
+  pointer-events: none;
+}
+
+.chord-name {
+  color: var(--chord);
+}
+
+.diagram {
+  display: block;
+}
+
+.diagram-line {
+  stroke: var(--line);
+}
+
+.diagram-nut {
+  stroke: var(--ink);
+  stroke-width: 4px;
+}
+
+.diagram-open {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.diagram-dot {
+  fill: var(--ink);
+}
+
+.diagram-barre {
+  stroke: var(--ink);
+  stroke-width: 10px;
+}
+
+.diagram-finger,
+.diagram-fret {
+  dominant-baseline: central;
+}
+
+.diagram-finger {
+  fill: var(--ground);
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.diagram-fret {
+  fill: var(--ink);
+  text-anchor: end;
 }
 
 /* Campfire View */
