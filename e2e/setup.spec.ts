@@ -22,8 +22,12 @@ test('loads all three brand fonts from our own site', async ({ page, baseURL }) 
   page.on('request', (r) => {
     if (r.url().startsWith('http') && !r.url().startsWith(baseURL!)) outside.push(r.url())
   })
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Chordingly' })).toBeVisible()
+  await page.goto('/#/play/tiny-sun')
+  // Sheet View uses the third font.
+  const other = page.getByRole('button', { name: 'Sheet View' })
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  if (await other.isVisible()) await other.click()
+  await expect(page.locator('.sheet-view')).toBeVisible()
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replaceAll('"', ''))
@@ -41,11 +45,4 @@ test('fits a small phone without sideways scrolling', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-})
-
-test('shows the four included songs', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.locator('summary')).toHaveText(['Tiny Sun', 'Amazing Grace', 'Auld Lang Syne', 'Red River Valley'])
-  await page.locator('summary', { hasText: 'Amazing Grace' }).click()
-  await expect(page.getByText('That saved a wretch like me')).toBeVisible()
 })

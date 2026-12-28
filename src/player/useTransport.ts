@@ -4,9 +4,9 @@ import { buildTimeline } from './timeline'
 import { Transport, type Snapshot } from './transport'
 
 /** Runs a song and re-renders only when the line, beat, tempo or status changes. */
-export function useTransport(song: Song) {
+export function useTransport(song: Song, savedBpm?: number) {
   const timeline = useMemo(() => buildTimeline(song), [song])
-  const transport = useMemo(() => new Transport(timeline, song.bpm), [timeline, song])
+  const transport = useMemo(() => new Transport(timeline, savedBpm ?? song.bpm), [timeline, song, savedBpm])
   const [now, setNow] = useState<Snapshot>(() => transport.snapshot())
 
   useEffect(() => {
