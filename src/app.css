@@ -139,3 +139,53 @@ summary::-webkit-details-marker {
 .card > section {
   margin-top: var(--space-6);
 }
+
+select {
+  min-height: var(--space-12);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.beats {
+  display: flex;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+
+.beat {
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.beat.on {
+  border-color: var(--chord);
+  background: var(--chord);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-8);
+}
+
+.button {
+  flex: 1;
+  min-height: var(--space-16);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button.main {
+  border-color: var(--ember);
+  background: var(--ember);
+  color: var(--on-ember);
+}

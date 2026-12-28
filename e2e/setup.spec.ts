@@ -46,6 +46,6 @@ test('fits a small phone without sideways scrolling', async ({ page }) => {
 test('shows the four included songs', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('summary')).toHaveText(['Tiny Sun', 'Amazing Grace', 'Auld Lang Syne', 'Red River Valley'])
-  await page.getByText('Amazing Grace', { exact: true }).click()
+  await page.locator('summary', { hasText: 'Amazing Grace' }).click()
   await expect(page.getByText('That saved a wretch like me')).toBeVisible()
 })
