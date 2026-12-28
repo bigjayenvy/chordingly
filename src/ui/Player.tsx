@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import { transposeSong } from '../chords/names'
 import { saveTempo, saveView, type SongPreferences, type View } from '../player/preferences'
 import { useTransport } from '../player/useTransport'
+import { useWakeLock } from '../player/useWakeLock'
 import type { Song } from '../songs/types'
 import { CampfireView } from './CampfireView'
 import { ChordPopup } from './ChordPopup'
@@ -26,6 +27,8 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
   const controls = useRef<HTMLDivElement>(null)
   const running = now.status === 'playing' || now.status === 'count-in'
   const [visible, show] = useFadingControls(running)
+
+  useWakeLock(running)
 
   useEffect(() => {
     if (playNow) transport.play()
