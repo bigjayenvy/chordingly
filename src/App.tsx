@@ -3,14 +3,18 @@ import logoOnDark from '../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../brand/logos/logo-on-light.svg'
 import { demoSong, librarySongs } from './songs/library'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
-import { SongSheet } from './ui/SongSheet'
+import { Player } from './ui/Player'
 import { ThemeSwitch } from './ui/ThemeSwitch'
-import { TimingCheck } from './ui/TimingCheck'
+import { openHome, openPlayer, usePlayingId } from './ui/useRoute'
 
-// Temporary: a page for checking the themes, timing and songs on a real phone.
-// Home replaces it in step 6.
+const SONGS = [demoSong, ...librarySongs]
+
 export function App({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState(initialTheme)
+  // Only a tap on a song starts it. Reloading the player page waits for Play.
+  const [chosen, setChosen] = useState<string>()
+  const playingId = usePlayingId()
+  const song = SONGS.find((s) => s.id === playingId)
 
   function changeTheme(next: Theme) {
     setTheme(next)
@@ -18,6 +22,21 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
     void saveTheme(next)
   }
 
+  if (song) {
+    return (
+      <Player
+        key={song.id}
+        song={song}
+        playNow={chosen === song.id}
+        onStop={() => {
+          setChosen(undefined)
+          openHome()
+        }}
+      />
+    )
+  }
+
+  // Temporary: a list for trying the player. Home replaces it in step 6.
   return (
     <main className="page">
       <header>
@@ -27,20 +46,27 @@ export function App({ initialTheme }: { initialTheme: Theme }) {
         <p className="body muted">Play chords accordingly</p>
       </header>
 
+      <section>
+        <h2 className="heading">Ready to play</h2>
+        <ul className="songs">
+          {SONGS.map(({ id, title, composer }) => (
+            <li key={id}>
+              <button
+                className="song"
+                onClick={() => {
+                  setChosen(id)
+                  openPlayer(id)
+                }}
+              >
+                <span className="label">{title}</span>
+                <span className="small muted">{composer}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <ThemeSwitch theme={theme} onChange={changeTheme} />
-
-      <section>
-        <h2 className="heading">Timing check</h2>
-        <TimingCheck />
-      </section>
-
-      <section>
-        <h2 className="heading">Included songs</h2>
-        <SongSheet song={demoSong} open />
-        {librarySongs.map((song) => (
-          <SongSheet key={song.id} song={song} />
-        ))}
-      </section>
     </main>
   )
 }

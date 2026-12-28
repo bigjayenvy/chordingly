@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
-import { chordRow } from '../src/songs/chordRow'
+import { expect, it } from 'vitest'
 import { demoSong, librarySongs } from '../src/songs/library'
 
 const all = [...librarySongs, demoSong]
@@ -33,15 +32,4 @@ it.each(all.map((s) => [s.title, s] as const))('%s keeps every chord and word', 
   )
   const source = readFileSync(`songs/${song.id}.cho`, 'utf8').split('\n')
   expect(rebuilt).toEqual(source.filter((l) => l && !l.startsWith('{')))
-})
-
-describe('chord row', () => {
-  it('lines chords up over the words', () => {
-    expect(chordRow(demoSong.sections[0]!.lines[2]!)).toBe('G                 D')
-  })
-
-  it('never runs two chords together', () => {
-    const chords = ['GM7', 'D', 'C'].map((name) => ({ name, at: 0 }))
-    expect(chordRow({ lyric: 'Oh', chords })).toBe('GM7 D C')
-  })
 })

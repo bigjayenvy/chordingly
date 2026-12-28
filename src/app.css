@@ -23,7 +23,7 @@ h1,
 h2,
 h3,
 p,
-pre,
+ul,
 fieldset {
   margin: 0;
   padding: 0;
@@ -60,23 +60,6 @@ fieldset {
 
 .muted {
   color: var(--ink-muted);
-}
-
-.chord {
-  color: var(--chord);
-}
-
-.next {
-  margin-top: var(--space-8);
-  color: var(--ink-next);
-}
-
-.card {
-  margin-top: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  overflow-x: auto;
 }
 
 .theme-switch {
@@ -116,43 +99,9 @@ fieldset {
   outline: none;
 }
 
-summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--space-12);
-  cursor: pointer;
-}
-
-summary::before {
-  content: '+';
-  width: var(--space-6);
-}
-
-[open] > summary::before {
-  content: '\2212';
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
-.card > section {
-  margin-top: var(--space-6);
-}
-
-select {
-  min-height: var(--space-12);
-  padding-inline: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  color: var(--ink);
-}
-
 .beats {
   display: flex;
   gap: var(--space-2);
-  margin-block: var(--space-4);
 }
 
 .beat {
@@ -165,12 +114,6 @@ select {
 .beat.on {
   border-color: var(--chord);
   background: var(--chord);
-}
-
-.buttons {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-8);
 }
 
 .button {
@@ -188,4 +131,249 @@ select {
   border-color: var(--ember);
   background: var(--ember);
   color: var(--on-ember);
+}
+
+.songs {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  list-style: none;
+}
+
+.song {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--space-16);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Player */
+
+.player {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) 0
+    max(var(--space-4), env(safe-area-inset-left));
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.player-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.player-header h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-header .beats {
+  margin-inline-start: auto;
+}
+
+/* A chord stacked on the letters it belongs to */
+
+.word,
+.segment {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.word,
+.segment {
+  vertical-align: bottom;
+}
+
+.segment-chord,
+.segment-text {
+  display: block;
+}
+
+.segment-chord {
+  color: var(--chord);
+  font-weight: 800;
+}
+
+/* Keeps two chords in one word apart. */
+.segment:not(:last-child) > .named {
+  padding-inline-end: 0.3em;
+}
+
+/* Campfire View */
+
+.campfire {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.campfire-now {
+  font-size: var(--now-size);
+}
+
+.campfire-next {
+  margin-top: var(--space-8);
+  color: var(--ink-next);
+}
+
+.campfire-next .segment-chord {
+  color: inherit;
+}
+
+.slide {
+  animation: slide-up var(--slide) ease-out;
+}
+
+@keyframes slide-up {
+  from {
+    color: var(--ink-next);
+    transform: translateY(var(--space-8));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    animation: none;
+  }
+}
+
+/* Sheet View */
+
+.sheet-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  /* Room for the ring at the sides, and to bring the last line up. */
+  margin-inline: calc(-1 * var(--space-2));
+  padding-bottom: 80vh;
+  overflow-y: auto;
+}
+
+.sheet-view section {
+  margin-bottom: var(--space-6);
+}
+
+.sheet-view h2 {
+  padding: var(--space-2);
+}
+
+.sheet-line {
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.sheet-line.current {
+  border-color: var(--chord);
+  background: var(--surface-raised);
+}
+
+/* Controls */
+
+.controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+  background: var(--ground);
+  transition: opacity 0.3s;
+}
+
+.controls[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.controls-message {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bpm {
+  margin-inline-start: auto;
+  color: var(--ink);
+}
+
+.controls-main,
+.controls-sections {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.controls-sections {
+  position: relative;
+  /* Room for the focus ring, which scrolling would cut off. */
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.section-button {
+  flex: 1 0 auto;
+  min-height: var(--space-16);
+  padding-inline: var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.section-button[aria-current] {
+  border-color: var(--chord);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.controls-links {
+  display: flex;
+  justify-content: space-between;
+}
+
+.link {
+  min-height: var(--space-16);
+  padding-inline: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+}
+
+/* A phone on its side: put the two rows next to each other. */
+@media (max-height: 500px) {
+  .controls {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .controls.running .controls-message {
+    display: none;
+  }
+
+  .controls-sections {
+    min-width: 0;
+  }
 }
