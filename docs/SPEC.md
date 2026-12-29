@@ -161,7 +161,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Accounts and sync
 
 - **Optional.** Everything else works without an account. Home links to `Your account`.
-- **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. The server never gets it, and knows a person by a scrambled number.
+- **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. Google's proof holds it too, so it passes through the server once and is never stored. The server knows a person by a scrambled number.
 - **Locked copies:** the owner chose this on 29 December 2026 as the one exception to songs never leaving the device. Songs, set-lists, and each song's tempo and key are locked on the device before they are sent (AES-GCM, with ids hidden by HMAC). The server can't read them.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.
 - **Syncing** happens when the app opens, two seconds after a change, when the signal returns and every five minutes. When two devices changed the same thing, the later change wins. An edit made during a sync is never lost.
