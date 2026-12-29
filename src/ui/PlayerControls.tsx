@@ -1,4 +1,5 @@
 import { useEffect, useRef, type Ref } from 'react'
+import { BpmField } from './BpmField'
 import { Icon } from './Icon'
 import { SlowerFaster } from './SlowerFaster'
 import { address } from './useRoute'
@@ -23,7 +24,8 @@ type Props = {
   tabs?: boolean
   onTabs: (on: boolean) => void
   transport: Transport
-  onTempo: (change: 'slower' | 'faster') => void
+  onTempo: (change: 'slower' | 'faster' | number) => void
+  onTyping: (typing: boolean) => void
   onView: (view: View) => void
   onNext?: () => void
   onStop: () => void
@@ -47,10 +49,10 @@ export function PlayerControls(props: Props) {
 
   return (
     <div className={running ? 'controls running' : 'controls'} ref={props.ref} inert={!visible} data-testid="controls">
-      <p className="controls-message body muted">
-        {!running && `${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]} `}
-        <span className="bpm">{bpm} BPM</span>
-      </p>
+      <div className="controls-message body muted">
+        {!running && <p>{`${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]}`}</p>}
+        <BpmField bpm={bpm} onChange={props.onTempo} onTyping={props.onTyping} />
+      </div>
       <SlowerFaster onSlower={() => props.onTempo('slower')} onFaster={() => props.onTempo('faster')}>
         {/* Only an icon, as everyone knows these two. Its name is read out. */}
         <button className="button main" aria-label={running ? 'Pause' : main[status]} onClick={() => transport.toggle()}>

@@ -123,7 +123,7 @@ test('a song can be skipped, and a new speed stays with the set', async ({ page 
   await page.clock.runFor(50)
   await button(page, 'Slower').click()
   await page.clock.runFor(50)
-  await expect(page.locator('.bpm')).toHaveText('78 BPM')
+  await expect(page.locator('.bpm input')).toHaveValue('78')
   await button(page, 'Next song').click()
   await expect(page.getByText('Friday at the beach, 1 of 3 done')).toBeVisible()
   await button(page, 'See the whole set').click()

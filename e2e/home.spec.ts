@@ -128,3 +128,35 @@ test('a song under Recent can be played or starred at once, and found by its cho
   await expect(found(page).first()).toBeVisible()
   await expect(found(page).filter({ hasText: 'Amazing Grace' })).toHaveCount(1)
 })
+
+test('a card shows who played it first and how often you played it', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/#/play/amazing-grace')
+  const player = page.locator('.player')
+  const card = page.locator('.song-card')
+  const start = async () => {
+    await page.getByRole('button', { name: /^(Play|Resume|Play again)$/ }).click()
+    await page.clock.runFor(4_200)
+    await expect(player).toHaveAttribute('data-status', 'playing')
+  }
+  await start()
+  // Going on after a pause is still the same time.
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await start()
+  await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(1)
+  await page.goto('/#/')
+  await expect(card).toContainText('Traditional')
+  await expect(card).toContainText('Key of G • just now • 1 play')
+  await page.goto('/#/play/amazing-grace')
+  await start()
+  await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(2)
+  // To the end, and again.
+  await page.clock.fastForward(400_000)
+  await page.clock.runFor(50)
+  await expect(player).toHaveAttribute('data-status', 'ended')
+  await start()
+  await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(3)
+  await page.goto('/#/')
+  await expect(card).toContainText('3 plays')
+})

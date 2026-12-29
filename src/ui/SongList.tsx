@@ -26,7 +26,10 @@ export function SongLinks({ songs }: { songs: Listed[] }) {
   )
 }
 
-/** "John Newton (words), traditional tune" is just "John Newton" in a list. */
+/**
+ * Who played it first, or else who wrote it. "John Newton (words), traditional
+ * tune" is just "John Newton" in a list.
+ */
 export function shortCredit({ composer, originalArtist }: Listed) {
-  return (composer ?? originalArtist ?? '').split(' (')[0]
+  return (originalArtist ?? composer ?? '').split(' (')[0]
 }

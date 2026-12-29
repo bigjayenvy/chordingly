@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { transposeSong } from '../chords/names'
 import { canShare, songRef, useGroup } from '../group/useGroup'
-import { saveListening, saveTabs, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
+import { addPlay, saveListening, saveTabs, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
 import { useListening } from '../listen/useListening'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
@@ -12,7 +12,6 @@ import { PlayerControls } from './PlayerControls'
 import { PlayerHeader, SongStage } from './SongStage'
 import { useChordPopup } from './useChordPopup'
 import { useScreen } from './useScreen'
-import { useSweep } from './useSweep'
 
 const FADE_AFTER = 3000
 /** Lets the last chord ring before a set moves on. */
@@ -49,7 +48,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   // The menu stays open until it is closed, or the song stops or starts.
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [running])
-  useSweep(player, transport)
+  const [typing, setTyping] = useState(false)
   const [listening, setListening] = useState(saved.listen ?? false)
   const [heardStop, setHeardStop] = useState(false)
   useEffect(() => {
@@ -88,6 +87,16 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   }, [running])
 
   const ended = now.status === 'ended'
+  // Going on after a pause is still the same time. Playing it again is not.
+  const counted = useRef(false)
+  useEffect(() => {
+    if (ended) counted.current = false
+    else if (now.status === 'playing' && !counted.current) {
+      counted.current = true
+      void addPlay(original.id)
+    }
+  }, [ended, now.status, original.id])
+
   const next = useEffectEvent(() => onNext?.())
   useEffect(() => {
     if (!ended) return
@@ -115,6 +124,8 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   })
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
+    // Typing a speed moves the cursor, not the song.
+    if (event.target instanceof HTMLInputElement) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     // Space on a focused button presses that button, except on a chord, where
     // it still pauses and Enter opens the shape.
@@ -140,7 +151,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
 
   function onTap(event: MouseEvent) {
     if (handleClick(event)) return
-    if ((event.target as Element).closest('button')) show()
+    if ((event.target as Element).closest('button, label')) show()
     else if (running) transport.pause()
   }
 
@@ -150,8 +161,9 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
     transport.goToLine(index)
   }
 
-  function onTempo(change: 'slower' | 'faster') {
-    transport[change]()
+  function onTempo(change: 'slower' | 'faster' | number) {
+    if (typeof change === 'number') transport.setBpm(change)
+    else transport[change]()
     keepTempo(transport.snapshot().bpm)
   }
 
@@ -208,7 +220,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
       />
       <PlayerControls
         ref={controls}
-        visible={(visible || menu) && !counting}
+        visible={(visible || menu || typing) && !counting}
         menu={menu}
         status={now.status}
         bpm={now.bpm}
@@ -225,6 +237,11 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
         onTabs={showTabs}
         transport={transport}
         onTempo={onTempo}
+        onTyping={(on) => {
+          setTyping(on)
+          // From here it fades again, as after any other use.
+          show()
+        }}
         onView={onView}
         onNext={onNext}
         onStop={onStop}

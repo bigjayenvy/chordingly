@@ -53,6 +53,19 @@ export async function loadKeys(): Promise<Record<string, string>> {
   return Object.fromEntries(saved.filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
 }
 
+/** How often each song was started on this device, by the song's id. */
+export async function loadPlays(): Promise<Record<string, number>> {
+  const saved = Object.entries(await readSettings('plays:'))
+  return Object.fromEntries(saved.filter((entry): entry is [string, number] => typeof entry[1] === 'number'))
+}
+
+export async function addPlay(songId: string) {
+  const saved = await readSetting(`plays:${songId}`)
+  await writeSetting(`plays:${songId}`, (typeof saved === 'number' ? saved : 0) + 1)
+}
+
+export const clearPlays = (songId: string) => clearSetting(`plays:${songId}`)
+
 const RECENT_LIMIT = 30
 
 /** `at` is missing for songs played before it was kept. */

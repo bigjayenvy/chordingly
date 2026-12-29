@@ -105,23 +105,63 @@ test('shows the song details while playing', async ({ page }) => {
   await expect(page.locator('.player-details')).toHaveText('Traditional · Key G · 80 BPM')
 })
 
-test('the current line fills from left to right in time', async ({ page }) => {
+test('one box stays around the whole line until the next one', async ({ page }) => {
   await open(page)
-  const filled = () =>
-    page
-      .locator('[data-current] [data-from]')
-      .evaluateAll((all) => all.map((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--filled'))))
+  const box = page.locator('.line-box:visible')
+  await expect(page.getByTestId('first-line')).toHaveClass(/line-box/)
   await pass(page, 4_000)
-  // Halfway through a 10.4 second line.
-  await pass(page, 5_200)
-  const half = await filled()
-  expect(half[0]).toBe(100)
-  expect(half.at(-1)).toBe(0)
-  await pass(page, 4_900)
-  expect((await filled()).at(-1)).toBeGreaterThan(50)
-  // The next line starts empty.
-  await pass(page, 400)
-  expect((await filled()).at(-1)).toBe(0)
+  for (const words of [FIRST, SECOND]) {
+    await expect(box).toHaveCount(1)
+    expect(await lyric(page)).toBe(words)
+    // Halfway through a 10.4 second line nothing in it has changed.
+    const before = await box.innerHTML()
+    await pass(page, 5_200)
+    expect(await box.innerHTML()).toBe(before)
+    await pass(page, 5_250)
+  }
+})
+
+test('a speed can be typed, also while the song plays', async ({ page }) => {
+  await open(page)
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  const speed = page.getByRole('textbox', { name: 'Speed in BPM' })
+  const enter = async (text: string, key = 'Enter') => {
+    await speed.click()
+    await page.keyboard.type(text)
+    await page.keyboard.press(key)
+    await page.clock.runFor(50)
+  }
+  await enter('120')
+  await expect(speed).toHaveValue('120')
+  await expect(page.locator('.player-details')).toContainText('120 BPM')
+  // Escape and an empty field change nothing. Too fast becomes the fastest.
+  await enter('75', 'Escape')
+  await expect(speed).toHaveValue('120')
+  await speed.fill('')
+  await speed.press('Enter')
+  await expect(speed).toHaveValue('120')
+  await enter('999')
+  await expect(speed).toHaveValue('300')
+
+  await button(page, 'Resume').click()
+  await pass(page, 4_000)
+  await expect(status(page)).toHaveAttribute('data-status', 'playing')
+  // On a phone the menu shows the controls, and with a mouse moving it does.
+  const menu = button(page, 'Menu')
+  if (await menu.isVisible()) await menu.click()
+  else await page.mouse.move(200, 200)
+  await speed.click()
+  // They stay while typing, and the arrows don't pause the song.
+  await page.clock.runFor(4_000)
+  await page.keyboard.press('ArrowLeft')
+  await speed.fill('60')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(50)
+  await expect(status(page)).toHaveAttribute('data-status', 'playing')
+  await expect(page.locator('.player-details')).toContainText('60 BPM')
+  await page.reload()
+  await expect(speed).toHaveValue('60')
 })
 
 test('controls are hidden while playing, and a tap that pauses brings them back', async ({ page }) => {
@@ -194,13 +234,13 @@ test('remembers a new speed for that song only', async ({ page }) => {
   await button(page, 'Slower').click()
   await button(page, 'Slower').click()
   await page.clock.runFor(50)
-  await expect(page.locator('.bpm')).toHaveText('88 BPM')
+  await expect(page.locator('.bpm input')).toHaveValue('88')
   await page.reload()
   await page.clock.runFor(50)
-  await expect(page.locator('.bpm')).toHaveText('88 BPM')
+  await expect(page.locator('.bpm input')).toHaveValue('88')
   await page.goto('/#/play/amazing-grace')
   await page.clock.runFor(50)
-  await expect(page.locator('.bpm')).toHaveText('80 BPM')
+  await expect(page.locator('.bpm input')).toHaveValue('80')
 })
 
 test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {
@@ -231,6 +271,10 @@ for (const [name, width, height] of [
     const line = 12 * (60_000 / 80)
     await pass(page, 4_000)
     for (let i = 0; i < 12; i++) {
+      // The controls shrink as the song starts, and the line grows a frame later.
+      await expect
+        .poll(() => page.getByTestId('line-now').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
+        .toBeGreaterThanOrEqual(32)
       const box = await page.evaluate(() => {
         const now = document.querySelector('[data-testid=line-now]')!
         const next = document.querySelector('[data-testid=line-next]')
@@ -239,13 +283,11 @@ for (const [name, width, height] of [
           tooWide: now.scrollWidth - now.clientWidth,
           covered: now.getBoundingClientRect().bottom - controls.top,
           nextBelow: next ? next.getBoundingClientRect().bottom - innerHeight : 0,
-          size: parseFloat(getComputedStyle(now).fontSize),
         }
       })
       expect(box.tooWide).toBeLessThanOrEqual(0)
       expect(box.covered).toBeLessThanOrEqual(1)
       expect(box.nextBelow).toBeLessThanOrEqual(0)
-      expect(box.size).toBeGreaterThanOrEqual(32)
       await pass(page, line)
     }
   })

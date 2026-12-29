@@ -19,7 +19,6 @@ import { PlayerHeader, SongStage } from './SongStage'
 import { useChordPopup } from './useChordPopup'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
-import { useSweep } from './useSweep'
 
 export const peopleFollowing = (n: number) =>
   n === 0 ? 'Nobody following yet' : n === 1 ? '1 person following' : `${n} people following`
@@ -257,7 +256,6 @@ function FollowSong({ following, song: original, shared }: {
   const { open, close, handleClick, listeners } = useChordPopup()
   const [popupHeight, setPopupHeight] = useState(0)
   useEffect(() => transport.follow(shared.playback, shared.bpm), [transport, shared])
-  useSweep(player, transport)
   const passed = open && now.line > open.line
   useEffect(() => {
     if (passed) close()

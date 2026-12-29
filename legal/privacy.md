@@ -15,7 +15,7 @@ These are saved in your browser, and we don't receive them unless you use sync o
 - Songs you add, with their words, chords, tab, tempo and key
 - Your set-lists and the notes in them
 - Songs by other players that you opened, so they play offline
-- Your settings, such as the theme, the view and the songs you played last
+- Your settings, such as the theme, the view, and which songs you played, when and how often
 - The name you use when you lead a group
 - The name, photo and colour in your profile, which only you see
 - The songs you starred

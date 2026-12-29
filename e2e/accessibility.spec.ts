@@ -119,7 +119,7 @@ test('the current line and beat still stand out in high-contrast mode', async ({
   expect(await style('.beat.on', 'background-color')).not.toBe(await style('.beat:not(.on)', 'background-color'))
   await page.keyboard.press('PageDown')
   if (isMobile) await button(page, 'Sheet View').click()
-  expect(await style('.sheet-line.current', 'border-top-color')).not.toBe(
-    await style('.sheet-line:not(.current)', 'border-top-color'),
+  expect(await style('.sheet-line.line-box', 'border-top-color')).not.toBe(
+    await style('.sheet-line:not(.line-box)', 'border-top-color'),
   )
 })

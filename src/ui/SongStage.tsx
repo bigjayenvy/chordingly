@@ -84,7 +84,7 @@ export function SongStage({ timeline, now, view, transport, controlsHeight, popu
       {/* In Tabs the first notes slide in while it counts, so nothing covers them. */}
       {now.status === 'count-in' && view !== 'tabs' && (
         <div className="countdown" aria-hidden="true">
-          <div className="lyric-now" data-testid="first-line">
+          <div className="lyric-now line-box" data-testid="first-line">
             <StackedLine line={timeline.lines[now.line]!.line} index={now.line} still />
           </div>
           <div className="countdown-room">

@@ -24,7 +24,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Link: `Try the demo` (plays Tiny Sun)
 - Menu at the top, on Home, Set-lists and Your account: `Set-lists`, `Your account`, and the other theme's name to switch to it.
 - Tapping the search box lists `Songs to start with`: the included songs and the three newest by players. Typing narrows a list below the box, up to eight songs. Enter opens the first.
-- `Recent`, once something was played: up to five songs, each with its chords, key, how long ago, a button to play it at once, and a star. `View all` leads to a page with `Recent`, `Starred` and `Your songs`.
+- `Recent`, once something was played: up to five songs, each with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. `View all` leads to a page with `Recent`, `Starred` and `Your songs`.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
@@ -46,7 +46,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name and beat dots.
 - **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
-- **Fill:** the current line fills from left to right in time with the song, like videoke.
+- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line.
 - **Header:** the title, original artist, key, capo and BPM, then the section and the beat.
 - **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a `Menu` button that shows them without pausing.
 
@@ -56,6 +56,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 | Tap a line while paused | Move to that line |
 | Tap a section | Jump to that section |
 | Slower / Faster | Change by 2 BPM and remember it |
+| Type over the BPM | Change to that speed, from 20 to 300, and remember it |
 | Space, or a page-turn pedal | Pause or resume |
 
 ### 5. Chord pop-up

@@ -42,7 +42,8 @@ export function CampfireView({ timeline, current, running, controlsHeight, popup
       el.style.setProperty('--now-size', `${size}px`)
       // The current line always stays clear of the controls and the pop-up. The next line may
       // sit behind them for the few seconds before they fade.
-      const end = next.current ? next.current.offsetTop + next.current.offsetHeight : 0
+      // These heights are rounded, so leave a pixel.
+      const end = next.current ? next.current.offsetTop + next.current.offsetHeight + 1 : 0
       return (
         el.scrollWidth <= el.clientWidth &&
         el.offsetTop + el.offsetHeight <= clear &&
@@ -64,7 +65,7 @@ export function CampfireView({ timeline, current, running, controlsHeight, popup
   const following = timeline.lines[current + 1]
   return (
     <div className="campfire" ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
-      <div className="campfire-now lyric-now" ref={now} data-current data-testid="line-now" onClick={(event) => onLine(current, event)}>
+      <div className="campfire-now lyric-now line-box" ref={now} data-current data-testid="line-now" onClick={(event) => onLine(current, event)}>
         <div className="slide" key={current}>
           <StackedLine line={timeline.lines[current]!.line} index={current} />
         </div>

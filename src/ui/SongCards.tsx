@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadKeys, type Played } from '../player/preferences'
+import { loadKeys, loadPlays, type Played } from '../player/preferences'
 import { listed } from '../published/protocol'
 import { loadStars, saveStar } from '../songs/stars'
 import type { Song } from '../songs/types'
@@ -44,9 +44,11 @@ type Props = { songs: Song[]; played: Played[]; stars: Stars; onPlay: (id: strin
 
 export function SongCards({ songs, played, stars, onPlay }: Props) {
   const [keys, setKeys] = useState<Record<string, string>>({})
+  const [plays, setPlays] = useState<Record<string, number>>({})
   useEffect(() => {
     let current = true
     void loadKeys().then((next) => current && setKeys(next))
+    void loadPlays().then((next) => current && setPlays(next))
     return () => {
       current = false
     }
@@ -57,8 +59,9 @@ export function SongCards({ songs, played, stars, onPlay }: Props) {
         const { chords } = listed(song)
         const key = keys[song.id] ?? song.key
         const at = played.find((p) => p.id === song.id)?.at
+        const times = plays[song.id]
         const starred = stars.stars?.has(song.id) ?? false
-        const about = [key && `Key of ${key}`, at && timeAgo(at)].filter(Boolean).join(' • ')
+        const about = [key && `Key of ${key}`, at && timeAgo(at), times && (times === 1 ? '1 play' : `${times} plays`)].filter(Boolean).join(' • ')
         return (
           <li key={song.id} className="song-card">
             {/* It covers the whole card, below the two buttons. */}

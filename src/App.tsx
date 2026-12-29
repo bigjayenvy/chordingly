@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import {
   addRecent,
   clearKey,
+  clearPlays,
   clearTempo,
   loadPreferences,
   loadRecent,
@@ -146,7 +147,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
 
   async function deleteSong(id: string) {
     await deleteOwnSong(id)
-    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id), saveStar(id, false)])
+    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id), clearPlays(id), saveStar(id, false)])
     replaceWith({ screen: 'home' })
     setOwnSongs((own) => own.filter((s) => s.id !== id))
     sets.dropSong(id)

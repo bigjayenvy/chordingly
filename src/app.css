@@ -1629,11 +1629,6 @@ button.song {
   border-radius: var(--radius-sm);
 }
 
-.sheet-line.current {
-  border-color: var(--chord);
-  background: var(--surface-raised);
-}
-
 /* Which way to see a song with tab. */
 .tab-switch {
   display: flex;
@@ -1857,30 +1852,15 @@ button.song {
   line-height: 1;
 }
 
-/* The fill that follows the song along the current line. */
-[data-current] [data-fill] {
-  position: relative;
+/* Where the song is now: one box around the whole line, chords and words. */
+.line-box {
+  border: 2px solid var(--chord);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
 }
 
-[data-current] [data-fill]::after {
-  content: attr(data-fill);
-  content: attr(data-fill) / '';
-  position: absolute;
-  inset: 0;
-  background: var(--chord);
-  color: var(--ground);
-  clip-path: inset(0 calc(100% - var(--filled, 0%)) 0 0);
-  pointer-events: none;
-}
-
-/* Runs on over the space after each word: about a quarter of the text size,
-   and wider in the monospaced font of Sheet View. */
-[data-current] .word > .segment:last-child > [data-fill]::after {
-  right: -0.25em;
-}
-
-.sheet [data-current] .word > .segment:last-child > [data-fill]::after {
-  right: -0.6em;
+.lyric-now.line-box {
+  padding: var(--space-2) var(--space-3);
 }
 
 /* A phone on its side has little height to spare: one row for the header, and
@@ -1902,6 +1882,10 @@ button.song {
 
   .countdown > * {
     flex: 1;
+  }
+
+  .countdown > .line-box {
+    align-self: flex-start;
   }
 }
 
@@ -1944,13 +1928,28 @@ button.song {
 
 .controls-message {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
 .bpm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
   margin-inline-start: auto;
   color: var(--ink);
+}
+
+.bpm input {
+  width: 3.6em;
+  min-height: var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-align: center;
 }
 
 .controls-main,
@@ -2039,19 +2038,13 @@ button.song {
     background: Highlight;
   }
 
-  [data-current] [data-fill]::after {
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-
   .tab-note.on > b {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
   }
 
-  .sheet-line:not(.current),
+  .sheet-line:not(.line-box),
   .check-line:not(.open),
   .section-button:not([aria-current], [aria-pressed='true']) {
     border-color: Canvas;

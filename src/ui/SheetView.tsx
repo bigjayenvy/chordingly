@@ -35,7 +35,7 @@ export function SheetView({ timeline, current, running, onLine }: Props) {
                 <div
                   key={i}
                   ref={i === current ? currentLine : undefined}
-                  className={i === current ? 'sheet-line current' : 'sheet-line'}
+                  className={i === current ? 'sheet-line line-box' : 'sheet-line'}
                   data-current={i === current || undefined}
                   aria-current={i === current || undefined}
                   data-testid={i === current ? 'line-now' : undefined}
