@@ -8,6 +8,7 @@ import { Problem, TextField } from './AddSong'
 import { Icon } from './Icon'
 import { Preferences, RowLink } from './Preferences'
 import { ProfileCard } from './ProfileCard'
+import { PlanReminder } from './Subscribe'
 import { SongFile } from './SongFile'
 import { useScreen } from './useScreen'
 import { CopyButton, QrCode } from './QrCode'
@@ -79,6 +80,7 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
         )}
       </ProfileCard>
       <Problem>{problem}</Problem>
+      <PlanReminder />
 
       {hasAccounts && state === 'out' && <SignIn />}
       {state === 'new' && (
@@ -359,7 +361,7 @@ function Leave() {
   if (asking === 'delete') {
     return (
       <Sure
-        question="Delete your account, everything synced to it and the songs you published? You can't undo this. Songs already on your devices stay there."
+        question="Delete your account, everything synced to it and the songs you published? This also cancels premium. You can't undo this. Songs already on your devices stay there."
         yes="Delete account"
         onYes={deleteAccount}
         onNo={() => setAsking('')}

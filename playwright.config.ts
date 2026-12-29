@@ -29,7 +29,14 @@ export default defineConfig({
       TEST_KEYS: process.env.TEST_KEYS!,
       TEST_REVIEWERS: accountNumber(REVIEWER),
       TEST_LIMITED: FREE_PLAYERS.map(accountNumber).join(' '),
+      TEST_PAYPAL_URL: 'http://localhost:8790',
+      PAYPAL_CLIENT_ID: 'test-id',
+      PAYPAL_SECRET: 'test-secret',
     },
+    reuseExistingServer: false,
+  }, {
+    command: 'node e2e/paypal.mjs',
+    port: 8790,
     reuseExistingServer: false,
   }],
   projects: [

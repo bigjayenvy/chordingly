@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../brand/tokens.css'
 import './app.css'
 import { takeAnswer } from './account/signIn'
+import { takePayPalReturn } from './premium/comeBack'
 import { App } from './App'
 import { GroupProvider } from './ui/GroupProvider'
 import { loadSets } from './storage/sets'
@@ -12,6 +13,7 @@ import { applyTheme, loadTheme } from './theme/theme'
 
 // Before anything looks at the address.
 const proof = takeAnswer()
+takePayPalReturn()
 
 // Read the saved theme before the first paint of the app, so it never flashes.
 const [theme, ownSongs, sets, published] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets(), loadPublished()])

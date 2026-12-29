@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { hasAccounts } from '../account/useAccount'
+import { hasAccounts, useAccount } from '../account/useAccount'
 import { FREE_FOR_ALL } from '../premium/limits'
 import { usePremium } from '../premium/usePremium'
+import { Subscribe } from './Subscribe'
 import { StepPage } from './AddSong'
 import { address } from './useRoute'
 
@@ -47,8 +48,10 @@ const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs 
 
 export function PremiumPage() {
   const has = usePremium()
+  const { state, plan, sale } = useAccount()
   return (
     <StepPage title="Premium" intro={FREE_FOR_ALL ? 'Free for everyone while we test Chordingly.' : has ? 'You have premium. Thank you.' : ''}>
+      <Subscribe />
       <section>
         <h2 className="heading">In premium</h2>
         <List items={PREMIUM} />
@@ -60,7 +63,17 @@ export function PremiumPage() {
       <p className="body muted">
         Whatever you made stays yours. Without premium you keep every song and set-list you have, and can still play them all.
       </p>
-      {!has && <p className="body">You can't buy premium yet. We'll tell you here when you can.</p>}
+      {!has && !plan && !sale && (
+        <p className="body">
+          {state === 'out' ? (
+            <>
+              Premium goes with your account. <a href={address({ screen: 'account' })}>Sign in first</a>.
+            </>
+          ) : (
+            "You can't buy premium yet. We'll tell you here when you can."
+          )}
+        </p>
+      )}
     </StepPage>
   )
 }
