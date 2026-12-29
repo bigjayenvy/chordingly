@@ -170,7 +170,7 @@ Built in three steps: accounts with sync, then publishing, then premium.
 ### Publishing original songs
 
 - **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick that they wrote it and that Chordingly may show it to everyone. Needs an account.
-- **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw.
+- **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. After an edit, the song's page says that everyone else still sees the old version, with one button: `Publish your changes`. The published copy tells its writer to open their own.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** `Songs by players` on Home shows the newest five, and search finds them all. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.

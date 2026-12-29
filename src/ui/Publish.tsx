@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
-import { report } from '../published/api'
-import type { Listed, Mine, ToReview } from '../published/protocol'
+import { fetchSong, isPublished, report } from '../published/api'
+import { cleanSong, type Listed, type Mine, type ToReview } from '../published/protocol'
 import { searchSongs } from '../songs/search'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
@@ -31,6 +31,117 @@ function useAnswer<T>(path: string, ready: boolean) {
     if (ready) void again()
   }, [ready, again])
   return { answer, failed, again }
+}
+
+/** What everyone gets to see of a song. Credits are the writer's to change. */
+function toSend(song: Song, writer: string) {
+  const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections } = song
+  const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections }
+  return { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
+}
+
+/** Whether the player's copy differs from what everyone sees, whatever the credits. */
+export function isChanged(song: Song, published: Song) {
+  const plain = (s: Song) => {
+    const { composer: _, originalArtist: __, ...rest } = cleanSong(toSend(s, 'x'), 'x') ?? { composer: '', title: '' }
+    return JSON.stringify(rest)
+  }
+  return plain(song) !== plain(published)
+}
+
+const whyNotSent = (error: unknown) => {
+  const { status } = error as { status?: number }
+  if (status === 429) return 'You have as many songs waiting as we can take. Try again when some are approved.'
+  if (status === 422) {
+    return "This song has something we can't publish, such as a very long line or an unclear chord. Edit it and try again."
+  }
+  return TRY_AGAIN
+}
+
+/**
+ * On a song's own page: whether it is out there, and the way to publish what
+ * the player has changed since.
+ */
+export function PublishState({ song, onDevice }: { song: Song; onDevice: (id: string) => boolean }) {
+  const { state, call } = useAccount()
+  const { answer, again } = useAnswer<{ songs: Mine[] }>('/published', state !== 'out' && state !== 'loading')
+  const theirCopy = isPublished(song.id)
+  const mine = answer?.songs.find((m) => (theirCopy ? m.id === song.id : m.source === song.id))
+  const [published, setPublished] = useState<Song>()
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const id = theirCopy ? undefined : mine?.id
+  useEffect(() => {
+    if (!id) return
+    let current = true
+    fetchSong(id).then(
+      (found) => current && found !== 'gone' && setPublished(found),
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [id])
+
+  if (!mine) return null
+  if (theirCopy) {
+    return (
+      <section className="publish-card" aria-label="Your song">
+        <p className="heading">This is your song</p>
+        <p className="body muted">It's the copy everyone sees. To change it, edit your own copy and publish it again.</p>
+        {onDevice(mine.source) && (
+          <a className="button label" href={address({ screen: 'song', id: mine.source })}>
+            Open your copy
+          </a>
+        )}
+      </section>
+    )
+  }
+  const page = address({ screen: 'publish', id: song.id })
+  const changed = !mine.waiting && published && isChanged(song, published)
+  const send = () => {
+    if (busy || !published) return
+    setBusy(true)
+    setProblem('')
+    // The credits stay as they were published. What the writer agreed to then still holds.
+    const credits = { composer: published.composer, originalArtist: published.originalArtist }
+    call('POST', '/published', { source: song.id, song: { ...toSend(song, published.composer ?? ''), ...credits }, agreed: true })
+      .then(again, (error) => setProblem(whyNotSent(error)))
+      .finally(() => setBusy(false))
+  }
+  return (
+    <section className="publish-card" aria-label="Publishing">
+      <div role="status">
+        {mine.waiting ? (
+          <>
+            <p className="heading">Waiting for approval</p>
+            <p className="body muted">
+              {mine.id ? 'The version you published before stays up until then.' : 'Nobody else can see it yet.'}
+            </p>
+          </>
+        ) : changed ? (
+          <>
+            <p className="heading">You've changed this song</p>
+            <p className="body muted">Everyone else still sees the version you published before.</p>
+          </>
+        ) : mine.id ? (
+          <p className="heading">Your song is out there</p>
+        ) : (
+          <p className="heading">We couldn't publish this one</p>
+        )}
+        {mine.refused && <p className="body">{mine.refused}</p>}
+      </div>
+      <Problem>{problem}</Problem>
+      {changed && (
+        <button type="button" className="button label" aria-disabled={busy} onClick={send}>
+          Publish your changes
+        </button>
+      )}
+      <a className="link label back" href={page}>
+        {mine.waiting ? 'Changed it again? Send the new version' : mine.id ? 'Change the credits or take it back' : 'Try again'}
+      </a>
+    </section>
+  )
 }
 
 /** Offers one of the player's own songs to everyone. */
@@ -77,14 +188,7 @@ export function PublishSong({ song }: { song: Song }) {
       await again()
       setSure(false)
     } catch (error) {
-      const status = (error as { status?: number }).status
-      setProblem(
-        status === 429
-          ? 'You have as many songs waiting as we can take. Try again when some are approved.'
-          : status === 422
-            ? "This song has something we can't publish, such as a very long line or an unclear chord. Edit it and try again."
-            : TRY_AGAIN,
-      )
+      setProblem(whyNotSent(error))
     } finally {
       setBusy(false)
     }
@@ -123,10 +227,7 @@ export function PublishSong({ song }: { song: Song }) {
           event.preventDefault()
           if (!writer.trim()) return setProblem('Add who wrote the song.')
           if (!wrote || !allows) return setProblem('Tick both boxes first.')
-          const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections } = song
-          const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections }
-          const shown = { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
-          void send(() => call('POST', '/published', { source: song.id, song: shown, agreed: true }))
+          void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
         }}
       >
         <p className="body muted">

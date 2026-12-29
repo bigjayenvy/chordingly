@@ -167,6 +167,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         screen={route.screen}
         started={started === song.id}
         onStart={(yes) => setStarted(yes ? song.id : undefined)}
+        onDevice={(id) => ownSongs.some((s) => s.id === id)}
         own={
           ownSongs.includes(song) && {
             onEdit: (bpm) => {
@@ -234,8 +235,9 @@ function SongScreens(props: {
   started: boolean
   onStart: (started: boolean) => void
   own: OwnSongActions | false
+  onDevice: (id: string) => boolean
 }) {
-  const { song, screen, started, onStart, own } = props
+  const { song, screen, started, onStart, own, onDevice } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
 
   useEffect(() => {
@@ -286,6 +288,7 @@ function SongScreens(props: {
       song={song}
       saved={saved.preferences}
       own={own}
+      onDevice={onDevice}
       onPlay={play}
       onBack={() => goTo({ screen: 'home' })}
     />

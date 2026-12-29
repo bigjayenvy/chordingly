@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cleanSong, countChords, listed } from '../src/published/protocol'
 import { demoSong, librarySongs } from '../src/songs/library'
+import { isChanged } from '../src/ui/Publish'
 import { searchSongs } from '../src/songs/search'
 
 const good = { ...demoSong, composer: 'Sam' }
@@ -36,6 +37,15 @@ describe('a song sent to everyone', () => {
   it('loses hidden characters without moving a chord', () => {
     const clean = line({ lyric: 'a\u202eb\u0000c', chords: [{ name: 'G', at: 4 }] })!
     expect(clean.sections[0]!.lines[0]).toEqual({ lyric: 'a b c', chords: [{ name: 'G', at: 4 }] })
+  })
+  it('counts as changed when anything but the credits is', () => {
+    const mine = { ...good, id: 'my-1', rights: 'private' as const, originalArtist: 'My Band' }
+    const shown = change({ composer: 'Someone' })!
+    expect(isChanged(mine, shown)).toBe(false)
+    expect(isChanged({ ...mine, bpm: mine.bpm + 2 }, shown)).toBe(true)
+    const [first, ...rest] = structuredClone(mine.sections)
+    first!.lines[0]!.chords[0]!.at += 1
+    expect(isChanged({ ...mine, sections: [first!, ...rest] }, shown)).toBe(true)
   })
   it('can be found without its words', () => {
     const entry = listed(good)

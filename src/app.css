@@ -1121,6 +1121,14 @@ button.song {
   display: none;
 }
 
+.publish-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
 .tick {
   display: flex;
   align-items: flex-start;
