@@ -11,6 +11,8 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
+    // Turns GetSongBPM on. The answers are faked, so any text will do.
+    env: { VITE_GETSONGBPM_KEY: 'test-key' },
     reuseExistingServer: false,
   },
   projects: [

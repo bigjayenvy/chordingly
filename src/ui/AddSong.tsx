@@ -171,7 +171,9 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
           <Choice
             name="Time signature"
             value={details.beatsPerBar}
-            onChange={(beats) => set({ beatsPerBar: Number(beats) })}
+            onChange={(beats) =>
+              onDraft({ ...draft, timeKnown: true, details: { ...details, beatsPerBar: Number(beats) } })
+            }
           >
             {including(TIMES, details.beatsPerBar).map((beats) => (
               <option key={beats} value={beats}>
