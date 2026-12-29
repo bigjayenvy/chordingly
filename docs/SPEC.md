@@ -165,7 +165,7 @@ Built in three steps: accounts with sync, then publishing, then premium.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.
 - **Syncing** happens when the app opens, two seconds after a change, when the signal returns and every five minutes. When two devices changed the same thing, the later change wins. An edit made during a sync is never lost.
 - **Signing out** keeps the songs on the device. **Deleting the account** deletes everything on the server.
-- Hidden until `VITE_GROUP_URL` is set and `src/account/google.ts` has a client id.
+- Hidden until `VITE_GROUP_URL` is set and `src/account/google.ts` has a client id. That file also keeps accounts off the live site until the owner has tested them.
 
 ### Still to build
 

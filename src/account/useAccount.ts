@@ -3,6 +3,7 @@ import { GROUP_URL } from '../group/connection'
 import { onStored } from '../storage/db'
 import { leaveSync, records, startSync } from '../storage/records'
 import { clearSetting, readSetting, writeSetting } from '../storage/settings'
+import { ON_LIVE_SITE } from './google'
 import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
 import { CLIENT_ID, type Proof } from './signIn'
 import { sync } from './sync'
@@ -10,7 +11,7 @@ import { makeCheck, makeCode, opens, openVault, readCode, type Vault } from './v
 
 /** The same server as for playing together. */
 const API = GROUP_URL.replace(/^ws/, 'http')
-export const hasAccounts = API !== '' && CLIENT_ID !== ''
+export const hasAccounts = API !== '' && CLIENT_ID !== '' && (ON_LIVE_SITE || !import.meta.env.VITE_LIVE_SITE)
 
 const AFTER_A_CHANGE = 2000
 const EVERY = 5 * 60 * 1000
