@@ -3,6 +3,7 @@ import { keyChoices } from '../chords/names'
 import { saveKey, saveView, type SongPreferences, type View } from '../player/preferences'
 import type { Song } from '../songs/types'
 import { Problem } from './AddSong'
+import { useScreen } from './useScreen'
 
 /** Only for songs the user added. */
 export type OwnSongActions = { onEdit: (bpm: number) => void; onDelete: () => Promise<void> }
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
+  useScreen('Song ready')
   const keys = keyChoices(song.key)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
   const [view, setView] = useState(saved.view)

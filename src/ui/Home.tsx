@@ -6,6 +6,7 @@ import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
 import { ThemeSwitch } from './ThemeSwitch'
 import { address } from './useRoute'
+import { useScreen } from './useScreen'
 
 type Props = {
   songs: Song[]
@@ -20,13 +21,14 @@ type Props = {
 }
 
 export function Home({ songs, library, recent, demo, query, onQuery, onDemo, theme, onTheme }: Props) {
+  useScreen()
   const searching = query.trim() !== ''
   const found = searchSongs(songs, query)
 
   return (
     <main className="page home">
       {/* While searching, the results get the room above the keyboard. */}
-      <header hidden={searching}>
+      <header className={searching ? 'visually-hidden' : undefined}>
         <h1 className="logo">
           <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
         </h1>
