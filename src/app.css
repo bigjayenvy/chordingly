@@ -289,6 +289,12 @@ h1:focus-visible {
   resize: vertical;
 }
 
+/* Songs keep their long lines, but this hint wraps. */
+.paste::placeholder {
+  font-family: var(--font-text);
+  white-space: pre-wrap;
+}
+
 .field-pairs {
   display: grid;
   grid-template-columns: 1fr 1fr;
