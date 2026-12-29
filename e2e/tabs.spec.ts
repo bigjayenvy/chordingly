@@ -135,9 +135,30 @@ test('with less motion the bars stand still and the line moves', async ({ page }
   expect(new Set(places.map(([, head]) => head)).size).toBeGreaterThan(4)
 })
 
+test('both examples can be pasted as they are', async ({ page }) => {
+  await page.goto('/#/add')
+  for (const [choice, expected] of [['Chords', /I\s*G\s*once was lost, but\s*C\s*now am\s*G\s*found/], ['Tabs', /Nobody/]] as const) {
+    await page.getByRole('radio', { name: choice }).check()
+    const text = (await page.locator('.example pre').textContent())!
+    await page.getByRole('textbox').fill(text)
+    await button(page, 'Next').click()
+    await expect(page.locator('.check-line')).toHaveCount(1)
+    await expect(page.locator('.check-line')).toContainText(expected)
+    await expect(page.locator('.check-line [data-chord]')).toHaveCount(choice === 'Chords' ? 3 : 2)
+    await expect(page.locator('.check-tab')).toHaveCount(choice === 'Chords' ? 0 : 1)
+    await button(page, 'Back').click()
+  }
+})
+
 test('asks how the song will be played, and never loses tab silently', async ({ page }) => {
   await page.goto('/#/add')
   await expect(page.getByRole('radio', { name: 'Chords' })).toBeChecked()
+  const example = page.locator('.example')
+  await expect(example).toContainText('I once was lost, but now am found')
+  await page.getByRole('radio', { name: 'Tabs' }).check()
+  await expect(example).toContainText('Nobody    hurries  tonight')
+  await check(page, 'tab example')
+  await page.getByRole('radio', { name: 'Chords' }).check()
   await check(page, 'add')
   const box = page.getByRole('textbox')
   await box.fill(TAB_SONG)

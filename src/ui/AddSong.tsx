@@ -68,6 +68,39 @@ export const Problem = ({ children }: { children?: ReactNode }) => (
   </p>
 )
 
+// The first is in the public domain, and the second is our own.
+const EXAMPLES = {
+  chords: `  G                  C      G
+I once was lost, but now am found`,
+  tabs: `[Verse]
+   Em                C
+e|---------0-------|---------0-------|
+B|-------0---0-----|-------1---1-----|
+G|-----0-------0---|-----0-------0---|
+D|---2-----------2-|---2-----------2-|
+A|-----------------|-3---------------|
+E|-0---------------|-----------------|
+   Nobody    hurries  tonight`,
+}
+
+/** What a song looks like when it is ready to paste. */
+function Example({ of }: { of: keyof typeof EXAMPLES }) {
+  return (
+    <figure className="example">
+      <figcaption className="label">For example</figcaption>
+      {/* On a very narrow phone it scrolls, also with the keyboard. */}
+      <pre className="small" tabIndex={0}>
+        {EXAMPLES[of].split('\n').map((line, i) => (
+          // Only chord names, so they look the way they will when playing.
+          <span key={i} className={/^[\sA-Gm]+$/.test(line) ? 'example-chords' : undefined}>
+            {line + '\n'}
+          </span>
+        ))}
+      </pre>
+    </figure>
+  )
+}
+
 function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const [problem, setProblem] = useState('')
   return (
@@ -117,6 +150,7 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
             ? 'Paste the guitar tab, with a line for each string. Chords above it and words below it come along.'
             : 'Paste the words with the chords above them.'}
         </p>
+        <Example of={draft.playWith} />
         {/* Spell checking is off because some browsers send the text away for it. */}
         <textarea
           className="field sheet paste"
