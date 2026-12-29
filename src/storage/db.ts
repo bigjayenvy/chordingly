@@ -1,12 +1,12 @@
 // The one database, kept on this device.
 
-export type StoreName = 'settings' | 'songs'
+export type StoreName = 'settings' | 'songs' | 'sets'
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('chordingly', 2)
+    const request = indexedDB.open('chordingly', 3)
     request.onupgradeneeded = () => {
-      for (const name of ['settings', 'songs'] satisfies StoreName[]) {
+      for (const name of ['settings', 'songs', 'sets'] satisfies StoreName[]) {
         if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name)
       }
     }

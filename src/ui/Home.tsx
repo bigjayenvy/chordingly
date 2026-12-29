@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import logoOnDark from '../../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../../brand/logos/logo-on-light.svg'
 import { searchSongs, webSearchUrl } from '../songs/search'
+import { songCount, type SetList } from '../songs/sets'
 import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
 import { ThemeSwitch } from './ThemeSwitch'
@@ -13,6 +14,7 @@ type Props = {
   library: Song[]
   recent: Song[]
   demo: Song
+  sets: SetList[]
   query: string
   onQuery: (query: string) => void
   onDemo: () => void
@@ -20,7 +22,7 @@ type Props = {
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, library, recent, demo, query, onQuery, onDemo, theme, onTheme }: Props) {
+export function Home({ songs, library, recent, demo, sets, query, onQuery, onDemo, theme, onTheme }: Props) {
   useScreen()
   const searching = query.trim() !== ''
   const found = searchSongs(songs, query)
@@ -83,7 +85,9 @@ export function Home({ songs, library, recent, demo, query, onQuery, onDemo, the
       {!searching && (
         <>
           {recent.length > 0 && <SongList name="Recent" songs={recent} />}
+          {sets.length > 0 && <SetLists sets={sets} />}
           <SongList name="Ready to play" songs={library} />
+          {sets.length === 0 && <SetLists sets={sets} />}
           <ThemeSwitch theme={theme} onChange={onTheme} />
           {/* GetSongBPM asks for this link in return for its data. */}
           <p className="small muted credits">
@@ -93,6 +97,30 @@ export function Home({ songs, library, recent, demo, query, onQuery, onDemo, the
         </>
       )}
     </main>
+  )
+}
+
+/** Below the songs until there is one, so a first visit starts with a song. */
+function SetLists({ sets }: { sets: SetList[] }) {
+  return (
+    <section aria-label="Set-lists">
+      <h2 className="heading">Set-lists</h2>
+      {sets.length > 0 && (
+        <ul className="songs">
+          {sets.map((set) => (
+            <li key={set.id}>
+              <a className="song" href={address({ screen: 'set', setId: set.id, step: 'list' })}>
+                <span className="label">{set.name}</span>
+                <span className="small muted song-credit">{songCount(set.songs.length)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a className="link label back" href={address({ screen: 'new-set' })}>
+        Make a set-list
+      </a>
+    </section>
   )
 }
 

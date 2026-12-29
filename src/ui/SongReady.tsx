@@ -3,6 +3,7 @@ import { keyChoices } from '../chords/names'
 import { saveKey, saveView, type SongPreferences, type View } from '../player/preferences'
 import type { Song } from '../songs/types'
 import { Problem } from './AddSong'
+import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
 /** Only for songs the user added. */
@@ -73,6 +74,9 @@ export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
           </dd>
         </div>
       </dl>
+      <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
+        Add to set
+      </a>
       <button className="button main label" onClick={onPlay}>
         Play
       </button>

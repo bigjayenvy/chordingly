@@ -21,6 +21,8 @@ Write down the phone, its system version and what happened.
 | 11 | Use a Bluetooth page-turn pedal, if you have one | It pauses and resumes |
 | 12 | Make the phone's text larger in its settings | Everything can still be read and tapped |
 | 13 | Turn on VoiceOver or TalkBack and start a song | Every button is named, and pausing is spoken |
+| 14 | Make a set of three songs and drag `Move` to change the order | The page doesn't scroll under your finger, and the total time is right |
+| 15 | Start the set and play it through | `Next up` appears by itself after each song, and the screen never sleeps |
 
 On an iPhone, install the app before adding songs. The installed app doesn't share songs with Safari.
 

@@ -6,22 +6,32 @@ import {
   loadPreferences,
   loadRecent,
   removeRecent,
+  saveTempo,
   type SongPreferences,
 } from './player/preferences'
 import { deleteOwnSong, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
+import type { SetList } from './songs/sets'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
 import { AddSong } from './ui/AddSong'
 import { Home } from './ui/Home'
 import { Player } from './ui/Player'
+import { AddToSet, NewSet } from './ui/SetList'
+import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
+import { useSets } from './ui/useSets'
 import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
-export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initialSongs: Song[] }) {
+export function App({ initialTheme, initialSongs, initialSets }: {
+  initialTheme: Theme
+  initialSongs: Song[]
+  initialSets: SetList[]
+}) {
   const [theme, setTheme] = useState(initialTheme)
   const [ownSongs, setOwnSongs] = useState(initialSongs)
+  const sets = useSets(initialSets)
   // The song being added. Kept here so leaving to look something up loses nothing.
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [edit, setEdit] = useState<{ id: string; draft: Draft }>()
@@ -33,7 +43,9 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
   const route = useRoute()
   const songs = [...ownSongs, ...librarySongs, demoSong]
   const song = 'id' in route ? songs.find((s) => s.id === route.id) : undefined
-  const recent = useRecent(!song)
+  const set = route.screen === 'set' ? sets.all.find((s) => s.id === route.setId) : undefined
+  // An address for something that is gone also shows Home.
+  const recent = useRecent(!song && !set && route.screen !== 'add' && route.screen !== 'new-set')
 
   // A new screen starts at its top.
   useEffect(() => {
@@ -59,6 +71,7 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
     await Promise.all([removeRecent(id), clearTempo(id), clearKey(id)])
     replaceWith({ screen: 'home' })
     setOwnSongs((own) => own.filter((s) => s.id !== id))
+    sets.dropSong(id)
   }
 
   function changeTheme(next: Theme) {
@@ -80,6 +93,11 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
       />
     )
   }
+  if (route.screen === 'set' && set) {
+    return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong)} />
+  }
+  if (route.screen === 'new-set') return <NewSet sets={sets} />
+  if (route.screen === 'add-to-set' && song) return <AddToSet sets={sets} song={song} />
   if (song) {
     return (
       <SongScreens
@@ -110,6 +128,7 @@ export function App({ initialTheme, initialSongs }: { initialTheme: Theme; initi
       library={librarySongs.concat([...ownSongs].sort(byTitle))}
       recent={recent.flatMap((id) => songs.find((s) => s.id === id) ?? [])}
       demo={demoSong}
+      sets={sets.all}
       query={query}
       onQuery={setQuery}
       onDemo={() => setStarted(demoSong.id)}
@@ -168,6 +187,7 @@ function SongScreens(props: {
         saved={saved.preferences}
         playNow={started}
         onPlayed={() => void addRecent(song.id)}
+        onTempo={(bpm) => void saveTempo(song.id, bpm)}
         onStop={() => {
           if (started) history.back()
           else replaceWith({ screen: 'song', id: song.id })

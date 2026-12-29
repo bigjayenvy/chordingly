@@ -3,7 +3,7 @@ import { expect, test } from './test'
 test('a first visit offers the library, and Amazing Grace starts in two taps', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Play chords accordingly')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Ready to play'])
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Ready to play', 'Set-lists'])
   await expect(page.locator('.song .label')).toHaveText(['Amazing Grace', 'Auld Lang Syne', 'Red River Valley'])
   await expect(page.locator('.song').first()).toContainText('John Newton')
   await expect(page.locator('.song').first()).toContainText('3 chords')
@@ -18,7 +18,7 @@ test('Recent comes first after playing, newest at the top', async ({ page }) => 
   // Only looking at a song does not make it recent.
   await page.getByRole('link', { name: 'Auld Lang Syne' }).click()
   await page.getByRole('button', { name: 'Back' }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Ready to play'])
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Ready to play', 'Set-lists'])
 
   for (const name of ['Red River Valley', 'Amazing Grace']) {
     await page.getByRole('region', { name: 'Ready to play' }).getByRole('link', { name }).click()
@@ -26,7 +26,7 @@ test('Recent comes first after playing, newest at the top', async ({ page }) => 
     await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
     await page.goBack()
     await page.getByRole('button', { name: 'Back' }).click()
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Recent', 'Ready to play'])
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Recent', 'Ready to play', 'Set-lists'])
   }
   await page.reload()
   await expect(page.getByRole('region', { name: 'Recent' }).locator('.song .label')).toHaveText([
