@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { accountNumber, CLIENT_ID, makeTestKey, REVIEWER } from './e2e/google'
+import { accountNumber, CLIENT_ID, FREE_PLAYERS, makeTestKey, REVIEWER } from './e2e/google'
 
 makeTestKey()
 
@@ -15,7 +15,7 @@ export default defineConfig({
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
     // Turns GetSongBPM on. The answers are faked, so any text will do.
-    env: { VITE_GETSONGBPM_KEY: 'test-key', VITE_GROUP_URL: 'ws://localhost:8787', VITE_GOOGLE_CLIENT_ID: CLIENT_ID },
+    env: { VITE_GETSONGBPM_KEY: 'test-key', VITE_GROUP_URL: 'ws://localhost:8787', VITE_GOOGLE_CLIENT_ID: CLIENT_ID, VITE_TEST_LIMITS: 'yes' },
     reuseExistingServer: false,
   }, {
     // The real group server, on this computer. Needs `npm ci --prefix server` once.
@@ -28,6 +28,7 @@ export default defineConfig({
       TEST_CLIENT_ID: CLIENT_ID,
       TEST_KEYS: process.env.TEST_KEYS!,
       TEST_REVIEWERS: accountNumber(REVIEWER),
+      TEST_LIMITED: FREE_PLAYERS.map(accountNumber).join(' '),
     },
     reuseExistingServer: false,
   }],

@@ -10,6 +10,7 @@ import {
   type SongPreferences,
 } from './player/preferences'
 import { isPublished } from './published/api'
+import { PremiumPage } from './ui/Premium'
 import { usePublished } from './published/usePublished'
 import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
@@ -82,7 +83,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'players', 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'premium', 'players', 'unlock'].includes(route.screen)
   const recent = useRecent(atHome)
 
   const { refreshList, open } = published
@@ -110,6 +111,14 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     await saveOwnSong(added)
     await addRecent(added.id)
     setOwnSongs((own) => [...own.filter((s) => s.id !== added.id), added])
+  }
+
+  /** The same id as on the player's other devices, so it stays one song. */
+  async function editHere(published: Song, source: string) {
+    const copy: Song = { ...published, id: source, rights: 'private' }
+    await saveSong(copy)
+    setEdit({ id: source, draft: draftOf(copy, copy.bpm) })
+    goTo({ screen: 'edit', id: source, step: 'check' })
   }
 
   async function saveChanges(changed: Song) {
@@ -153,6 +162,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'unlock') return <Unlock code={route.code} />
   if (opening) return <OpeningSong state={published.missing[opening]} onAgain={() => open(opening)} />
   if (route.screen === 'review') return <ReviewSongs />
+  if (route.screen === 'premium') return <PremiumPage />
   if (route.screen === 'players') return <PlayersSongs list={published.list} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
   if (route.screen === 'account') return <AccountScreen />
@@ -168,6 +178,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         started={started === song.id}
         onStart={(yes) => setStarted(yes ? song.id : undefined)}
         onDevice={(id) => ownSongs.some((s) => s.id === id)}
+        onEditHere={editHere}
         own={
           ownSongs.includes(song) && {
             onEdit: (bpm) => {
@@ -236,8 +247,9 @@ function SongScreens(props: {
   onStart: (started: boolean) => void
   own: OwnSongActions | false
   onDevice: (id: string) => boolean
+  onEditHere: (published: Song, source: string) => Promise<void>
 }) {
-  const { song, screen, started, onStart, own, onDevice } = props
+  const { song, screen, started, onStart, own, onDevice, onEditHere } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
 
   useEffect(() => {
@@ -289,6 +301,7 @@ function SongScreens(props: {
       saved={saved.preferences}
       own={own}
       onDevice={onDevice}
+      onEditHere={onEditHere}
       onPlay={play}
       onBack={() => goTo({ screen: 'home' })}
     />

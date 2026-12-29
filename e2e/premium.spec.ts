@@ -1,0 +1,123 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { googleSignsIn, idToken } from './google'
+import { randomUUID } from 'node:crypto'
+import { expect, test, type Page } from './test'
+
+// What the limits will look like. For now they hold only for these test people.
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
+const blocked = (page: Page) => page.getByRole('heading', { name: 'This is part of premium' })
+
+async function makeSet(page: Page, name: string) {
+  await page.goto('/#/new-set')
+  await page.getByLabel('Name of the set').fill(name)
+  await button(page, 'Make the set').click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
+const limitsOn = (page: Page) => page.evaluate(() => localStorage.setItem('limits', 'on'))
+async function check(page: Page, screen: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)}`)), screen).toEqual([])
+}
+
+test('while we test, everything is free and says so', async ({ page }) => {
+  await page.goto('/')
+  await makeSet(page, 'One')
+  await page.goto('/#/new-set')
+  await expect(page.getByText('Free for everyone while we test Chordingly.')).toBeVisible()
+  await makeSet(page, 'Two')
+  await page.goto('/#/new-set')
+  await link(page, 'Part of premium').click()
+  await expect(page.getByRole('heading', { name: 'Always free' })).toBeVisible()
+  await check(page, 'premium')
+})
+
+test('with the limits on, the first set is free and older ones are kept', async ({ page }) => {
+  await page.goto('/')
+  await limitsOn(page)
+  await makeSet(page, 'One')
+  await page.goto('/#/new-set')
+  await expect(blocked(page)).toBeVisible()
+  await expect(page.getByLabel('Name of the set')).toHaveCount(0)
+  await check(page, 'blocked')
+  // Someone who made two before.
+  await page.evaluate(() => localStorage.removeItem('limits'))
+  await page.goto('/')
+  await makeSet(page, 'Two')
+  await limitsOn(page)
+  await page.goto('/')
+  await page.reload()
+  for (const name of ['One', 'Two']) await expect(page.getByRole('link', { name })).toBeVisible()
+  await page.goto('/#/add-to-set/amazing-grace')
+  await expect(blocked(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Two' }).click()
+  await expect(link(page, 'Add songs')).toBeVisible()
+  await expect(button(page, 'Start set')).toBeVisible()
+})
+
+test('without premium, sync and publishing explain themselves', async ({ page, context }, { project }) => {
+  await googleSignsIn(context, `free-publish-${project.name}`)
+  await page.goto('/#/add')
+  await page.getByRole('textbox').fill('{title: Mine}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  await expect(page.getByRole('heading', { name: 'Mine' })).toBeVisible()
+  await page.goto('/#/account')
+  await button(page, 'Continue with Google').click()
+  await expect(blocked(page)).toBeVisible()
+  await expect(button(page, 'Turn on sync')).toHaveCount(0)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Mine' }).first().click()
+  await link(page, 'Publish song').click()
+  await expect(blocked(page)).toBeVisible()
+  await expect(button(page, 'Send for approval')).toHaveCount(0)
+})
+
+test('when premium ends, sync pauses and nothing is lost', async ({ page, context }) => {
+  await googleSignsIn(context, randomUUID())
+  await page.goto('/#/account')
+  await button(page, 'Continue with Google').click()
+  await button(page, 'Turn on sync').click()
+  await expect(page.getByText(/^Last synced at/)).toBeVisible()
+  await page.route('http://localhost:8787/account', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    return route.fulfill({ response, json: { ...(await response.json()), premium: false } })
+  })
+  const sent: number[] = []
+  page.on('request', (r) => r.url().endsWith('/account/sync') && r.method() === 'POST' && sent.push(r.postDataJSON().changes.length))
+  await page.goto('/#/add')
+  await page.reload()
+  await page.getByRole('textbox').fill('{title: Mine}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  await expect(page.getByRole('heading', { name: 'Mine' })).toBeVisible()
+  await page.goto('/#/account')
+  await expect(page.getByRole('heading', { name: 'Sync is paused' })).toBeVisible()
+  await check(page, 'paused')
+  await button(page, 'Sync now').click()
+  await expect.poll(() => sent.length).toBeGreaterThan(1)
+  expect(Math.max(...sent)).toBe(0)
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Mine' }).first()).toBeVisible()
+})
+
+test('the server holds the limits by itself', async ({ request }, { project }) => {
+  const at = 'http://localhost:8787/account'
+  const headers = { Origin: 'http://localhost:4173' }
+  const data = { idToken: idToken(`free-server-${project.name}`, 'n'), nonce: 'n' }
+  const { token } = await (await request.post(`${at}/sign-in`, { headers, data })).json()
+  const mine = { ...headers, Authorization: `Bearer ${token}` }
+  expect(await (await request.get(at, { headers: mine })).json()).toMatchObject({ premium: false })
+  await request.delete(`${at}/songs`, { headers: mine })
+  await request.put(`${at}/check`, { headers: mine, data: { check: 'c' } })
+  const sync = async (changes: object[]) =>
+    (await request.post(`${at}/sync`, { headers: mine, data: { check: 'c', cursor: 0, changes } })).status()
+  expect(await sync([{ id: 'a'.repeat(43), data: 'AAAA', base: 0 }])).toBe(402)
+  expect(await sync([])).toBe(200)
+  const song = {
+    title: 'T', composer: 'C', capo: 0, bpm: 90, beatsPerBar: 4, barsPerLine: 4, pickupBeats: 0,
+    sections: [{ name: 'Verse', lines: [{ lyric: 'la', chords: [] }] }],
+  }
+  const publish = await request.post(`${at}/published`, { headers: mine, data: { source: 'my-1', song, agreed: true } })
+  expect(publish.status()).toBe(402)
+})

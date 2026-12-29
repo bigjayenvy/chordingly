@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { keyChoices } from '../chords/names'
 import type { Shared } from '../group/protocol'
 import { canPlayTogether, canShare, songRef, useGroup } from '../group/useGroup'
@@ -17,6 +17,8 @@ import {
 import type { Song } from '../songs/types'
 import { Choice, Problem, StepPage, TextField } from './AddSong'
 import { PEDAL_KEYS } from './Player'
+import { FREE_SETS } from '../premium/limits'
+import { PartOfPremium } from './Premium'
 import { useDragOrder } from './useDragOrder'
 import { address, goTo, replaceWith } from './useRoute'
 import { useScreen } from './useScreen'
@@ -59,14 +61,22 @@ function NameForm({ button, main, name: old = '', onDone }: { button: string; ma
   )
 }
 
+/** Making another set. The first is free, and sets made before are kept. */
+function AnotherSet({ sets, children }: { sets: Sets; children: ReactNode }) {
+  if (sets.all.length < FREE_SETS) return children
+  return <PartOfPremium why="Your first set-list is free, and you keep every set you have. Premium lets you make more.">{children}</PartOfPremium>
+}
+
 export function NewSet({ sets }: { sets: Sets }) {
   return (
     <StepPage title="New set-list" intro="Put the songs for a night in order, and play them one after another.">
-      <NameForm
-        main
-        button="Make the set"
-        onDone={async (name) => replaceWith({ screen: 'set', setId: (await sets.create(name)).id, step: 'list' })}
-      />
+      <AnotherSet sets={sets}>
+        <NameForm
+          main
+          button="Make the set"
+          onDone={async (name) => replaceWith({ screen: 'set', setId: (await sets.create(name)).id, step: 'list' })}
+        />
+      </AnotherSet>
     </StepPage>
   )
 }
@@ -93,13 +103,15 @@ export function AddToSet({ sets, song }: { sets: Sets; song: Song }) {
           ))}
         </ul>
       )}
-      <NameForm
-        button="Make a new set"
-        onDone={async (name) => {
-          const set = await sets.create(name, [{ songId: song.id }])
-          replaceWith({ screen: 'set', setId: set.id, step: 'list' })
-        }}
-      />
+      <AnotherSet sets={sets}>
+        <NameForm
+          button="Make a new set"
+          onDone={async (name) => {
+            const set = await sets.create(name, [{ songId: song.id }])
+            replaceWith({ screen: 'set', setId: set.id, step: 'list' })
+          }}
+        />
+      </AnotherSet>
     </StepPage>
   )
 }

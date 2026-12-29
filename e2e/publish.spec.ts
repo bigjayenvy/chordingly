@@ -138,6 +138,35 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   for (const p of [writer, owner]) await p.context().close()
 })
 
+test('a writer can edit their published song on another device', async ({ browser }) => {
+  test.slow()
+  const title = newTitle()
+  const person = randomUUID()
+  const writer = await signedIn(browser, person)
+  await addSong(writer, title)
+  await send(writer)
+  const owner = await signedIn(browser, REVIEWER)
+  await (await review(owner, title)).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(card(owner, title)).toHaveCount(0)
+
+  // Signed in, without sync.
+  const phone = await signedIn(browser, person)
+  await find(phone, title)
+  await phone.getByRole('link', { name: title }).click()
+  await expect(phone.getByText('You added it on another device.')).toBeVisible()
+  await button(phone, 'Edit it here').click()
+  await expect(phone.getByRole('heading', { name: 'Does this look right?' })).toBeVisible()
+  await phone.locator('.check-line').first().click({ position: { x: 5, y: 5 } })
+  await phone.getByRole('button', { name: 'Longer' }).click()
+  await button(phone, 'Done').click()
+  for (const name of ['Looks right', 'Next', 'Use this tempo']) await button(phone, name).click()
+  await button(phone, 'Publish your changes').click()
+  await expect(phone.getByText('Waiting for approval')).toBeVisible()
+  // It is a new version of the same song, not a second one.
+  await expect(await review(owner, title)).toContainText('A new version of a song that is already up.')
+  for (const p of [writer, owner, phone]) await p.context().close()
+})
+
 test('a no comes with a reason the writer can read', async ({ browser }) => {
   test.slow()
   const title = newTitle()

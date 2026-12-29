@@ -5,6 +5,7 @@ import { cleanSong, type Listed, type Mine, type ToReview } from '../published/p
 import { searchSongs } from '../songs/search'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
+import { PartOfPremium } from './Premium'
 import { SongList } from './SongList'
 import { StackedLine } from './StackedLine'
 import { address, goTo } from './useRoute'
@@ -51,6 +52,7 @@ export function isChanged(song: Song, published: Song) {
 
 const whyNotSent = (error: unknown) => {
   const { status } = error as { status?: number }
+  if (status === 402) return 'Publishing a new song is part of premium.'
   if (status === 429) return 'You have as many songs waiting as we can take. Try again when some are approved.'
   if (status === 422) {
     return "This song has something we can't publish, such as a very long line or an unclear chord. Edit it and try again."
@@ -62,7 +64,12 @@ const whyNotSent = (error: unknown) => {
  * On a song's own page: whether it is out there, and the way to publish what
  * the player has changed since.
  */
-export function PublishState({ song, onDevice }: { song: Song; onDevice: (id: string) => boolean }) {
+export function PublishState({ song, onDevice, onEditHere }: {
+  song: Song
+  onDevice: (id: string) => boolean
+  /** Makes an own copy of the published song on this device, and opens it for changes. Throws when it can't be saved. */
+  onEditHere: (published: Song, source: string) => Promise<void>
+}) {
   const { state, call } = useAccount()
   const { answer, again } = useAnswer<{ songs: Mine[] }>('/published', state !== 'out' && state !== 'loading')
   const theirCopy = isPublished(song.id)
@@ -88,11 +95,37 @@ export function PublishState({ song, onDevice }: { song: Song; onDevice: (id: st
     return (
       <section className="publish-card" aria-label="Your song">
         <p className="heading">This is your song</p>
-        <p className="body muted">It's the copy everyone sees. To change it, edit your own copy and publish it again.</p>
-        {onDevice(mine.source) && (
-          <a className="button label" href={address({ screen: 'song', id: mine.source })}>
-            Open your copy
-          </a>
+        {onDevice(mine.source) ? (
+          <>
+            <p className="body muted">It's the copy everyone sees. To change it, edit your own copy and publish it again.</p>
+            <a className="button label" href={address({ screen: 'song', id: mine.source })}>
+              Open your copy
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="body muted">
+              You added it on another device. You can edit the version everyone sees here, and then publish it again.
+            </p>
+            <Problem>{problem}</Problem>
+            <button
+              type="button"
+              className="button label"
+              onClick={() =>
+                void onEditHere(song, mine.source).catch(() =>
+                  setProblem("We couldn't save a copy here. Your browser may be in private mode, or out of space."),
+                )
+              }
+            >
+              Edit it here
+            </button>
+            {state !== 'on' && (
+              <p className="body muted">
+                Changed it on the other device since? <a href={address({ screen: 'account' })}>Use sync</a> to get that version
+                instead.
+              </p>
+            )}
+          </>
         )}
       </section>
     )
@@ -194,6 +227,35 @@ export function PublishSong({ song }: { song: Song }) {
     }
   }
 
+  const form = (
+    <form
+      className="step"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!writer.trim()) return setProblem('Add who wrote the song.')
+        if (!wrote || !allows) return setProblem('Tick both boxes first.')
+        void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
+      }}
+    >
+      <p className="body muted">
+        This is only for songs you wrote yourself. Please don't send songs by other people. Someone from Chordingly reads each
+        song before it's shown.
+      </p>
+      <TextField name="Written by" placeholder="Your name, or your band's" value={writer} onChange={setWriter} />
+      <Tick on={wrote} onChange={setWrote}>
+        I wrote the words and the music. If others wrote it with me, they agree.
+      </Tick>
+      <Tick on={allows} onChange={setAllows}>
+        Chordingly may show the words, chords and credits to everyone, and people may play it together. I can take it back at
+        any time.
+      </Tick>
+      <Problem>{problem}</Problem>
+      <button className="button main label" aria-disabled={busy}>
+        {mine ? 'Send this version' : 'Send for approval'}
+      </button>
+    </form>
+  )
   return page(
     <>
       <div role="status" className="publish-state">
@@ -220,33 +282,7 @@ export function PublishSong({ song }: { song: Song }) {
           </>
         )}
       </div>
-      <form
-        className="step"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!writer.trim()) return setProblem('Add who wrote the song.')
-          if (!wrote || !allows) return setProblem('Tick both boxes first.')
-          void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
-        }}
-      >
-        <p className="body muted">
-          This is only for songs you wrote yourself. Please don't send songs by other people. Someone from Chordingly reads each
-          song before it's shown.
-        </p>
-        <TextField name="Written by" placeholder="Your name, or your band's" value={writer} onChange={setWriter} />
-        <Tick on={wrote} onChange={setWrote}>
-          I wrote the words and the music. If others wrote it with me, they agree.
-        </Tick>
-        <Tick on={allows} onChange={setAllows}>
-          Chordingly may show the words, chords and credits to everyone, and people may play it together. I can take it back at
-          any time.
-        </Tick>
-        <Problem>{problem}</Problem>
-        <button className="button main label" aria-disabled={busy}>
-          {mine ? 'Send this version' : 'Send for approval'}
-        </button>
-      </form>
+      {mine ? form : <PartOfPremium why="Show songs you wrote to everyone who uses Chordingly.">{form}</PartOfPremium>}
       {mine &&
         (sure ? (
           <div className="step" role="group" aria-label="Take it back">
