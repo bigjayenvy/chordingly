@@ -92,7 +92,7 @@ Sync, publishing and more than one set-list are part of premium. Premium is free
 
 **We** may change, add or remove features. If we plan to close Chordingly or a main feature, we will give notice in the app, so you can keep what you need. We may stop an account that breaks these terms from publishing, and take its songs down. We will give a reason and, where we can, a warning first.
 
-We may update these terms. If a change matters to you, we will say so in the app at least **[30 days]** before it starts, unless the law needs it sooner.
+We may update these terms. If a change matters to you, we will say so in the app at least 30 days before it starts, unless the law needs it sooner.
 
 ## What we can and can't promise
 
@@ -100,7 +100,7 @@ We provide Chordingly as it is. We can't promise that it always works, that it s
 
 Keep your own copy of songs that matter to you. Songs saved only in your browser are lost if you clear its data or lose the device.
 
-As far as the law allows, we aren't responsible for indirect losses, such as a gig that went wrong or lost income. Our total responsibility to you is limited to **[the amount you paid us in the last 12 months, or a fixed sum]**.
+As far as the law allows, we aren't responsible for indirect losses, such as a gig that went wrong or lost income. Our total responsibility to you is limited to the amount you paid us in the last 12 months.
 
 Nothing here limits rights the law gives you as a consumer, or our responsibility where the law doesn't allow a limit.
 

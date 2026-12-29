@@ -89,7 +89,7 @@ You can do most things yourself in Chordingly, without asking us:
 - **Delete your account** under Your account. This deletes your synced copies and published songs from our server. Songs on your devices stay there.
 - **Turn off the microphone** on a song's page or in the player.
 
-Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **admin@bigcavestudios.com** and we will answer within **[30 days]**. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
+Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **admin@bigcavestudios.com** and we will answer within 30 days. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
 
 You can also complain to the data protection authority in your country.
 
