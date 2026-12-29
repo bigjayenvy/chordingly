@@ -104,6 +104,11 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery }: P
               </a>
             </>
           )}
+          {!typed && (
+            <a className="link label" href={address({ screen: 'songs', list: 'everyone' })}>
+              See all songs for everyone
+            </a>
+          )}
           {!typed && morePlayers && (
             <a className="link label" href={address({ screen: 'players' })}>
               See all songs by players

@@ -30,7 +30,7 @@ import { AccountContext, hasAccounts, useAccountState } from './account/useAccou
 import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
-import { demoSong, librarySongs } from './songs/library'
+import { demoSong, librarySongs, starterSongs } from './songs/library'
 import { canPlayTogether, canShare, songRef, useGroup } from './group/useGroup'
 import { describe, readySong, type SetList } from './songs/sets'
 import type { Song } from './songs/types'
@@ -173,6 +173,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   }
 
   const lists: Record<SongsList, Song[]> = {
+    everyone: [...librarySongs, ...published.songs, demoSong].sort(byTitle),
     recent: (played ?? []).flatMap(({ id }) => songs.find((s) => s.id === id) ?? []),
     starred: songs.filter((s) => stars.stars?.has(s.id)).sort(byTitle),
     own: [...ownSongs].sort(byTitle),
@@ -227,7 +228,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         theme={theme}
         onTheme={changeTheme}
         sets={sets.all.length}
-        songs={{ recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
+        songs={{ everyone: lists.everyone.length, recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
         synced={synced}
         onRestored={onRestored}
       />
@@ -267,7 +268,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   return (
     <Home
       songs={songs}
-      library={librarySongs}
+      library={starterSongs}
       recent={lists.recent.slice(0, ON_HOME)}
       played={played}
       stars={stars}

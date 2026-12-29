@@ -40,7 +40,7 @@ When you lead a group, people with your link or code can follow along. They see 
 
 ## Songs that come with Chordingly
 
-Amazing Grace, Auld Lang Syne and Red River Valley are in the public domain. Tiny Sun is our own song. You may play all four anywhere.
+These are traditional and other songs in the public domain, and Tiny Sun, which is our own. You may play them all anywhere.
 
 The Chordingly name, logo, design and software belong to us or to the people we license them from. These terms don't let you copy or resell them.
 

@@ -51,4 +51,15 @@ A guitarist plays each one through and checks the chords, the key, the tempo, th
 - [ ] Amazing Grace
 - [ ] Auld Lang Syne
 - [ ] Red River Valley
+- [ ] Atin Cu Pung Singsing (also the words, by someone who speaks Kapampangan)
+- [ ] Bahay Kubo
+- [ ] De Colores
+- [ ] Home on the Range
+- [ ] Leron, Leron Sinta
+- [ ] Oh My Darling, Clementine
+- [ ] Oh! Susanna
+- [ ] She'll Be Coming 'Round the Mountain
+- [ ] Sitsiritsit
+- [ ] Swing Low, Sweet Chariot
+- [ ] When the Saints Go Marching In
 - [ ] Tiny Sun

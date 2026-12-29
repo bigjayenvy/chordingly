@@ -7,6 +7,7 @@ import { address, type SongsList } from './useRoute'
 import { useScreen } from './useScreen'
 
 const LISTS: Record<SongsList, { name: string; none: string }> = {
+  everyone: { name: 'For everyone', none: '' },
   recent: { name: 'Recent', none: 'Songs you play show here.' },
   starred: { name: 'Starred', none: 'Tap the star on a song to keep it here.' },
   own: { name: 'Your songs', none: 'Songs you add show here.' },

@@ -17,10 +17,12 @@ export async function chooseTheme(page: Page, theme: string) {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'Daylight' ? 'light' : 'dark')
 }
 
-/** From Home: the included songs are in the list below the search box. */
+/** From Home, through the search. */
 export async function openIncluded(page: Page, title: string) {
-  await page.getByRole('searchbox').click()
-  await page.getByRole('region', { name: 'Songs to start with' }).getByRole('link', { name: title }).click()
+  await page.getByRole('searchbox').fill(title)
+  await found(page).filter({ hasText: title }).first().click()
+  // So the next look at Home starts empty.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
 }
 
 /** What the list below the search box found. */

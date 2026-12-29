@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { saved } from './saved'
 import { expect, found, openIncluded, test } from './test'
 
@@ -16,7 +17,9 @@ test('a first visit is short, and Amazing Grace starts from the search box', asy
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
   await page.getByRole('searchbox').click()
   const list = page.getByRole('region', { name: 'Songs to start with' })
-  await expect(list.getByRole('link')).toHaveText([/^Amazing Grace/, /^Auld Lang Syne/, /^Red River Valley/])
+  await expect(list.getByRole('link')).toHaveText([
+    /^Amazing Grace/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Oh! Susanna/, /^Red River Valley/, 'See all songs for everyone',
+  ])
   await list.getByRole('link', { name: 'Amazing Grace' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
@@ -64,8 +67,9 @@ test('search finds songs as you type and keeps the search when you come back', a
   await page.goBack()
   await expect(search).toHaveValue('burn')
   // The list follows what is typed, and the keyboard walks through it.
-  await search.fill('a')
-  await expect(found(page)).toHaveCount(3)
+  await search.fill('oh')
+  // Titles come before names, such as John Newton.
+  await expect(found(page)).toHaveText([/^Oh My Darling/, /^Oh! Susanna/, /^Amazing Grace/])
   await search.press('ArrowDown')
   await expect(found(page).first()).toBeFocused()
   await page.keyboard.press('ArrowUp')
@@ -159,4 +163,20 @@ test('a card shows who played it first and how often you played it', async ({ pa
   await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(3)
   await page.goto('/#/')
   await expect(card).toContainText('3 plays')
+})
+
+test('songs for everyone can be listed, found by where they are from, and played', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('searchbox').click()
+  await page.getByRole('link', { name: 'See all songs for everyone' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For everyone')
+  await expect(page.locator('.song-card')).toHaveCount(15)
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('philippines')
+  await expect(found(page)).toHaveText([/^Atin Cu Pung Singsing/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Sitsiritsit/])
+  await found(page).nth(1).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })

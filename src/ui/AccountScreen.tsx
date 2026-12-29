@@ -105,6 +105,7 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
         <h2 className="heading">Your Music</h2>
         <div className="panel">
           <RowLink name="Set-lists" value={sets} href={address({ screen: 'sets' })} />
+          <RowLink name="Songs for everyone" value={songs.everyone} href={address({ screen: 'songs', list: 'everyone' })} />
           <RowLink name="Your songs" value={songs.own} href={address({ screen: 'songs', list: 'own' })} />
           <RowLink name="Starred" value={songs.starred} href={address({ screen: 'songs', list: 'starred' })} />
           <RowLink name="Recently played" value={songs.recent} href={address({ screen: 'songs', list: 'recent' })} />
