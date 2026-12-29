@@ -24,5 +24,5 @@ export function useTransport(song: Song, savedBpm?: number) {
 }
 
 function same(a: Snapshot, b: Snapshot) {
-  return a.status === b.status && a.line === b.line && a.beat === b.beat && a.bpm === b.bpm
+  return a.status === b.status && a.line === b.line && a.beat === b.beat && a.count === b.count && a.bpm === b.bpm
 }

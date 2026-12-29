@@ -22,6 +22,10 @@ export type Draft = {
   skippedTabs: boolean
   details: Details
   bpm?: number
+  /** The bars per line came with the song or were chosen, so leave them alone. */
+  barsKnown?: boolean
+  /** What the last lookup filled in, and for which title and artist. */
+  found?: { key: string; composer?: string; bpm?: number; bars?: boolean; busy?: boolean }
 }
 
 export const EMPTY_DRAFT: Draft = {
@@ -45,6 +49,7 @@ export function readDraft(draft: Draft): Draft {
     skippedTabs,
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm: details.bpm,
+    barsKnown: details.barsPerLine !== undefined,
   }
 }
 
@@ -56,6 +61,7 @@ export function draftOf(song: Song, bpm: number): Draft {
     rows: toRows(song.sections),
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm,
+    barsKnown: true,
   }
 }
 

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { usualBars } from '../player/timeline'
 import type { Draft } from '../songs/draft'
 import { changeKind, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
 import type { Section } from '../songs/types'
@@ -21,6 +22,7 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   const [problem, setProblem] = useState('')
   const blocks = toBlocks(rows)
   const unclear = rows.flatMap((row) => row.chords).filter((chord) => !isClear(chord.name)).length
+  const usual = usualBars(toSections(rows), draft.details.barsPerLine)
   const hasChords = rows.some((row) => row.chords.length)
 
   function setRows(next: Row[], keep?: Selected) {
@@ -94,6 +96,7 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
             </label>
           ))}
         </fieldset>
+        {row.kind !== 'section' && <Bars {...barsOf(index)} />}
         <div className="controls-main">
           {!at && (
             <button type="button" className="button label" onClick={() => removeRow(index)}>
@@ -106,6 +109,17 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
         </div>
       </div>
     )
+  }
+
+  /** The bars belong to the whole line, so they sit on its first row. */
+  function barsOf(index: number) {
+    const block = blocks.find((b) => b.kind === 'line' && (b.chords === index || b.lyrics === index))
+    if (block?.kind !== 'line') return { bars: 1, onChange: () => {} }
+    const first = (block.chords ?? block.lyrics)!
+    return {
+      bars: block.line.bars ?? usual(block.line),
+      onChange: (bars: number) => setRow(first, { ...rows[first]!, bars }, selected),
+    }
   }
 
   function removeChord(index: number, chord: number) {
@@ -163,8 +177,13 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   }
 
   const notes = startsWithNotes(names)
+  function deleteNotes() {
+    const noteBlocks = blocks.slice(0, blocks.findIndex((block, i) => i > 0 && block.kind === 'section'))
+    const gone = noteBlocks.flatMap((block) => (block.kind === 'section' ? block.row : (block.lyrics ?? [])))
+    setRows(rows.filter((_, i) => !gone.includes(i)))
+  }
   /** Gives the notes a heading of their own, which makes them part of the song. */
-  function playNotes() {
+  function keepNotes() {
     const heading: Row = { kind: 'section', text: 'Verse', chords: [], gap: true }
     setRows([heading, ...(rows[0]!.kind === 'section' ? rows.slice(1) : rows)])
   }
@@ -206,10 +225,15 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
           )}
           {i === 0 && notes && (
             <div className="notes">
-              <p className="body muted">These look like notes about the song, so we won't play them.</p>
-              <button type="button" className="link label" onClick={playNotes}>
-                Play them too
-              </button>
+              <p className="body muted">These look like notes about the song, so we won't play them. Delete them, or keep them in the song?</p>
+              <div className="controls-main">
+                <button type="button" className="button label" onClick={deleteNotes}>
+                  Delete
+                </button>
+                <button type="button" className="button label" onClick={keepNotes}>
+                  Keep
+                </button>
+              </div>
             </div>
           )}
           {lines.length > 0 ? (
@@ -233,5 +257,26 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
         Looks right
       </button>
     </StepPage>
+  )
+}
+
+const MOST_BARS = 32
+
+/** For a line that takes longer or shorter than the rest, such as an intro. */
+function Bars({ bars, onChange }: { bars: number; onChange: (bars: number) => void }) {
+  return (
+    <div role="group" aria-label="How long this line lasts">
+      <p className="label" role="status">
+        Lasts {bars} {bars === 1 ? 'bar' : 'bars'}
+      </p>
+      <div className="controls-main">
+        <button type="button" className="button label" onClick={() => onChange(Math.max(1, bars - 1))}>
+          Shorter
+        </button>
+        <button type="button" className="button label" onClick={() => onChange(Math.min(MOST_BARS, bars + 1))}>
+          Longer
+        </button>
+      </div>
+    </div>
   )
 }

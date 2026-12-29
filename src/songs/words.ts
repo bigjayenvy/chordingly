@@ -36,3 +36,21 @@ export function splitWords({ lyric, chords }: Line): Word[] {
   for (const { name } of sorted.slice(next)) words.push([{ chord: name, text: '' }])
   return words
 }
+
+/**
+ * Where each segment lies along its line, from 0 to 1, for the moving
+ * highlight. Longer words take longer. A row of only chords is shared equally.
+ */
+export function segmentSpans(words: Word[]): { from: number; to: number }[][] {
+  const sung = words.some((word) => word.some((segment) => segment.text))
+  const size = ({ chord = '', text }: Segment) => (sung ? Math.max(text.length, chord.length, 1) : 1)
+  const total = words.flat().reduce((sum, segment) => sum + size(segment), 0)
+  let done = 0
+  return words.map((word) =>
+    word.map((segment) => {
+      const from = done / total
+      done += size(segment)
+      return { from, to: done / total }
+    }),
+  )
+}

@@ -5,6 +5,8 @@ import type { View } from '../player/preferences'
 type Props = {
   ref: Ref<HTMLDivElement>
   visible: boolean
+  /** Opened from the menu button, so show everything. */
+  menu: boolean
   status: Status
   bpm: number
   sections: { name: string }[]
@@ -61,7 +63,7 @@ export function PlayerControls(props: Props) {
           </button>
         ))}
       </div>
-      {!running && (
+      {(!running || props.menu) && (
         <div className="controls-links">
           <button
             className="link label"

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 
 const popup = (page: Page) => page.getByTestId('chord-popup')
 const player = (page: Page) => page.locator('.player')

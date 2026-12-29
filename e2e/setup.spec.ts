@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { saved } from './saved'
 
 test('starts dark, switches to Daylight and remembers it', async ({ page }) => {

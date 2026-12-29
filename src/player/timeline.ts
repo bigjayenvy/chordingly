@@ -1,4 +1,4 @@
-import type { Line, Song } from '../songs/types'
+import type { Line, Section, Song } from '../songs/types'
 
 // The song laid out in beats. Beat 0 is the first full bar of the first line.
 // Beats never change with the tempo, so a position survives a tempo change.
@@ -19,7 +19,27 @@ export type Timeline = {
   totalBeats: number
 }
 
+/**
+ * How many bars a line lasts when nobody has said. A row of only chords, such
+ * as an intro, often holds the chords of two or four sung lines. Giving it the
+ * time of one would rush it.
+ */
+export function usualBars(sections: Section[], barsPerLine: number): (line: Line) => number {
+  const sung = sections
+    .flatMap((section) => section.lines)
+    .filter((line) => line.lyric.trim() && line.chords.length)
+    .map((line) => line.chords.length)
+    .sort((a, b) => a - b)
+  const usual = sung[Math.floor((sung.length - 1) / 2)]
+  return ({ lyric, chords }) => {
+    if (lyric.trim() || !usual) return barsPerLine
+    const times = chords.length / usual
+    return barsPerLine * (times >= 4 ? 4 : times >= 2 ? 2 : 1)
+  }
+}
+
 export function buildTimeline(song: Song): Timeline {
+  const usual = usualBars(song.sections, song.barsPerLine)
   const lines: TimedLine[] = []
   const sections: Timeline['sections'] = []
   let start = 0
@@ -27,7 +47,7 @@ export function buildTimeline(song: Song): Timeline {
     if (!sectionLines.length) continue
     sections.push({ name, firstLine: lines.length })
     for (const line of sectionLines) {
-      const beats = (line.bars ?? song.barsPerLine) * song.beatsPerBar
+      const beats = (line.bars ?? usual(line)) * song.beatsPerBar
       lines.push({ line, section: sections.length - 1, start, beats })
       start += beats
     }

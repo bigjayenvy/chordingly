@@ -15,6 +15,8 @@ export type Row = {
   chords: Chord[]
   /** There was a blank line above, so this isn't sung to the chords above it. */
   gap: boolean
+  /** Bars this line lasts, when it isn't the usual number. */
+  bars?: number
 }
 
 export type Pasted = {
@@ -60,9 +62,9 @@ export function toRows(sections: Section[]): Row[] {
   const rows: Row[] = []
   for (const { name, lines } of sections) {
     rows.push(sectionRow(name))
-    for (const { lyric, chords } of lines) {
-      if (chords.length) rows.push({ kind: 'chords', text: chordText(chords), chords, gap: true })
-      if (lyric.trim()) rows.push(lyricsRow(lyric, !chords.length))
+    for (const { lyric, chords, bars } of lines) {
+      if (chords.length) rows.push({ kind: 'chords', text: chordText(chords), chords, gap: true, ...(bars && { bars }) })
+      if (lyric.trim()) rows.push({ ...lyricsRow(lyric, !chords.length), ...(bars && !chords.length && { bars }) })
     }
   }
   return rows
@@ -249,15 +251,20 @@ export function toBlocks(rows: Row[]): Block[] {
     if (row.kind === 'section') {
       blocks.push({ kind: 'section', row: i, name: row.text.trim() })
     } else if (row.kind === 'lyrics') {
-      blocks.push({ kind: 'line', lyrics: i, line: { lyric: row.text.trim(), chords: [] } })
+      blocks.push({ kind: 'line', lyrics: i, line: { lyric: row.text.trim(), chords: [], ...withBars(row) } })
     } else if (next?.kind === 'lyrics' && !next.gap) {
-      blocks.push({ kind: 'line', chords: i, lyrics: i + 1, line: joined(row.chords, next.text) })
+      blocks.push({ kind: 'line', chords: i, lyrics: i + 1, line: { ...joined(row.chords, next.text), ...withBars(row, next) } })
       i++
     } else {
-      blocks.push({ kind: 'line', chords: i, line: { lyric: '', chords: row.chords } })
+      blocks.push({ kind: 'line', chords: i, line: { lyric: '', chords: row.chords, ...withBars(row) } })
     }
   }
   return blocks
+}
+
+function withBars(...rows: Row[]) {
+  const bars = rows.find((row) => row.bars)?.bars
+  return bars ? { bars } : {}
 }
 
 /** Drops an indent the chords and lyric share, so they stay lined up. */

@@ -250,12 +250,31 @@ h1:focus-visible {
   color: var(--ink);
 }
 
+.field::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+  text-overflow: ellipsis;
+}
+
 .label + .field {
   margin-top: var(--space-1);
 }
 
 .field[aria-invalid] {
   border-color: var(--alert);
+}
+
+.one-line {
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+}
+
+/* Browsers that can't size a field to its hint get room for two lines. */
+@supports not (field-sizing: content) {
+  .one-line {
+    height: calc(var(--space-16) + var(--space-2));
+  }
 }
 
 .paste {
@@ -357,11 +376,14 @@ h1:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
+.lookup:empty {
+  display: none;
+}
+
 .notes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
 }
 
 /* Song ready */
@@ -420,21 +442,62 @@ h1:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-.player-header {
+.stage {
+  position: relative;
   display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.player-header {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
   padding-bottom: var(--space-3);
 }
 
-.player-header h1 {
+.player-header h1,
+.player-details {
+  grid-column: 1 / span 2;
+}
+
+.player-header h1,
+.player-header p:not(.beats) {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .player-header .beats {
-  margin-inline-start: auto;
+  grid-row: 3;
+  grid-column: 2;
+}
+
+.player-header [data-testid='section'] {
+  grid-row: 3;
+  grid-column: 1;
+}
+
+.menu-button {
+  grid-row: 1 / span 3;
+  grid-column: 3;
+  min-height: var(--space-16);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--ground);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* With a mouse, moving it brings the controls back. */
+@media (hover: hover) and (pointer: fine) {
+  .menu-button {
+    display: none;
+  }
 }
 
 /* A chord stacked on the letters it belongs to */
@@ -627,30 +690,94 @@ h1:focus-visible {
   background: var(--surface-raised);
 }
 
-/* The count-in, one number for each beat. Taps go through to the player. */
+/* The count-in: the first line to play, and one number for each beat. */
 .countdown {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--space-2)) 0;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-2);
+  background: var(--ground);
+}
+
+.countdown-room {
   display: grid;
+  flex: 1;
   place-items: center;
+  min-height: 30%;
+  container-type: size;
+}
+
+.countdown-room p {
   color: var(--chord);
   font-family: var(--font-display);
-  /* As big as the screen allows, to be read from an arm's length. */
-  font-size: min(75vw, 75vh);
+  /* As big as the room allows, to be read from an arm's length. */
+  font-size: min(90cqw, 100cqh);
   font-weight: 800;
   line-height: 1;
+}
+
+/* The fill that follows the song along the current line. */
+[data-current] [data-fill] {
+  position: relative;
+}
+
+[data-current] [data-fill]::after {
+  content: attr(data-fill);
+  content: attr(data-fill) / '';
+  position: absolute;
+  inset: 0;
+  background: var(--chord);
+  color: var(--ground);
+  clip-path: inset(0 calc(100% - var(--filled, 0%)) 0 0);
   pointer-events: none;
 }
 
-/* Dims the song behind the number. */
-.countdown::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--ground);
-  opacity: 0.85;
+/* Runs on over the space after each word: about a quarter of the text size,
+   and wider in the monospaced font of Sheet View. */
+[data-current] .word > .segment:last-child > [data-fill]::after {
+  right: -0.25em;
+}
+
+.sheet [data-current] .word > .segment:last-child > [data-fill]::after {
+  right: -0.6em;
+}
+
+/* A phone on its side has little height to spare: one row for the header, and
+   the menu button in a column of its own. */
+@media (max-height: 500px) {
+  .player-header {
+    display: flex;
+    padding-bottom: var(--space-2);
+  }
+
+  .player-header [data-testid='section'] {
+    margin-inline-start: auto;
+    white-space: nowrap;
+  }
+
+  .countdown {
+    flex-direction: row;
+  }
+
+  .countdown > * {
+    flex: 1;
+  }
+}
+
+@media (max-height: 500px) and (not ((hover: hover) and (pointer: fine))) {
+  .player-header,
+  .stage {
+    margin-inline-end: calc(var(--space-16) + var(--space-8));
+  }
+
+  .menu-button {
+    position: absolute;
+    top: max(var(--space-4), env(safe-area-inset-top));
+    right: max(var(--space-4), env(safe-area-inset-right));
+  }
 }
 
 /* Controls */
@@ -669,6 +796,12 @@ h1:focus-visible {
 .controls[inert] {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The countdown has the screen to itself from the first number. */
+.player[data-status='count-in'] .controls {
+  visibility: hidden;
+  transition: none;
 }
 
 .controls-message {
@@ -760,6 +893,12 @@ h1:focus-visible {
     background: Highlight;
   }
 
+  [data-current] [data-fill]::after {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
   .sheet-line:not(.current),
   .check-line:not(.open),
   .section-button:not([aria-current]) {
@@ -769,5 +908,18 @@ h1:focus-visible {
   .button.main,
   .tap-circle {
     border: 3px solid ButtonText;
+  }
+}
+
+/* On a wide screen the song keeps to a readable width, with more room at the
+   sides than above and below. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .player {
+    padding: var(--space-8) max(var(--space-16), calc((100vw - 60rem) / 2)) 0;
+  }
+
+  .controls {
+    padding-inline: max(var(--space-16), calc((100vw - 60rem) / 2));
+    padding-bottom: var(--space-8);
   }
 }

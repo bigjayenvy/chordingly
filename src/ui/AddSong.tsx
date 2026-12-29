@@ -6,6 +6,7 @@ import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
 import { finishSteps, goTo, replaceWith, type AddStep, type EditStep } from './useRoute'
+import { useLookup, type Lookup } from './useLookup'
 import { useScreen } from './useScreen'
 
 type StepProps = { draft: Draft; onDraft: (draft: Draft) => void }
@@ -18,10 +19,11 @@ type Props = StepProps & {
 }
 type NextProps = { onNext: () => void }
 
-/** Paste, check, details, tempo. Nothing here is ever sent anywhere. */
+/** Paste, check, details, tempo. Only the title and artist are ever sent, to look the song up. */
 export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Props) {
   const next = (step: EditStep) =>
     goTo(editing ? { screen: 'edit', id: editing, step } : { screen: 'add', step })
+  const lookup = useLookup(draft, onDraft, step === 'details')
   // A reload loses the draft, so there is nothing to check yet.
   const lost = step !== 'paste' && !draft.rows.length
   useEffect(() => {
@@ -30,7 +32,7 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Prop
   if (lost) return null
 
   if (step === 'check') return <CheckSong draft={draft} onDraft={onDraft} onNext={() => next('details')} />
-  if (step === 'details') return <DetailsStep draft={draft} onDraft={onDraft} onNext={() => next('tempo')} />
+  if (step === 'details') return <DetailsStep lookup={lookup} draft={draft} onDraft={onDraft} onNext={() => next('tempo')} />
   if (step === 'tempo') return <TempoStep {...{ draft, onDraft, editing, onSave, onSaved }} />
   return <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} />
 }
@@ -109,7 +111,7 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
 const TIMES = [2, 3, 4, 5, 6, 7, 9, 12]
 const timeName = (beats: number) => `${beats}/${beats > 5 ? 8 : 4}`
 
-function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
+function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps & { lookup: Lookup }) {
   const [problem, setProblem] = useState(false)
   const { details } = draft
   const set = (change: Partial<Details>) => onDraft({ ...draft, details: { ...details, ...change } })
@@ -119,7 +121,7 @@ function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const keys = including([...MAJOR_KEYS, ...MINOR_KEYS], details.key).filter(Boolean)
 
   return (
-    <StepPage title="Song details" intro="Only the title is needed. Change the rest if it looks wrong.">
+    <StepPage title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. The chords and words stay on your device.">
       <form
         className="step"
         noValidate
@@ -127,21 +129,31 @@ function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
           event.preventDefault()
           if (details.title.trim()) return onNext()
           setProblem(true)
-          event.currentTarget.querySelector('input')?.focus()
+          event.currentTarget.querySelector('textarea')?.focus()
         }}
       >
         <TextField
           name="Title"
+          placeholder="Song title"
           value={details.title}
           problem={problem && !details.title.trim() ? 'Give it a title, so you can find it again.' : undefined}
           onChange={(title) => set({ title })}
         />
         <TextField
           name="Originally played by"
+          placeholder="Artist or band name who originally played this song"
           value={details.originalArtist}
           onChange={(originalArtist) => set({ originalArtist })}
         />
-        <TextField name="Composed by" value={details.composer} onChange={(composer) => set({ composer })} />
+        <p role="status" className="body muted lookup">
+          {lookup.message}
+        </p>
+        {lookup.retry && (
+          <button type="button" className="button label" onClick={lookup.retry}>
+            Try again
+          </button>
+        )}
+        <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => set({ composer })} />
         <div className="field-pairs">
           <Choice name="Key" value={details.key} onChange={(key) => set({ key })}>
             <option value="">Not sure</option>
@@ -170,7 +182,9 @@ function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
           <Choice
             name="Bars per line"
             value={details.barsPerLine}
-            onChange={(bars) => set({ barsPerLine: Number(bars) })}
+            onChange={(bars) =>
+              onDraft({ ...draft, barsKnown: true, details: { ...details, barsPerLine: Number(bars) } })
+            }
           >
             {including(numbers(1, 8), details.barsPerLine).map((bars) => (
               <option key={bars}>{bars}</option>
@@ -184,8 +198,9 @@ function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   )
 }
 
-function TextField({ name, value, problem, onChange }: {
+function TextField({ name, placeholder, value, problem, onChange }: {
   name: string
+  placeholder: string
   value: string
   problem?: string
   onChange: (value: string) => void
@@ -194,13 +209,21 @@ function TextField({ name, value, problem, onChange }: {
     <div>
       <label className="body">
         <span className="label">{name}</span>
-        <input
-          className="field body"
+        {/* A text area only so that a long hint can wrap on a phone. */}
+        <textarea
+          rows={1}
+          className="field body one-line"
+          placeholder={placeholder}
           value={value}
           spellCheck={false}
           autoComplete="off"
           aria-invalid={problem ? true : undefined}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => onChange(event.target.value.replace(/\s*\n\s*/g, ' '))}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            event.currentTarget.form?.requestSubmit()
+          }}
         />
       </label>
       <Problem>{problem}</Problem>
@@ -268,6 +291,7 @@ function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'st
       intro={
         <>
           <p>Four taps or more, at the speed you play.</p>
+          {bpm && bpm === draft.found?.bpm && <p>We found this tempo for you. Tap along to check it.</p>}
           {beats > 5 && <p>{`Tap all ${beats} beats of each bar.`}</p>}
         </>
       }

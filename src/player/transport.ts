@@ -3,6 +3,8 @@ import { highlightAt, lineAt, type Timeline } from './timeline'
 export const BPM_STEP = 2
 export const MIN_BPM = 20
 export const MAX_BPM = 300
+/** The count-in is always 4, 3, 2, 1, whatever the time signature. */
+export const COUNT_IN = 4
 
 export type Status = 'ready' | 'count-in' | 'playing' | 'paused' | 'ended'
 
@@ -10,8 +12,10 @@ export type Snapshot = {
   status: Status
   /** Index of the highlighted line in the timeline. */
   line: number
-  /** Beat of the bar, from 0. During the count-in it counts that bar. */
+  /** Beat of the bar, from 0. */
   beat: number
+  /** 4, 3, 2, 1 during the count-in, and 0 otherwise. */
+  count: number
   bpm: number
 }
 
@@ -38,7 +42,7 @@ export class Transport {
     this.#now = now
   }
 
-  /** Starts or resumes, always after one bar of count-in. */
+  /** Starts or resumes, always after a count-in. */
   play() {
     this.#settle()
     if (this.#status === 'running' || !this.#timeline.lines.length) return
@@ -107,7 +111,9 @@ export class Transport {
       return {
         status: 'count-in',
         line: this.#highlight(this.#entry),
-        beat: Math.floor(position - this.#entry + timeline.beatsPerBar),
+        // Ends on the last beat of a bar, so the song starts on the first.
+        beat: mod(Math.floor(position - this.#entry), timeline.beatsPerBar),
+        count: Math.min(COUNT_IN, Math.ceil(this.#entry - position)),
         bpm,
       }
     }
@@ -116,8 +122,20 @@ export class Transport {
       status: this.#status === 'running' ? 'playing' : this.#status,
       line: this.#highlight(position),
       beat: Math.floor(position - start) % timeline.beatsPerBar,
+      count: 0,
       bpm,
     }
+  }
+
+  /** How far the song is through the highlighted line, from 0 to 1. */
+  lineProgress(): number {
+    this.#settle()
+    if (this.#status === 'ended') return 1
+    const position = Math.max(this.#position(), this.#status === 'running' ? this.#entry : 0)
+    const line = this.#timeline.lines[this.#highlight(position)]
+    if (!line) return 0
+    // Pickup words are sung early, so the whole line runs early.
+    return Math.min(1, Math.max(0, (position + this.#timeline.pickupBeats - line.start) / line.beats))
   }
 
   #highlight(position: number) {
@@ -139,7 +157,7 @@ export class Transport {
 
   #countInTo(entry: number) {
     this.#entry = entry
-    this.#beat = entry - this.#timeline.beatsPerBar
+    this.#beat = entry - COUNT_IN
     this.#time = this.#now()
     this.#status = 'running'
   }
@@ -156,6 +174,8 @@ export class Transport {
     return lit.start + Math.floor(into / beatsPerBar) * beatsPerBar
   }
 }
+
+const mod = (n: number, by: number) => ((n % by) + by) % by
 
 function clampBpm(bpm: number) {
   return Math.min(MAX_BPM, Math.max(MIN_BPM, bpm))
