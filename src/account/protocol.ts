@@ -1,6 +1,8 @@
 // What the app and the server tell each other about an account. Everything a
 // player made is locked before it is sent, so the server can't read any of it.
 
+import type { Plan, Sale } from '../premium/plan'
+
 /** A locked record. Its id says nothing about what is inside. */
 export type Item = { id: string; rev: number; data: string }
 /** `base` is the version this device last saw, or 0 for something new. */
@@ -24,6 +26,10 @@ export type AccountInfo = {
   /** This account's number. It says nothing about who the person is. */
   number: string
   premium: boolean
+  /** What this person pays, or did. */
+  plan?: Plan
+  /** Missing when there is nothing to buy. */
+  sale?: Sale
   /** Only for reviewers: how many songs and reports wait for them. */
   toReview?: number
 }

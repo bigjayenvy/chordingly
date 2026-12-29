@@ -475,6 +475,18 @@ h1:focus-visible {
   background: var(--surface-raised);
 }
 
+/* Before someone pays more than they do now. */
+.plan-reminder {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.plan-reminder a {
+  color: inherit;
+}
+
 /* Your account. The player's own colour is mixed in, never so much that words get hard to read. */
 
 .page.account {

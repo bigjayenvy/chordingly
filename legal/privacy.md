@@ -1,6 +1,6 @@
 ## The short version
 
-Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **[Country]**. This policy starts on **[Date]**.
+Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **[Date]**.
 
 - We don't show ads, sell your data, or use analytics or tracking tools.
 - We don't set cookies.
@@ -38,12 +38,15 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |
 | Sign in with Google | A sign-in proof from Google, which includes your email address and an account number | To check it is you |
 | Turn on sync | Locked copies of your songs, set-lists, tempos, keys, and profile name and photo | To keep your devices the same |
+| Buy premium | Your account number, to PayPal. You pay on PayPal's page, and we never receive your card details | To know that your premium is paid |
 | Publish a song | The song, its credits, and your confirmation that you wrote it | To review it and show it to everyone |
 | Report a song | The reason you write. You don't give a name | To review the song |
 
 **Your account.** We use the sign-in proof once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number, so we can recognise you next time.
 
 **Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
+
+**Premium.** We store the number PayPal gives your subscription, and the dates of your trial and payments. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
 
 **Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
 
@@ -58,6 +61,7 @@ We share data only with the services that make Chordingly work. Each one also se
 | Vercel | Delivers the app | Your visit |
 | Cloudflare | Runs our server for groups, accounts, sync and published songs | What is listed above for those features |
 | Google | Signs you in, if you use an account | That you are signing in to Chordingly |
+| PayPal | Takes payments for premium | Your account number, and what you enter on its page |
 | MusicBrainz | Looks up composers | The title and artist of a song you add |
 | AcousticBrainz | Looks up tempos | Public recording numbers for that song |
 | GetSongBPM | Looks up tempo and time signature, once we turn it on | The title and artist of a song you add |
@@ -85,7 +89,7 @@ You can do most things yourself in Chordingly, without asking us:
 - **Delete your account** under Your account. This deletes your synced copies and published songs from our server. Songs on your devices stay there.
 - **Turn off the microphone** on a song's page or in the player.
 
-Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **[Privacy email]** and we will answer within **[30 days]**. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
+Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **admin@bigcavestudios.com** and we will answer within **[30 days]**. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
 
 You can also complain to the data protection authority in your country.
 
@@ -103,4 +107,4 @@ If we change this policy, we will update the date at the top. If a change affect
 
 ## Contact
 
-**Big Cave Studios**, **[business address]**, **[Privacy email]**
+**Big Cave Studios**, **[business address]**, **admin@bigcavestudios.com**

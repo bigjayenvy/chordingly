@@ -35,6 +35,15 @@ export class Shelf extends DurableObject {
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
   }
 
+  /** Small things for the server itself. Nothing about people. */
+  async note(name: string): Promise<string | undefined> {
+    return this.ctx.storage.get<string>(`note-${name}`)
+  }
+
+  async keepNote(name: string, text: string) {
+    await this.ctx.storage.put(`note-${name}`, text)
+  }
+
   #rows = (where: string, ...values: (string | number)[]) =>
     this.#sql.exec<Row>(`SELECT * FROM songs WHERE ${where}`, ...values).toArray()
 

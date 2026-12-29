@@ -4,6 +4,7 @@ import { onStored } from '../storage/db'
 import { leaveSync, records, startSync } from '../storage/records'
 import { clearSetting, readSetting, writeSetting } from '../storage/settings'
 import { dropDevice, forgetDevices, touchDevice } from './devices'
+import type { Plan, Sale } from '../premium/plan'
 import { ON_LIVE_SITE } from './google'
 import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
 import { CLIENT_ID, type Proof } from './signIn'
@@ -34,10 +35,15 @@ export type Account = {
   number?: string
   /** Missing until the server has said so. */
   premium?: boolean
+  /** What this person pays, or did, and what they can buy. */
+  plan?: Plan
+  sale?: Sale
   /** Only for those who approve songs. */
   toReview?: number
   /** Asks the server something about this account. Throws a Refused with its status. */
   call: <T>(method: string, path: string, body?: unknown) => Promise<T>
+  /** Asks the server again where things stand. */
+  refresh: () => Promise<void>
   /** These throw when they fail. */
   setUp: () => Promise<void>
   enterCode: (text: string) => Promise<boolean>
@@ -57,6 +63,7 @@ export const AccountContext = createContext<Account>({
   call: async () => {
     throw new Error('No account')
   },
+  refresh: nothing,
   setUp: nothing,
   enterCode: async () => false,
   startAgain: nothing,
@@ -87,8 +94,8 @@ async function ask<T>(method: string, path: string, token?: string, body?: unkno
   return (await response.json()) as T
 }
 
-type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview' | 'premium'>
-const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined, premium: undefined }
+type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview' | 'premium' | 'plan' | 'sale'>
+const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined, premium: undefined, plan: undefined, sale: undefined }
 
 const UNREACHABLE = "We couldn't reach your account. Check your connection and try again."
 
@@ -138,7 +145,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       if (!kept) return
       const { check, number, toReview, ...info } = await ask<AccountInfo>('GET', '', kept.token)
       premium = info.premium !== false
-      show({ number, toReview, premium })
+      show({ number, toReview, premium, plan: info.plan, sale: info.sale })
       const vault = kept.code ? await openVault(kept.code) : undefined
       if (check && vault && (await opens(vault, check))) {
         await startSync(check)
@@ -213,10 +220,11 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       async call<T>(method: string, path: string, body?: unknown): Promise<T> {
         if (!kept) throw new Error('Not signed in')
         const answer = await ask<T>(method, path, kept.token, body)
-        if (path.startsWith('/review/')) await look()
+        if (path.startsWith('/review/') || (path === '/premium' && method === 'DELETE')) await look()
         return answer
       },
       syncSoon,
+      refresh: look,
       async begin(proof: Proof | false | undefined) {
         if (!hasAccounts) return
         await loadWifiOnly()
@@ -308,7 +316,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
   }, [account, proof])
 
   return useMemo(() => {
-    const { call, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
-    return { ...shown, call, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
+    const { call, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
+    return { ...shown, call, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
   }, [shown, account])
 }

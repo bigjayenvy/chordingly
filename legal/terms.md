@@ -69,7 +69,7 @@ This permission is free of charge, covers the whole world, and doesn't stop you 
 
 ## If a published song is yours
 
-If someone published your song without permission, write to **[Copyright email]**. Please include:
+If someone published your song without permission, write to **admin@bigcavestudios.com**. Please include:
 
 1. your name and how to reach you
 2. the name of the song, and its link in Chordingly
@@ -108,10 +108,10 @@ Nothing here limits rights the law gives you as a consumer, or our responsibilit
 
 ## Law and disputes
 
-These terms follow the law of **[Country]**. If you are a consumer, you also keep the protection of the law where you live. Please write to us first, so we can try to solve the problem together. If that fails, the courts of **[place]** decide, unless your local law gives you another choice.
+These terms follow the law of **the Philippines**. If you are a consumer, you also keep the protection of the law where you live. Please write to us first, so we can try to solve the problem together. If that fails, the courts of **Makati City** decide, unless your local law gives you another choice.
 
 If one part of these terms turns out not to be valid, the rest still applies.
 
 ## Contact
 
-**Big Cave Studios**, **[business address]**, **[Contact email]**
+**Big Cave Studios**, **[business address]**, **admin@bigcavestudios.com**
