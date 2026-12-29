@@ -1,4 +1,4 @@
-import { keyChoices } from '../chords/names'
+import { songKeys } from '../chords/names'
 import { buildTimeline } from '../player/timeline'
 import type { Song } from './types'
 
@@ -13,7 +13,7 @@ export type ReadySong = { song: Song; key?: string; bpm: number; note: string; s
 
 /** `own` is the key and tempo last used for the song outside of any set. */
 export function readySong(place: SetSong, song: Song, own: { key?: string; bpm?: number }): ReadySong {
-  const keys = keyChoices(song.key)
+  const keys = songKeys(song)
   // The song may have been edited since, and no longer have this key.
   const key = [place.key, own.key].find((k) => k && keys.includes(k)) ?? song.key
   const bpm = place.bpm ?? own.bpm ?? song.bpm

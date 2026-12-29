@@ -11,6 +11,7 @@ import {
 } from './player/preferences'
 import { isPublished } from './published/api'
 import { PremiumPage } from './ui/Premium'
+import { useNewVersion } from './ui/useNewVersion'
 import { usePublished } from './published/usePublished'
 import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
@@ -18,7 +19,7 @@ import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
-import { canPlayTogether, canShare, songRef } from './group/useGroup'
+import { canPlayTogether, canShare, songRef, useGroup } from './group/useGroup'
 import { describe, readySong, type SetList } from './songs/sets'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
@@ -85,6 +86,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // An address for something that is gone also shows Home.
   const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'premium', 'players', 'unlock'].includes(route.screen)
   const recent = useRecent(atHome)
+  const { session } = useGroup()
+  useNewVersion(atHome && !query && !draft.text && !session)
 
   const { refreshList, open } = published
   useEffect(() => {

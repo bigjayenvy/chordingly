@@ -81,8 +81,10 @@ test('when premium ends, sync pauses and nothing is lost', async ({ page, contex
   await expect(page.getByText(/^Last synced at/)).toBeVisible()
   await page.route('http://localhost:8787/account', async (route) => {
     if (route.request().method() !== 'GET') return route.continue()
-    const response = await route.fetch()
-    return route.fulfill({ response, json: { ...(await response.json()), premium: false } })
+    // The page may be left while we ask.
+    const answer = await route.fetch().then((r) => r.json()).catch(() => undefined)
+    if (!answer) return route.abort().catch(() => {})
+    return route.fulfill({ json: { ...answer, premium: false }, headers: { 'access-control-allow-origin': '*' } })
   })
   const sent: number[] = []
   page.on('request', (r) => r.url().endsWith('/account/sync') && r.method() === 'POST' && sent.push(r.postDataJSON().changes.length))

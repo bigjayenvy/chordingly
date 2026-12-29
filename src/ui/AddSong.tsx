@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
+import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
@@ -67,6 +68,39 @@ export const Problem = ({ children }: { children?: ReactNode }) => (
   </p>
 )
 
+// The first is in the public domain, and the second is our own.
+const EXAMPLES = {
+  chords: `  G                  C      G
+I once was lost, but now am found`,
+  tabs: `[Verse]
+   Em                C
+e|---------0-------|---------0-------|
+B|-------0---0-----|-------1---1-----|
+G|-----0-------0---|-----0-------0---|
+D|---2-----------2-|---2-----------2-|
+A|-----------------|-3---------------|
+E|-0---------------|-----------------|
+   Nobody    hurries  tonight`,
+}
+
+/** What a song looks like when it is ready to paste. */
+function Example({ of }: { of: keyof typeof EXAMPLES }) {
+  return (
+    <figure className="example">
+      <figcaption className="label">For example</figcaption>
+      {/* On a very narrow phone it scrolls, also with the keyboard. */}
+      <pre className="small" tabIndex={0}>
+        {EXAMPLES[of].split('\n').map((line, i) => (
+          // Only chord names, so they look the way they will when playing.
+          <span key={i} className={/^[\sA-Gm]+$/.test(line) ? 'example-chords' : undefined}>
+            {line + '\n'}
+          </span>
+        ))}
+      </pre>
+    </figure>
+  )
+}
+
 function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const [problem, setProblem] = useState('')
   return (
@@ -77,10 +111,16 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
           event.preventDefault()
           if (!draft.text.trim()) return setProblem('Paste a song in the box first.')
           const read = readDraft(draft)
-          if (!read.rows.length) {
+          if (draft.playWith === 'tabs' && !read.rows.some((row) => row.kind === 'tab')) {
+            return setProblem(
+              "We couldn't find guitar tab in that. It needs a line for each string, one below the other. For a song without tab, choose Chords.",
+            )
+          }
+          if (!read.rows.some((row) => row.kind !== 'section')) {
+            if (read.leftOutTab) return setProblem("That's guitar tab without chords. Choose Tabs above to use it.")
             return setProblem(
               read.skippedTabs
-                ? "That's guitar tab, which we can't read yet. Paste the chords and words instead."
+                ? "We couldn't read that guitar tab. Paste a line for each string, one below the other."
                 : "We couldn't find a song in that. Paste the chords and words.",
             )
           }
@@ -88,10 +128,34 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
           onNext()
         }}
       >
+        <fieldset className="theme-switch">
+          <legend className="label">How will you play it?</legend>
+          {([['chords', 'Chords'], ['tabs', 'Tabs']] as const).map(([playWith, name]) => (
+            <label key={playWith} className="theme-option label">
+              <input
+                type="radio"
+                name="play-with"
+                checked={draft.playWith === playWith}
+                onChange={() => {
+                  setProblem('')
+                  onDraft({ ...draft, playWith })
+                }}
+              />
+              {name}
+            </label>
+          ))}
+        </fieldset>
+        <p className="body muted">
+          {draft.playWith === 'tabs'
+            ? 'Paste the guitar tab, with a line for each string. Chords above it and words below it come along.'
+            : 'Paste the words with the chords above them.'}
+        </p>
+        <Example of={draft.playWith} />
         {/* Spell checking is off because some browsers send the text away for it. */}
         <textarea
           className="field sheet paste"
           aria-label="Chords and words"
+          placeholder="Paste/add the chords or tabs and lyrics here"
           wrap="off"
           spellCheck={false}
           autoComplete="off"
@@ -278,6 +342,8 @@ function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'st
     const song = toSong(draft, Math.round(bpm), editing ?? `my-${crypto.randomUUID()}`)
     try {
       await onSave(song)
+      // Asked for just now, so show it that way whatever was chosen for another song.
+      if (!editing && draft.playWith === 'tabs') void saveTabs(true)
       finishSteps(3, { screen: 'song', id: song.id }, onSaved)
     } catch {
       setSaving(false)

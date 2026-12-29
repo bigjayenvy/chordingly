@@ -1,11 +1,12 @@
 import type { MouseEvent, ReactNode } from 'react'
-import type { View } from '../player/preferences'
+import type { Shown } from '../player/preferences'
 import type { Timeline } from '../player/timeline'
-import type { Snapshot } from '../player/transport'
+import type { Snapshot, Transport } from '../player/transport'
 import type { Song } from '../songs/types'
 import { CampfireView } from './CampfireView'
 import { SheetView } from './SheetView'
 import { StackedLine } from './StackedLine'
+import { TabsView } from './TabsView'
 
 // What the leader and everyone who follows both see.
 
@@ -53,18 +54,21 @@ export function PlayerHeader({ song, timeline, now, note, children }: Playing & 
 }
 
 type StageProps = Playing & {
-  view: View
+  view: Shown
+  transport: Transport
   controlsHeight: number
   popupHeight: number
   onLine: (index: number, event: MouseEvent) => void
 }
 
 /** The song itself, under a countdown while it counts in. */
-export function SongStage({ timeline, now, view, controlsHeight, popupHeight, onLine }: StageProps) {
+export function SongStage({ timeline, now, view, transport, controlsHeight, popupHeight, onLine }: StageProps) {
   const running = isRunning(now)
   return (
     <div className="stage">
-      {view === 'campfire' ? (
+      {view === 'tabs' ? (
+        <TabsView timeline={timeline} transport={transport} current={now.line} count={now.count} controlsHeight={running ? 0 : controlsHeight} />
+      ) : view === 'campfire' ? (
         <CampfireView
           timeline={timeline}
           current={now.line}
@@ -77,7 +81,8 @@ export function SongStage({ timeline, now, view, controlsHeight, popupHeight, on
       ) : (
         <SheetView timeline={timeline} current={now.line} running={running} onLine={onLine} />
       )}
-      {now.status === 'count-in' && (
+      {/* In Tabs the first notes slide in while it counts, so nothing covers them. */}
+      {now.status === 'count-in' && view !== 'tabs' && (
         <div className="countdown" aria-hidden="true">
           <div className="lyric-now" data-testid="first-line">
             <StackedLine line={timeline.lines[now.line]!.line} index={now.line} still />

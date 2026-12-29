@@ -4,7 +4,7 @@
 
 Someone at a campfire can open the site, choose or add a song, and play it from start to finish without touching the screen.
 
-**First audience:** campfire players. **Not built yet:** payments, tabs, licensed songs. Hide any button for these rather than showing it disabled.
+**First audience:** campfire players. **Not built yet:** payments, licensed songs. Hide any button for these rather than showing it disabled.
 
 ## Stack
 
@@ -13,6 +13,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Installable web app that works offline (service worker)
 - Vitest for the parser and timing, Playwright for main journeys
 - Static hosting. Only group play and accounts have a server.
+- A new version is fetched in the background and shows on the next visit to Home, never during a song or while something is half typed.
 
 ## Screens
 
@@ -25,7 +26,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
-1. **Add:** a large text box. Accept chords-over-lyrics text and ChordPro.
+1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste/add the chords or tabs and lyrics here`. Accept chords-over-lyrics text and ChordPro.
 2. **Check:** show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. Allow a line to be changed between chords, lyrics and section.
 3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site.
 4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.
@@ -198,6 +199,15 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Private:** the microphone is on only while a song plays, and the player shows `Listening`. The sound becomes a loudness number at once, and is never recorded, kept or sent.
 - Needs testing outdoors, where voices and wind get in the way.
 
+## Phase 5: tabs
+
+- **Adding:** choose `Tabs` and paste a song with guitar tab, one line for each string, from four strings to eight. A row of chords right above and words right below belong to it. Checking shows the tab as it was pasted, and a line can last longer or shorter. With `Chords` chosen, tab is left out, and the check page says so and offers `Use the tab`.
+- **Timing comes from the tab.** Each bar between two bar lines lasts one bar, and a note falls where its column is within the bar. A long tab without bar lines counts 16 columns as a bar. Rhythm that isn't in the spacing can't be known.
+- **Tabs view:** the notes, the chords above and the words below slide past a line that stays in place. A struck note is filled, and the word being sung is bold. While counting in, the first notes come towards the line. Best held sideways. With reduced motion the bars stand still and the line moves.
+- It opens first for a song with tab, for all of its lines. `Chords` and `Tabs` above the song swap it with the usual views, or in the controls on a small phone or one held sideways. View on Song ready has `Tabs` too, and the choice is remembered.
+- A song with tab stays in its key, as its frets can't follow the chords.
+- Tab can be published and followed in a group like the rest of a song.
+
 ## Later phases, for context only
 
-5. **Licensed songs, and tabs with lyrics below them.**
+5. **Licensed songs.**

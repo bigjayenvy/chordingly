@@ -388,6 +388,7 @@ export function ReviewSongs() {
                 {section.lines.map((line, i) => (
                   <div key={i}>
                     <StackedLine line={line} index={i} still />
+                    {line.tab && <pre className="check-tab small">{line.tab.stave}</pre>}
                   </div>
                 ))}
               </div>

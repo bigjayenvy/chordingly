@@ -16,8 +16,13 @@ export type Details = {
 
 export type Draft = {
   text: string
+  /** How the player wants to play it. Tab is only used when they ask for it. */
+  playWith: 'chords' | 'tabs'
+  /** There was tab in it, and it wasn't asked for. */
+  leftOutTab?: boolean
   /** What we made of `readFrom`. Kept while the text is the same, with any fixes. */
   readFrom?: string
+  readFor?: 'chords' | 'tabs'
   rows: Row[]
   skippedTabs: boolean
   details: Details
@@ -32,21 +37,27 @@ export type Draft = {
 
 export const EMPTY_DRAFT: Draft = {
   text: '',
+  playWith: 'chords',
   rows: [],
   skippedTabs: false,
   details: { title: '', originalArtist: '', composer: '', key: '', capo: 0, beatsPerBar: 4, barsPerLine: 4 },
 }
 
 export function readDraft(draft: Draft): Draft {
-  if (draft.readFrom === draft.text) return draft
-  const { rows, details, skippedTabs } = readPasted(draft.text)
+  const { playWith } = draft
+  if (draft.readFrom === draft.text && draft.readFor === playWith) return draft
+  const { rows: all, details, skippedTabs } = readPasted(draft.text)
+  const rows = playWith === 'tabs' ? all : all.filter((row) => row.kind !== 'tab')
   const { title = '', originalArtist = '', composer = '', capo = 0, beatsPerBar = 4, barsPerLine = 4 } = details
   const names = rows.flatMap((row) => row.chords.map((chord) => chord.name))
   // A key we can't read would leave the song without a choice of keys.
   const key = details.key && keyChoices(details.key).length ? details.key : (guessKey(names) ?? '')
   return {
     text: draft.text,
+    playWith,
     readFrom: draft.text,
+    readFor: playWith,
+    leftOutTab: rows.length < all.length,
     rows,
     skippedTabs,
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },

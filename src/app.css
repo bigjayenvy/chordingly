@@ -282,11 +282,17 @@ h1:focus-visible {
 }
 
 .paste {
-  height: 45vh;
+  height: 35vh;
   min-height: calc(3 * var(--space-16));
   padding: var(--space-4);
   border-radius: var(--radius-md);
   resize: vertical;
+}
+
+/* Songs keep their long lines, but this hint wraps. */
+.paste::placeholder {
+  font-family: var(--font-text);
+  white-space: pre-wrap;
 }
 
 .field-pairs {
@@ -342,6 +348,12 @@ h1:focus-visible {
   cursor: pointer;
 }
 
+/* Two short chords side by side stay easy to tell apart with a finger. */
+.check-line [data-chord] {
+  min-width: var(--space-6);
+  text-align: start;
+}
+
 [data-chord].unclear {
   border: 1px dashed var(--alert);
   color: var(--alert);
@@ -386,6 +398,37 @@ h1:focus-visible {
 
 .lookup:empty {
   display: none;
+}
+
+/* Looks unlike the box below, so nobody tries to type in it. */
+.example {
+  margin: 0;
+}
+
+.example pre {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-family: var(--font-mono);
+  overflow-x: auto;
+}
+
+.example-chords {
+  color: var(--chord);
+  font-weight: 800;
+}
+
+/* Inside a sentence. */
+.text-button {
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
 }
 
 .notes {
@@ -853,6 +896,200 @@ button.song {
   background: var(--surface-raised);
 }
 
+/* Which way to see a song with tab. */
+.tab-switch {
+  display: flex;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.tab-switch > .section-button {
+  flex: 0 1 auto;
+}
+
+.section-button[aria-pressed='true'] {
+  border-color: var(--chord);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+/* The switch above does the same, except where there is no room for it. */
+.controls-links .tab-link {
+  display: none;
+}
+
+@media (max-height: 600px) {
+  .tab-switch {
+    display: none;
+  }
+
+  .controls-links .tab-link {
+    display: flex;
+  }
+}
+
+/* Tabs: the notes move and your eyes don't. */
+.tabs-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tab-room {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  container-type: size;
+}
+
+/* The strings are as far apart as the height allows, with rows of their own
+   for the chords and the words. */
+.tab-room > * {
+  --above: var(--space-16);
+  --gap: clamp(14px, calc((100cqh - var(--above) - var(--space-8)) / (var(--strings) + 3)), var(--space-12));
+}
+
+.tab-room.still > * {
+  --above: 0px;
+}
+
+.tab-count {
+  flex: none;
+  height: var(--above);
+  overflow: hidden;
+  color: var(--chord);
+  text-align: center;
+}
+
+.tab-window {
+  position: relative;
+  flex: none;
+  height: min(100cqh, calc((var(--strings) + 3) * var(--gap)));
+  overflow: hidden;
+}
+
+.tab-string {
+  position: absolute;
+  top: calc((var(--string) + 1.5) * var(--gap));
+  right: 0;
+  left: var(--space-8);
+  border-top: 1px solid var(--line);
+}
+
+.tab-string > .label {
+  position: absolute;
+  left: calc(-1 * var(--space-8));
+  color: var(--ink-muted);
+  transform: translateY(-50%);
+}
+
+/* Everything is measured from where the line stands. */
+.tab-from {
+  position: absolute;
+  inset: 0 0 0 var(--space-8);
+  overflow: hidden;
+}
+
+.tab-from > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22%;
+}
+
+.tab-head {
+  width: 3px;
+  margin-inline-start: -1.5px;
+  background: var(--chord);
+}
+
+.tab-strip {
+  will-change: transform;
+}
+
+.tab-bar,
+.tab-note,
+.tab-name,
+.tab-word {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.tab-bar {
+  top: calc(1.5 * var(--gap));
+  height: calc((var(--strings) - 1) * var(--gap));
+  /* Just before the first note, so it never crosses one. */
+  margin-inline-start: calc(-1 * var(--space-4));
+  border-inline-start: 1px solid var(--line);
+}
+
+.tab-note {
+  top: calc((var(--string) + 1.5) * var(--gap));
+  display: flex;
+  align-items: center;
+  transform: translate(-50%, -50%);
+}
+
+/* The string stops short of the number, so it can be read. */
+.tab-note > b {
+  min-width: var(--space-6);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  font-weight: 700;
+  line-height: var(--space-6);
+  text-align: center;
+}
+
+.tab-note > i {
+  margin-inline: calc(-1 * var(--space-1)) 0;
+  background: var(--ground);
+  color: var(--ink-muted);
+}
+
+.tab-note.on > b {
+  background: var(--chord);
+  color: var(--ground);
+}
+
+.tab-name {
+  top: 0;
+  color: var(--chord);
+  font-weight: 800;
+}
+
+.tab-word {
+  bottom: 0;
+  color: var(--ink-next);
+}
+
+.tab-word.on {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tab-turn {
+  margin-top: var(--space-3);
+}
+
+@media (orientation: landscape) {
+  .tab-turn {
+    display: none;
+  }
+}
+
+.tab-only {
+  color: var(--ink-muted);
+}
+
+.check-tab {
+  margin: 0;
+  font-family: var(--font-mono);
+  overflow-x: auto;
+}
+
 /* The count-in: the first line to play, and one number for each beat. */
 .countdown {
   position: absolute;
@@ -1069,9 +1306,15 @@ button.song {
     forced-color-adjust: none;
   }
 
+  .tab-note.on > b {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
   .sheet-line:not(.current),
   .check-line:not(.open),
-  .section-button:not([aria-current]) {
+  .section-button:not([aria-current], [aria-pressed='true']) {
     border-color: Canvas;
   }
 

@@ -1,4 +1,5 @@
-import type { Chord, Line, Section, Song } from '../songs/types'
+import { isStave, isTabLine } from '../songs/tab'
+import type { Chord, Line, Section, Song, Tab } from '../songs/types'
 
 // Songs that players wrote themselves and chose to show to everyone. This is
 // the one place where words and chords are sent so that others can read them,
@@ -35,14 +36,27 @@ const ODD = /[\p{Cc}\u200b-\u200f\u2028-\u202e\u2066-\u2069]/gu
 export const cleanText = (raw: unknown, most: number) =>
   typeof raw === 'string' ? raw.replace(ODD, ' ').trim().slice(0, most) : ''
 
+// Tab keeps its line breaks, and its spaces, which hold the timing.
+const isTabText = (raw: unknown): raw is string => typeof raw === 'string' && raw.length <= 6000 && !raw.replace(/\n/g, '').match(ODD)
+
+function cleanTab(raw: unknown): Tab | undefined {
+  const { stave, above, below } = (raw ?? {}) as Record<string, unknown>
+  if (!isTabText(stave) || !isStave(stave.split('\n')) || !stave.split('\n').every(isTabLine)) return undefined
+  if (above !== undefined && (!isTabText(above) || above.includes('\n'))) return undefined
+  if (below !== undefined && (!isTabText(below) || below.includes('\n'))) return undefined
+  return { stave, ...(above !== undefined && { above }), ...(below !== undefined && { below }) }
+}
+
 const isWhole = (n: unknown, from: number, to: number): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= from && n <= to
 
 function cleanLine(raw: unknown): Line | undefined {
-  const { lyric, chords, bars } = (raw ?? {}) as Record<string, unknown>
+  const { lyric, chords, bars, tab: rawTab } = (raw ?? {}) as Record<string, unknown>
   if (typeof lyric !== 'string' || lyric.length > 400) return undefined
   if (!Array.isArray(chords) || chords.length > MOST_CHORDS_IN_LINE) return undefined
   if (bars !== undefined && !isWhole(bars, 1, 64)) return undefined
+  const tab = rawTab === undefined ? undefined : cleanTab(rawTab)
+  if (rawTab !== undefined && !tab) return undefined
   const clean: Chord[] = []
   for (const chord of chords as unknown[]) {
     const { name, at } = (chord ?? {}) as Record<string, unknown>
@@ -50,7 +64,7 @@ function cleanLine(raw: unknown): Line | undefined {
     clean.push({ name: name.replace(ODD, ' '), at })
   }
   // One for one, so the chords stay above their letters.
-  return { lyric: lyric.replace(ODD, ' '), chords: clean, ...(bars !== undefined && { bars }) }
+  return { lyric: lyric.replace(ODD, ' '), chords: clean, ...(bars !== undefined && { bars }), ...(tab && { tab }) }
 }
 
 /** Keeps only what a song is made of. Undefined when it isn't one. */

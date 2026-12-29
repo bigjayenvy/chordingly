@@ -165,6 +165,12 @@ export class Transport {
     }
   }
 
+  /** The beat the song is on now. Before the first beat while it counts in. */
+  position(): number {
+    this.#settle()
+    return this.#status === 'ended' ? this.#timeline.totalBeats : this.#position()
+  }
+
   /** How far the song is through the highlighted line, from 0 to 1. */
   lineProgress(): number {
     this.#settle()

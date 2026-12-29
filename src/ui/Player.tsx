@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { transposeSong } from '../chords/names'
 import { canShare, songRef, useGroup } from '../group/useGroup'
-import { saveListening, saveView, type SongPreferences, type View } from '../player/preferences'
+import { saveListening, saveTabs, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
 import { useListening } from '../listen/useListening'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
+import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { ChordPopup } from './ChordPopup'
 import { PlayerControls } from './PlayerControls'
@@ -34,6 +35,9 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
   const { timeline, transport, now } = useTransport(song, saved.bpm)
   const [view, setView] = useState(saved.view)
+  const withTab = hasTab(song)
+  const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
+  const shown: Shown = tabs ? 'tabs' : view
   const player = useRef<HTMLElement>(null)
   const { open: openChord, close: closeChord, handleClick, listeners } = useChordPopup()
   const [popupHeight, setPopupHeight] = useState(0)
@@ -96,12 +100,12 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   const tell = useEffectEvent(() => {
     if (!canShare(original)) return share({ stage: 'private' })
     const { bpm } = transport.snapshot()
-    share({ stage: 'song', ...songRef(original, song.key, bpm), view, playback: transport.playback() })
+    share({ stage: 'song', ...songRef(original, song.key, bpm), view: shown, playback: transport.playback() })
   })
   useEffect(() => {
     tell()
     return transport.onChange(() => tell())
-  }, [transport, view, share])
+  }, [transport, shown, share])
 
   // Both hands are on the guitar, so nobody can close the pop-up. It goes when
   // the song has moved past its line.
@@ -151,6 +155,11 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
     keepTempo(transport.snapshot().bpm)
   }
 
+  function showTabs(on: boolean) {
+    setTabs(on)
+    void saveTabs(on)
+  }
+
   function onView(next: View) {
     setView(next)
     void saveView(next)
@@ -179,10 +188,20 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
           </button>
         )}
       </PlayerHeader>
+      {withTab && (
+        <div className="tab-switch" role="group" aria-label="Show">
+          {([['Chords', false], ['Tabs', true]] as const).map(([name, on]) => (
+            <button key={name} className="section-button label" aria-pressed={tabs === on} onClick={() => showTabs(on)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <SongStage
         timeline={timeline}
         now={now}
-        view={view}
+        view={shown}
+        transport={transport}
         controlsHeight={controlsHeight}
         popupHeight={popupHeight}
         onLine={onLine}
@@ -202,6 +221,8 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
         sections={timeline.sections}
         section={section}
         view={view}
+        tabs={withTab ? tabs : undefined}
+        onTabs={showTabs}
         transport={transport}
         onTempo={onTempo}
         onView={onView}

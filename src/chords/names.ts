@@ -1,3 +1,4 @@
+import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
@@ -68,11 +69,14 @@ export function keyChoices(key: string | undefined): string[] {
   return (from.minor ? MINOR_KEYS : MAJOR_KEYS).map((name, i) => (i === from.tonic ? key! : name))
 }
 
+/** A song with tab stays in its own key, as its frets can't follow the chords. */
+export const songKeys = (song: Song) => (hasTab(song) ? [] : keyChoices(song.key))
+
 /** Moves every chord to a new key. Anything that isn't a chord stays as it is. */
 export function transposeSong(song: Song, toKey: string | undefined): Song {
   const from = parseKey(song.key)
   const to = parseKey(toKey)
-  if (!from || !to || from.minor !== to.minor || from.tonic === to.tonic) return song
+  if (hasTab(song) || !from || !to || from.minor !== to.minor || from.tonic === to.tonic) return song
 
   const move = (name: string) => {
     const chord = parseChordName(name)

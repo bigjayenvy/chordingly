@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { usualBars } from '../player/timeline'
-import type { Draft } from '../songs/draft'
+import { readDraft, type Draft } from '../songs/draft'
 import { changeKind, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage } from './AddSong'
@@ -23,7 +23,7 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   const blocks = toBlocks(rows)
   const unclear = rows.flatMap((row) => row.chords).filter((chord) => !isClear(chord.name)).length
   const usual = usualBars(toSections(rows), draft.details.barsPerLine)
-  const hasChords = rows.some((row) => row.chords.length)
+  const hasChords = rows.some((row) => row.chords.length || row.kind === 'tab')
 
   function setRows(next: Row[], keep?: Selected) {
     setProblem('')
@@ -35,6 +35,13 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   const removeRow = (index: number) =>
     // The line below must not join up with the chords above the one that went.
     setRows(rows.map((r, i) => (i === index + 1 ? { ...r, gap: true } : r)).filter((_, i) => i !== index))
+
+  /** Reads it again with the tab, so what was changed here starts over too. */
+  function useTab() {
+    setProblem('')
+    setSelected(undefined)
+    onDraft(readDraft({ ...draft, playWith: 'tabs' }))
+  }
 
   const toggle = (next: Selected) =>
     setSelected(selected?.row === next.row && selected.chord === next.chord ? undefined : next)
@@ -82,7 +89,8 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
             </div>
           </>
         )}
-        <fieldset className="theme-switch">
+        {/* A tab is what it is. It can only be removed, or last longer. */}
+        {row.kind !== 'tab' && <fieldset className="theme-switch">
           <legend className="label">This line is</legend>
           {KINDS.map(([kind, name]) => (
             <label key={kind} className="theme-option label">
@@ -95,7 +103,7 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
               {name}
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
         {row.kind !== 'section' && <Bars {...barsOf(index)} />}
         <div className="controls-main">
           {!at && (
@@ -113,9 +121,9 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
 
   /** The bars belong to the whole line, so they sit on its first row. */
   function barsOf(index: number) {
-    const block = blocks.find((b) => b.kind === 'line' && (b.chords === index || b.lyrics === index))
+    const block = blocks.find((b) => b.kind === 'line' && (b.chords === index || b.lyrics === index || b.tab === index))
     if (block?.kind !== 'line') return { bars: 1, onChange: () => {} }
-    const first = (block.chords ?? block.lyrics)!
+    const first = (block.tab ?? block.chords ?? block.lyrics)!
     return {
       bars: block.line.bars ?? usual(block.line),
       onChange: (bars: number) => setRow(first, { ...rows[first]!, bars }, selected),
@@ -149,9 +157,9 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
       names.push({ name: NO_HEADING, lines: [] })
     }
     names.at(-1)!.lines.push(block.line)
-    const first = (block.chords ?? block.lyrics)!
-    const isOpen = selected && (selected.row === block.chords || selected.row === block.lyrics)
-    const whole = { row: block.lyrics ?? block.chords! }
+    const first = (block.chords ?? block.tab ?? block.lyrics)!
+    const isOpen = selected && [block.chords, block.lyrics, block.tab].includes(selected.row)
+    const whole = { row: block.tab ?? block.lyrics ?? block.chords! }
     cards.at(-1)!.lines.push(
       <li key={first}>
         <div
@@ -161,12 +169,15 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
             toggle(chord ? { row: block.chords!, chord: Number(chord.split('-')[1]) } : whole)
           }}
         >
-          <StackedLine
-            line={block.line}
-            index={first}
-            isClear={isClear}
-            open={isOpen && selected.chord !== undefined ? `${selected.row}-${selected.chord}` : undefined}
-          />
+          {(!block.line.tab || block.line.lyric || block.line.chords.length > 0) && (
+            <StackedLine
+              line={block.line}
+              index={first}
+              isClear={isClear}
+              open={isOpen && selected.chord !== undefined ? `${selected.row}-${selected.chord}` : undefined}
+            />
+          )}
+          {block.line.tab && <pre className="check-tab small">{block.line.tab.stave}</pre>}
           <button type="button" className="line-button label">
             Change this line
           </button>
@@ -202,7 +213,15 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
                   ? `${unclear} chords need a look. Tap them to fix.`
                   : 'Tap a chord or a line to change it.'}
           </p>
-          {skippedTabs && <p>We skipped the guitar tab. We can't read it yet.</p>}
+          {draft.leftOutTab && (
+            <p>
+              There's guitar tab in this song, and we left it out.{' '}
+              <button type="button" className="text-button" onClick={useTab}>
+                Use the tab
+              </button>
+            </p>
+          )}
+          {skippedTabs && <p>We skipped some guitar tab we couldn't read. It needs a line for each string.</p>}
         </>
       }
     >

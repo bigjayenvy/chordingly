@@ -1,3 +1,4 @@
+import { countBars } from '../songs/tab'
 import type { Line, Section, Song } from '../songs/types'
 
 // The song laid out in beats. Beat 0 is the first full bar of the first line.
@@ -31,7 +32,8 @@ export function usualBars(sections: Section[], barsPerLine: number): (line: Line
     .map((line) => line.chords.length)
     .sort((a, b) => a - b)
   const usual = sung[Math.floor((sung.length - 1) / 2)]
-  return ({ lyric, chords }) => {
+  return ({ lyric, chords, tab }) => {
+    if (tab) return countBars(tab)
     if (lyric.trim() || !usual) return barsPerLine
     const times = chords.length / usual
     return barsPerLine * (times >= 4 ? 4 : times >= 2 ? 2 : 1)

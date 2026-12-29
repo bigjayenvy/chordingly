@@ -60,7 +60,7 @@ test('only the app itself is kept for offline, never a song that was added', asy
     expect(path).toMatch(/^\/$|^\/assets\/|^\/(favicon\.svg|icon-\d+\.png|apple-touch-icon\.png|manifest\.webmanifest)$/)
 })
 
-test('a new version waits for the next time the app is opened', async ({ page }) => {
+test('a new version never interrupts a song, and shows on the next visit to Home', async ({ page }) => {
   // Our own copy of the site, so a new version can come out during the test.
   let version = ''
   const types: Record<string, string> = { js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
@@ -78,6 +78,10 @@ test('a new version waits for the next time the app is opened', async ({ page })
   try {
     await page.goto(site)
     await ready(page)
+    // It is kept from the second visit on.
+    await page.reload()
+    await page.goto(`${site}#/play/tiny-sun`)
+    await expect(page.locator('.player')).toBeVisible()
     version = 'v2'
     await page.evaluate(async () => {
       const changed = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve))
@@ -87,8 +91,9 @@ test('a new version waits for the next time the app is opened', async ({ page })
     // The open page was not reloaded, and can still get its own files.
     await expect(html).not.toHaveAttribute('data-version')
     expect(await page.evaluate(async () => (await caches.keys()).length)).toBe(2)
-    await page.goto(site)
+    await page.evaluate(() => (location.hash = '#/'))
     await expect(html).toHaveAttribute('data-version', 'v2')
+    await expect(page.getByRole('searchbox')).toBeVisible()
   } finally {
     server.closeAllConnections()
     server.close()
