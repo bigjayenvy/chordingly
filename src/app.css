@@ -174,16 +174,6 @@ h1:focus-visible {
   min-height: var(--space-12);
 }
 
-/* Four links side by side on a phone. */
-.controls .link {
-  padding-inline: 0;
-}
-
-.controls .link .icon {
-  width: var(--space-4);
-  height: var(--space-4);
-}
-
 .button.main {
   border-color: var(--ember);
   background: var(--ember);
@@ -1925,7 +1915,7 @@ button.song {
 }
 
 /* The switch above does the same, except where there is no room for it. */
-.controls-links .tab-link {
+.controls-more .tab-link {
   display: none;
 }
 
@@ -1934,7 +1924,7 @@ button.song {
     display: none;
   }
 
-  .controls-links .tab-link {
+  .controls-more .tab-link {
     display: flex;
   }
 }
@@ -2277,6 +2267,35 @@ button.song {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+}
+
+/* Small and side by side, however many there are, like the menu on Home. */
+.controls-more {
+  display: flex;
+  justify-content: space-between;
+}
+
+.controls-more > * {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--space-12);
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-muted);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.controls-more .icon {
+  width: var(--space-4);
+  height: var(--space-4);
 }
 
 /* The room above and below each link makes it easier to tap. */
