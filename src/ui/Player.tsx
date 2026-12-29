@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { transposeSong } from '../chords/names'
-import { saveTempo, saveView, type SongPreferences, type View } from '../player/preferences'
+import { saveView, type SongPreferences, type View } from '../player/preferences'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
 import type { Song } from '../songs/types'
@@ -14,12 +14,23 @@ import { useScreen } from './useScreen'
 import { useSweep } from './useSweep'
 
 const FADE_AFTER = 3000
+/** Lets the last chord ring before a set moves on. */
+const NEXT_AFTER = 2000
 // Page-turn pedals send these keys.
-const PEDAL_KEYS = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft']
+export const PEDAL_KEYS = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft']
 
-type Props = { song: Song; saved: SongPreferences; playNow: boolean; onPlayed: () => void; onStop: () => void }
+type Props = {
+  song: Song
+  saved: SongPreferences
+  playNow: boolean
+  onPlayed: () => void
+  onTempo: (bpm: number) => void
+  /** Only in a set: goes on to the next song. */
+  onNext?: () => void
+  onStop: () => void
+}
 
-export function Player({ song: original, saved, playNow, onPlayed, onStop }: Props) {
+export function Player({ song: original, saved, playNow, onPlayed, onTempo: keepTempo, onNext, onStop }: Props) {
   const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
   const { timeline, transport, now } = useTransport(song, saved.bpm)
   const [view, setView] = useState(saved.view)
@@ -63,6 +74,14 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
     if (running) played()
   }, [running])
 
+  const ended = now.status === 'ended'
+  const next = useEffectEvent(() => onNext?.())
+  useEffect(() => {
+    if (!ended) return
+    const timer = setTimeout(next, NEXT_AFTER)
+    return () => clearTimeout(timer)
+  }, [ended])
+
   // Both hands are on the guitar, so nobody can close the pop-up. It goes when
   // the song has moved past its line.
   const passed = openChord && running && now.line > openChord.line
@@ -78,7 +97,9 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
     if (event.key === 'Escape' && openChord) return closeChord()
     if (PEDAL_KEYS.includes(event.key) || (event.key === ' ' && !onButton)) {
       event.preventDefault()
-      if (!event.repeat) transport.toggle()
+      if (event.repeat) return
+      if (ended && onNext) onNext()
+      else transport.toggle()
     } else if (!running && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
       transport.goToLine(now.line + (event.key === 'ArrowDown' ? 1 : -1))
@@ -106,7 +127,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
 
   function onTempo(change: 'slower' | 'faster') {
     transport[change]()
-    void saveTempo(song.id, transport.snapshot().bpm)
+    keepTempo(transport.snapshot().bpm)
   }
 
   function onView(next: View) {
@@ -190,6 +211,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
         transport={transport}
         onTempo={onTempo}
         onView={onView}
+        onNext={onNext}
         onStop={onStop}
       />
       {openChord && <ChordPopup chord={openChord} player={player} onHeight={setPopupHeight} onLost={closeChord} />}

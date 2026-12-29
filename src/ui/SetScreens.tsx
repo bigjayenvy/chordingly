@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react'
+import { addRecent, loadPreferences, loadView, type SongPreferences, type View } from '../player/preferences'
+import { readySong, type ReadySong, type SetList } from '../songs/sets'
+import type { Song } from '../songs/types'
+import { Player } from './Player'
+import { NextUp, PickSongs, SetPage, SetSongPage } from './SetList'
+import { goTo, replaceWith, type SetRoute } from './useRoute'
+import type { Sets } from './useSets'
+
+type Props = { route: SetRoute; sets: Sets; set: SetList; songs: Song[] }
+
+export function SetScreens({ route, sets, set, songs }: Props) {
+  // Playing began from the set's own page, so leaving can go back to it.
+  const [running, setRunning] = useState(false)
+  // The song to start by itself. After a reload the player waits for Play.
+  const [started, setStarted] = useState<string>()
+  const own = useOwnPreferences(set, route.step)
+  if (!own) return null
+
+  const ready = set.songs.flatMap((place) => {
+    const song = songs.find((s) => s.id === place.songId)
+    return song ? readySong(place, song, own.preferences[song.id] ?? {}) : []
+  })
+  const index = 'songId' in route ? ready.findIndex(({ song }) => song.id === route.songId) : -1
+
+  const leave = () => {
+    if (running) history.back()
+    else replaceWith({ screen: 'set', setId: set.id, step: 'list' })
+    setRunning(false)
+    setStarted(undefined)
+  }
+  const play = (at: number, first = false) => {
+    const songId = ready[at]!.song.id
+    setStarted(songId)
+    const to: SetRoute = { screen: 'set', setId: set.id, step: 'play', songId }
+    // The whole set is one step back from the set's page, however many songs.
+    if (first) goTo(to)
+    else replaceWith(to)
+  }
+
+  if (route.step === 'songs') return <PickSongs sets={sets} set={set} songs={songs} />
+  if (route.step === 'song' && index >= 0) return <SetSongPage {...{ sets, set, ready, index }} />
+  if (route.step === 'end' || (route.step === 'next' && index >= 0)) {
+    const at = route.step === 'end' ? ready.length : index
+    return <NextUp set={set} ready={ready} index={at} onPlay={() => play(at)} onLeave={leave} />
+  }
+  if (route.step === 'play' && index >= 0) {
+    const next = ready[index + 1]
+    return (
+      <SetPlayer
+        key={route.songId}
+        item={ready[index]!}
+        view={own.view}
+        playNow={started === route.songId}
+        onTempo={(bpm) =>
+          sets.change(set.id, (old) => ({
+            ...old,
+            songs: old.songs.map((s) => (s.songId === route.songId ? { ...s, bpm } : s)),
+          }))
+        }
+        onNext={() =>
+          replaceWith(
+            next
+              ? { screen: 'set', setId: set.id, step: 'next', songId: next.song.id }
+              : { screen: 'set', setId: set.id, step: 'end' },
+          )
+        }
+        onStop={leave}
+      />
+    )
+  }
+  return (
+    <SetPage
+      {...{ sets, set, ready }}
+      onStart={() => {
+        setRunning(true)
+        play(0, true)
+      }}
+    />
+  )
+}
+
+function SetPlayer({ item, view, ...rest }: {
+  item: ReadySong
+  view: View
+  playNow: boolean
+  onTempo: (bpm: number) => void
+  onNext: () => void
+  onStop: () => void
+}) {
+  // Held as it was at the start: a new tempo must not begin the song again.
+  const [{ song, key, bpm }] = useState(item)
+  const [saved] = useState({ view, key, bpm })
+  return <Player song={song} saved={saved} onPlayed={() => void addRecent(song.id)} {...rest} />
+}
+
+/** The key and tempo each song has outside this set, and the chosen view. */
+function useOwnPreferences(set: SetList, step: SetRoute['step']) {
+  const [own, setOwn] = useState<{ view: View; preferences: Record<string, SongPreferences> }>()
+  const ids = set.songs.map((s) => s.songId).join(' ')
+  useEffect(() => {
+    let current = true
+    const songIds = ids ? ids.split(' ') : []
+    void Promise.all([loadView(), ...songIds.map(loadPreferences)] as const).then(([view, ...all]) => {
+      const preferences = Object.fromEntries(songIds.map((id, i) => [id, all[i] as SongPreferences]))
+      if (current) setOwn({ view: view as View, preferences })
+    })
+    return () => {
+      current = false
+    }
+  }, [ids, step])
+  return own
+}

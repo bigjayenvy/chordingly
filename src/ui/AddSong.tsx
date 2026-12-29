@@ -37,13 +37,15 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Prop
   return <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} />
 }
 
-export function StepPage({ title, intro, back, children }: {
+export function StepPage({ title, screen = title, intro, back, children }: {
   title: string
+  /** A general name for the page, when the title is a song's. */
+  screen?: string
   intro: ReactNode
   back?: () => void
   children: ReactNode
 }) {
-  useScreen(title)
+  useScreen(screen)
   return (
     <main className="page ready">
       <button type="button" className="link label back" onClick={back ?? (() => history.back())}>
@@ -200,7 +202,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
   )
 }
 
-function TextField({ name, placeholder, value, problem, onChange }: {
+export function TextField({ name, placeholder, value, problem, onChange }: {
   name: string
   placeholder: string
   value: string
@@ -233,7 +235,7 @@ function TextField({ name, placeholder, value, problem, onChange }: {
   )
 }
 
-function Choice({ name, value, onChange, children }: {
+export function Choice({ name, value, onChange, children }: {
   name: string
   value: string | number
   onChange: (value: string) => void

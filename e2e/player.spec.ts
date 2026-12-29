@@ -285,3 +285,11 @@ test('a chord in the middle of a word leaves no gap in it', async ({ page }) => 
     expect(gap).toBeLessThan(1)
   }
 })
+
+test('a pedal or key draws no ring around the title', async ({ page }) => {
+  await open(page)
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('outline-style', 'none')
+})

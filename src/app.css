@@ -31,8 +31,7 @@ fieldset {
   padding: 0;
 }
 
-:focus-visible,
-.theme-option:has(:focus-visible) {
+:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -102,6 +101,11 @@ h1:focus-visible {
 }
 
 /* The ring goes around the whole button instead. */
+.theme-option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .theme-option input:focus-visible {
   outline: none;
 }
@@ -349,6 +353,10 @@ h1:focus-visible {
   padding: var(--space-4) var(--space-2);
 }
 
+.label + .controls-main {
+  margin-top: var(--space-2);
+}
+
 .controls-main > .button {
   min-width: 0;
 }
@@ -424,6 +432,84 @@ h1:focus-visible {
 
 .rows dd {
   text-align: end;
+}
+
+/* Set-lists */
+
+button.song {
+  width: 100%;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+}
+
+.button[aria-disabled='true'] {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.set-songs .song {
+  position: relative;
+  grid-template-columns: auto 1fr auto auto;
+  column-gap: var(--space-3);
+  padding: 0 0 0 var(--space-4);
+}
+
+.set-songs a {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  min-height: var(--space-16);
+  padding-block: var(--space-2);
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.move {
+  align-self: stretch;
+  min-width: var(--space-16);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  cursor: grab;
+  /* A finger here drags the song, and doesn't scroll the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.dragging {
+  z-index: 1;
+  outline: 2px solid var(--line);
+}
+
+.dragging .move {
+  cursor: grabbing;
+}
+
+.next-up {
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.next-up-song {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.your-note {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  white-space: pre-line;
 }
 
 /* Player */
@@ -849,6 +935,7 @@ h1:focus-visible {
 
 .controls-links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
 }
 

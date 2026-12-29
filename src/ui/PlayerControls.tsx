@@ -15,6 +15,7 @@ type Props = {
   transport: Transport
   onTempo: (change: 'slower' | 'faster') => void
   onView: (view: View) => void
+  onNext?: () => void
   onStop: () => void
 }
 
@@ -77,6 +78,11 @@ export function PlayerControls(props: Props) {
           <button className="link label" onClick={() => props.onView(otherView)}>
             {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
           </button>
+          {props.onNext && (
+            <button className="link label" onClick={props.onNext}>
+              Next song
+            </button>
+          )}
           <button className="link label" onClick={props.onStop}>
             Stop
           </button>

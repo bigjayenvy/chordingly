@@ -3,16 +3,17 @@ import { createRoot } from 'react-dom/client'
 import '../brand/tokens.css'
 import './app.css'
 import { App } from './App'
+import { loadSets } from './storage/sets'
 import { loadOwnSongs } from './storage/songs'
 import { applyTheme, loadTheme } from './theme/theme'
 
 // Read the saved theme before the first paint of the app, so it never flashes.
-const [theme, ownSongs] = await Promise.all([loadTheme(), loadOwnSongs()])
+const [theme, ownSongs, sets] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets()])
 applyTheme(theme)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App initialTheme={theme} initialSongs={ownSongs} />
+    <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} />
   </StrictMode>,
 )
 
