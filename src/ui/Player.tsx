@@ -8,8 +8,10 @@ import { CampfireView } from './CampfireView'
 import { ChordPopup } from './ChordPopup'
 import { PlayerControls } from './PlayerControls'
 import { SheetView } from './SheetView'
+import { StackedLine } from './StackedLine'
 import { useChordPopup } from './useChordPopup'
 import { useScreen } from './useScreen'
+import { useSweep } from './useSweep'
 
 const FADE_AFTER = 3000
 // Page-turn pedals send these keys.
@@ -27,13 +29,23 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
   const [controlsHeight, setControlsHeight] = useState(0)
   const controls = useRef<HTMLDivElement>(null)
   const running = now.status === 'playing' || now.status === 'count-in'
+  const counting = now.status === 'count-in'
   const [visible, show] = useFadingControls(running)
+  // The menu stays open until it is closed, or the song stops or starts.
+  const [menu, setMenu] = useState(false)
+  useEffect(() => setMenu(false), [running])
+  useSweep(player, transport)
 
   useWakeLock(running)
   useScreen('Player')
 
   useEffect(() => {
-    if (playNow) transport.play()
+    if (!playNow) return
+    // Count from when the player can be seen, so a slow phone doesn't miss the 4.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => transport.play())
+    })
+    return () => cancelAnimationFrame(frame)
   }, [playNow, transport])
 
   useLayoutEffect(() => {
@@ -104,6 +116,12 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
 
   const section = timeline.lines[now.line]!.section
   const name = timeline.sections[section]!.name
+  const details = [
+    song.originalArtist,
+    song.key && `Key ${song.key}`,
+    song.capo > 0 && `Capo ${song.capo}`,
+    `${now.bpm} BPM`,
+  ].filter(Boolean)
 
   return (
     <main
@@ -115,8 +133,16 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
       onPointerMove={(event) => event.pointerType === 'mouse' && show()}
     >
       <header className="player-header">
-        <h1 className="heading">{now.status === 'paused' ? `Paused at ${name}` : name}</h1>
-        {now.status === 'count-in' && <p className="label muted">Count-in</p>}
+        <h1 className="heading">{song.title}</h1>
+        {running && !counting && (
+          <button className="menu-button label" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            {menu ? 'Close' : 'Menu'}
+          </button>
+        )}
+        <p className="player-details small muted">{details.join(' · ')}</p>
+        <p className="label" data-testid="section">
+          {now.status === 'paused' ? `Paused at ${name}` : name}
+        </p>
         <p className="beats" aria-hidden="true">
           {Array.from({ length: timeline.beatsPerBar }, (_, i) => (
             <span key={i} className={running && i === now.beat ? 'beat on' : 'beat'} />
@@ -127,27 +153,35 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
       <p role="status" className="visually-hidden">
         {now.status === 'paused' ? `Paused at ${name}` : now.status === 'ended' ? "That's the song." : ''}
       </p>
-      {view === 'campfire' ? (
-        <CampfireView
-          timeline={timeline}
-          current={now.line}
-          running={running}
-          controlsHeight={controlsHeight}
-          popupHeight={popupHeight}
-          slide={30 / now.bpm}
-          onLine={onLine}
-        />
-      ) : (
-        <SheetView timeline={timeline} current={now.line} running={running} onLine={onLine} />
-      )}
-      {now.status === 'count-in' && (
-        <p className="countdown" aria-hidden="true" data-testid="countdown">
-          {timeline.beatsPerBar - now.beat}
-        </p>
-      )}
+      <div className="stage">
+        {view === 'campfire' ? (
+          <CampfireView
+            timeline={timeline}
+            current={now.line}
+            running={running}
+            controlsHeight={controlsHeight}
+            popupHeight={popupHeight}
+            slide={30 / now.bpm}
+            onLine={onLine}
+          />
+        ) : (
+          <SheetView timeline={timeline} current={now.line} running={running} onLine={onLine} />
+        )}
+        {counting && (
+          <div className="countdown" aria-hidden="true">
+            <div className="lyric-now" data-testid="first-line">
+              <StackedLine line={timeline.lines[now.line]!.line} index={now.line} still />
+            </div>
+            <div className="countdown-room">
+              <p data-testid="countdown">{now.count}</p>
+            </div>
+          </div>
+        )}
+      </div>
       <PlayerControls
         ref={controls}
-        visible={visible}
+        visible={(visible || menu) && !counting}
+        menu={menu}
         status={now.status}
         bpm={now.bpm}
         sections={timeline.sections}
@@ -163,7 +197,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
   )
 }
 
-/** Shows the controls while stopped, and for three seconds after play or any use. */
+/** Shows the controls while stopped, and for three seconds after any use. */
 function useFadingControls(running: boolean): [boolean, () => void] {
   const [faded, setFaded] = useState(false)
   const timer = useRef(0)
@@ -173,8 +207,9 @@ function useFadingControls(running: boolean): [boolean, () => void] {
     if (running) timer.current = window.setTimeout(() => setFaded(true), FADE_AFTER)
   }, [running])
   useEffect(() => {
-    show()
+    // The countdown takes over as play starts, so they go at once.
+    setFaded(running)
     return () => clearTimeout(timer.current)
-  }, [show])
+  }, [running])
   return [!running || !faded, show]
 }

@@ -132,16 +132,18 @@ function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
       >
         <TextField
           name="Title"
+          placeholder="Song title"
           value={details.title}
           problem={problem && !details.title.trim() ? 'Give it a title, so you can find it again.' : undefined}
           onChange={(title) => set({ title })}
         />
         <TextField
           name="Originally played by"
+          placeholder="Artist or band name who originally played this song"
           value={details.originalArtist}
           onChange={(originalArtist) => set({ originalArtist })}
         />
-        <TextField name="Composed by" value={details.composer} onChange={(composer) => set({ composer })} />
+        <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => set({ composer })} />
         <div className="field-pairs">
           <Choice name="Key" value={details.key} onChange={(key) => set({ key })}>
             <option value="">Not sure</option>
@@ -184,8 +186,9 @@ function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   )
 }
 
-function TextField({ name, value, problem, onChange }: {
+function TextField({ name, placeholder, value, problem, onChange }: {
   name: string
+  placeholder: string
   value: string
   problem?: string
   onChange: (value: string) => void
@@ -196,6 +199,7 @@ function TextField({ name, value, problem, onChange }: {
         <span className="label">{name}</span>
         <input
           className="field body"
+          placeholder={placeholder}
           value={value}
           spellCheck={false}
           autoComplete="off"

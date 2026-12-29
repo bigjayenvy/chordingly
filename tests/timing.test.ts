@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildTimeline } from '../src/player/timeline'
+import { buildTimeline, usualBars } from '../src/player/timeline'
 import { MAX_BPM, MIN_BPM, Transport } from '../src/player/transport'
 import { librarySongs } from '../src/songs/library'
 import type { Song } from '../src/songs/types'
@@ -41,16 +41,61 @@ describe('timeline', () => {
   })
 })
 
+describe('bars for a line', () => {
+  const chords = (n: number) => Array.from({ length: n }, (_, at) => ({ name: 'G', at }))
+  const sung = (n: number) => ({ lyric: 'words', chords: chords(n) })
+  const only = (n: number) => ({ lyric: '', chords: chords(n) })
+  const verse = { name: 'Verse', lines: [sung(2), sung(3), sung(2), sung(2)] }
+
+  it('gives a long row of chords the time of several sung lines', () => {
+    const bars = usualBars([{ name: 'Intro', lines: [only(6)] }, verse], 2)
+    expect([1, 2, 3, 4, 6, 8, 20].map((n) => bars(only(n)))).toEqual([2, 2, 2, 4, 4, 8, 8])
+    expect(bars(sung(6))).toBe(2)
+  })
+
+  it('changes nothing when there are no sung lines to compare with', () => {
+    expect(usualBars([{ name: 'Intro', lines: [only(8)] }], 4)(only(8))).toBe(4)
+  })
+})
+
+describe('the fill along a line', () => {
+  it('moves evenly with the tempo, and holds while paused', () => {
+    const t = start(song()) // Each line lasts 4 seconds.
+    t.play()
+    clock += COUNT_IN
+    expect(t.lineProgress()).toBe(0)
+    clock += 1000
+    expect(t.lineProgress()).toBeCloseTo(0.25)
+    t.pause()
+    clock += 9000
+    expect(t.lineProgress()).toBeCloseTo(0.25)
+    t.setBpm(60)
+    expect(t.lineProgress()).toBeCloseTo(0.25)
+  })
+
+  it('starts each line again, early for pickup words, and ends full', () => {
+    const t = start(song({ pickupBeats: 1 }))
+    t.play()
+    clock += COUNT_IN + 3500
+    expect(t.lineProgress()).toBe(0)
+    clock += 2000
+    expect(t.lineProgress()).toBeCloseTo(0.5)
+    clock += 60_000
+    expect(t.lineProgress()).toBe(1)
+  })
+})
+
 describe('playing', () => {
   it('counts in one bar, then moves line by line to the end', () => {
     const t = start(song())
-    expect(t.snapshot()).toEqual({ status: 'ready', line: 0, beat: 0, bpm: 120 })
+    expect(t.snapshot()).toEqual({ status: 'ready', line: 0, beat: 0, count: 0, bpm: 120 })
     t.play()
     const beats = [0, 500, 1000, 1500].map((ms) => {
       clock = 5000 + ms
       return t.snapshot()
     })
     expect(beats.map((b) => b.beat)).toEqual([0, 1, 2, 3])
+    expect(beats.map((b) => b.count)).toEqual([4, 3, 2, 1])
     expect(beats.every((b) => b.status === 'count-in' && b.line === 0)).toBe(true)
 
     clock = 5000 + COUNT_IN
@@ -83,10 +128,22 @@ describe('playing', () => {
     expect(t.snapshot()).toMatchObject({ line: 1, beat: 3 })
   })
 
-  it('counts three beats in 3/4', () => {
+  it.each([2, 3, 4, 6])('counts 4, 3, 2, 1 with %i beats in a bar', (beatsPerBar) => {
+    const t = start(song({ beatsPerBar }))
+    t.play()
+    const counts = [0, 499, 500, 1000, 1500, 1999].map((ms) => {
+      clock = 5000 + ms
+      return t.snapshot().count
+    })
+    expect(counts).toEqual([4, 4, 3, 2, 1, 1])
+    clock = 5000 + COUNT_IN
+    expect(t.snapshot()).toMatchObject({ status: 'playing', beat: 0, count: 0 })
+  })
+
+  it('counts three beats a bar in 3/4', () => {
     const t = start(song({ beatsPerBar: 3 }))
     t.play()
-    clock += 1499
+    clock += 1999
     expect(t.snapshot()).toMatchObject({ status: 'count-in', beat: 2 })
     clock += 1
     expect(t.snapshot()).toMatchObject({ status: 'playing', beat: 0 })
@@ -213,7 +270,7 @@ describe('staying in time', () => {
     const timeline = buildTimeline(s)
     const next = frames()
     const beatMs = 60_000 / s.bpm
-    const begin = clock + s.beatsPerBar * beatMs
+    const begin = clock + 4 * beatMs
     t.play()
     let line = 0
     let worst = 0

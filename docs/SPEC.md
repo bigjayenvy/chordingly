@@ -42,8 +42,10 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 - **Campfire View:** the current line as large as fits, chords above the right words, and the next line below in `ink-next`.
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name and beat dots.
-- **Count-in:** one bar at the song's tempo, with a big countdown over the screen (4, 3, 2, 1 in 4/4). Also use it on every resume.
-- **Controls:** fade after 3 seconds of play.
+- **Count-in:** always four beats at the song's tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
+- **Fill:** the current line fills from left to right in time with the song, like videoke.
+- **Header:** the title, original artist, key, capo and BPM, then the section and the beat.
+- **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a `Menu` button that shows them without pausing.
 
 | Action | Result |
 |---|---|
@@ -82,6 +84,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 ## Timing
 
 - Line length in seconds = bars x beatsPerBar x 60 / bpm.
+- When `bars` isn't set, a row of only chords gets two or four times as long if it has that many times the chords of a sung line.
 - Lines start on the first full bar. Pickup words are sung just before it, so move the highlight early by `pickupBeats`.
 - Work from a clock (`performance.now()` or the audio clock), never by adding up timer ticks, so it does not drift.
 - A tempo change keeps the current position within the line.

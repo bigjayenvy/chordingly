@@ -51,7 +51,7 @@ test('opens Campfire View on a phone and Sheet View on a big screen', async ({ p
 test('counts in, plays, and changes line on time', async ({ page }) => {
   await open(page)
   await expect(status(page)).toHaveAttribute('data-status', 'count-in')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verse 1')
+  await expect(page.getByTestId('section')).toHaveText('Verse 1')
   // At 92 BPM the count-in takes 2.6 seconds and each line 10.4.
   await pass(page, 2_600)
   await expect(status(page)).toHaveAttribute('data-status', 'playing')
@@ -81,23 +81,58 @@ test('a big countdown runs on the beat, also on resume', async ({ page }) => {
   await page.keyboard.press('PageDown')
   await page.clock.runFor(50)
   await expect(countdown).toHaveText('4')
-  // A tap goes through it, and pauses.
-  await page.locator('.player-header').click()
+  // A tap pauses.
+  await page.locator('.countdown').click()
   await page.clock.runFor(50)
   await expect(status(page)).toHaveAttribute('data-status', 'paused')
   await expect(countdown).toHaveCount(0)
 })
 
-test('fades the controls after 3 seconds and brings them back with a tap that pauses', async ({ page }) => {
+test('the countdown shows the first line to play', async ({ page }) => {
+  await open(page)
+  await expect(page.getByTestId('first-line')).toContainText('GM7')
+  await expect(page.getByTestId('first-line')).toContainText('climbing')
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await button(page, 'Chorus').click()
+  await button(page, 'Resume').click()
+  await page.clock.runFor(50)
+  await expect(page.getByTestId('first-line')).toContainText('Sing')
+})
+
+test('shows the song details while playing', async ({ page }) => {
+  await open(page, 'amazing-grace')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Amazing Grace')
+  await expect(page.locator('.player-details')).toHaveText('Traditional · Key G · 80 BPM')
+})
+
+test('the current line fills from left to right in time', async ({ page }) => {
+  await open(page)
+  const filled = () =>
+    page
+      .locator('[data-current] [data-from]')
+      .evaluateAll((all) => all.map((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--filled'))))
+  await pass(page, 2_600)
+  // Halfway through a 10.4 second line.
+  await pass(page, 5_200)
+  const half = await filled()
+  expect(half[0]).toBe(100)
+  expect(half.at(-1)).toBe(0)
+  await pass(page, 4_900)
+  expect((await filled()).at(-1)).toBeGreaterThan(50)
+  // The next line starts empty.
+  await pass(page, 400)
+  expect((await filled()).at(-1)).toBe(0)
+})
+
+test('controls are hidden while playing, and a tap that pauses brings them back', async ({ page }) => {
   await open(page)
   const controls = page.getByTestId('controls')
-  await pass(page, 2_800)
-  await expect(controls).not.toHaveAttribute('inert')
-  await pass(page, 200)
+  await expect(controls).toHaveAttribute('inert')
+  await pass(page, 2_700)
   await expect(controls).toHaveAttribute('inert')
   await expect(controls).toHaveCSS('opacity', '0')
-  // Section and beat stay.
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByTestId('section')).toBeVisible()
   await expect(page.locator('.beat.on')).toHaveCount(1)
 
   // Tap where the hidden buttons are. It must pause, not press one.
@@ -105,13 +140,30 @@ test('fades the controls after 3 seconds and brings them back with a tap that pa
   await page.mouse.click(width / 2, height - 40)
   await page.clock.runFor(50)
   await expect(status(page)).toHaveAttribute('data-status', 'paused')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paused at Verse 1')
+  await expect(page.getByTestId('section')).toHaveText('Paused at Verse 1')
   await expect(page.getByText('Ready when you are.')).toBeVisible()
   await expect(controls).not.toHaveAttribute('inert')
 })
 
+test('a phone has a menu button that shows every control without pausing', async ({ page, isMobile }) => {
+  await open(page)
+  await pass(page, 2_700)
+  if (!isMobile) return expect(page.locator('.menu-button')).toBeHidden()
+  await button(page, 'Menu').click()
+  // It stays, unlike the controls a mouse brings back.
+  await pass(page, 6_000)
+  await expect(button(page, 'Stop')).toBeVisible()
+  await expect(button(page, 'Slower')).toBeVisible()
+  await expect(status(page)).toHaveAttribute('data-status', 'playing')
+  await button(page, 'Close').click()
+  await pass(page, 3_100)
+  await expect(page.getByTestId('controls')).toHaveAttribute('inert')
+  await expect(status(page)).toHaveAttribute('data-status', 'playing')
+})
+
 test('tapping a line moves there only while paused', async ({ page, isMobile }) => {
   await open(page)
+  await pass(page, 2_700)
   const next = isMobile ? page.getByTestId('line-next') : page.locator('.sheet-line').nth(1)
   await next.click({ position: afterWords(await next.boundingBox()) })
   await page.clock.runFor(50)
@@ -129,7 +181,7 @@ test('jumps to a section, and Resume counts in', async ({ page }) => {
   await page.clock.runFor(50)
   await button(page, 'Chorus').click()
   await page.clock.runFor(50)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paused at Chorus')
+  await expect(page.getByTestId('section')).toHaveText('Paused at Chorus')
   expect(await lyric(page)).toBe('Sing it low, sing it high')
   await button(page, 'Resume').click()
   await page.clock.runFor(50)
@@ -138,16 +190,18 @@ test('jumps to a section, and Resume counts in', async ({ page }) => {
 
 test('remembers a new speed for that song only', async ({ page }) => {
   await open(page)
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
   await button(page, 'Slower').click()
   await button(page, 'Slower').click()
   await page.clock.runFor(50)
-  await expect(page.getByText('88 BPM')).toBeVisible()
+  await expect(page.locator('.bpm')).toHaveText('88 BPM')
   await page.reload()
   await page.clock.runFor(50)
-  await expect(page.getByText('88 BPM')).toBeVisible()
+  await expect(page.locator('.bpm')).toHaveText('88 BPM')
   await page.goto('/#/play/amazing-grace')
   await page.clock.runFor(50)
-  await expect(page.getByText('80 BPM')).toBeVisible()
+  await expect(page.locator('.bpm')).toHaveText('80 BPM')
 })
 
 test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {
@@ -176,7 +230,7 @@ for (const [name, width, height] of [
     await open(page, 'amazing-grace')
     await expect(page.locator('.campfire')).toBeVisible()
     const line = 12 * (60_000 / 80)
-    await pass(page, 3 * (60_000 / 80))
+    await pass(page, 4 * (60_000 / 80))
     for (let i = 0; i < 12; i++) {
       const box = await page.evaluate(() => {
         const now = document.querySelector('[data-testid=line-now]')!
@@ -203,7 +257,7 @@ test('Sheet View keeps the current line in the upper half', async ({ page }) => 
   await page.setViewportSize({ width: 800, height: 500 })
   await open(page, 'amazing-grace')
   await expect(page.locator('.sheet-view')).toBeVisible()
-  await pass(page, 3 * (60_000 / 80))
+  await pass(page, 4 * (60_000 / 80))
   for (let i = 0; i < 12; i++) {
     const box = (await page.getByTestId('line-now').boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(0)

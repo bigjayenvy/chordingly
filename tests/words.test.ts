@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { demoSong, librarySongs } from '../src/songs/library'
 import type { Line } from '../src/songs/types'
-import { splitWords } from '../src/songs/words'
+import { segmentSpans, splitWords } from '../src/songs/words'
 
 const line = (lyric: string, ...chords: [string, number][]): Line => ({
   lyric,
@@ -37,4 +37,11 @@ it('keeps every word and chord of the included songs in order', () => {
     expect(words.map((w) => w.map((s) => s.text).join('')).join(' ')).toBe(lyric)
     expect(words.flat().flatMap((s) => s.chord ?? [])).toEqual(chords.map((c) => c.name))
   }
+})
+
+it('shares a line between its segments, by length or by chord', () => {
+  const ends = (lyric: string, chords: { name: string; at: number }[]) =>
+    segmentSpans(splitWords({ lyric, chords })).flat().map((s) => s.to)
+  expect(ends('aaa b', [])).toEqual([0.75, 1])
+  expect(ends('', [{ name: 'G', at: 0 }, { name: 'Dsus4', at: 2 }])).toEqual([0.5, 1])
 })
