@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
 import { keyChoices } from '../chords/names'
+import type { Shared } from '../group/protocol'
+import { canPlayTogether, canShare, songRef, useGroup } from '../group/useGroup'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { useWakeLock } from '../player/useWakeLock'
 import {
@@ -204,6 +206,11 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
           Start set
         </button>
       )}
+      {canPlayTogether && ready.length > 0 && (
+        <a className="button label" href={address({ screen: 'set', setId: set.id, step: 'together' })}>
+          Play together
+        </a>
+      )}
       <a
         className={ready.length ? 'button label' : 'button main label'}
         href={address({ screen: 'set', setId: set.id, step: 'songs' })}
@@ -360,6 +367,15 @@ export function NextUp({ set, ready, index, onPlay, onLeave }: Omit<SetProps, 's
   // Nobody touches the phone between songs either.
   useWakeLock(true)
   const next = ready[index]
+  const { share } = useGroup()
+  const told = JSON.stringify(
+    !next
+      ? { stage: 'end' }
+      : canShare(next.song)
+        ? { stage: 'next', ...songRef(next.song, next.key, next.bpm) }
+        : { stage: 'private' },
+  )
+  useEffect(() => share(JSON.parse(told) as Shared), [told, share])
   const onKey = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !next) return
     const onControl = event.target instanceof HTMLButtonElement

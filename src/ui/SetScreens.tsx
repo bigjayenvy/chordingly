@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 import { addRecent, loadPreferences, loadView, type SongPreferences, type View } from '../player/preferences'
-import { readySong, type ReadySong, type SetList } from '../songs/sets'
+import { canPlayTogether, canShare, songRef } from '../group/useGroup'
+import { readySong, setLength, type ReadySong, type SetList } from '../songs/sets'
 import type { Song } from '../songs/types'
 import { Player } from './Player'
 import { NextUp, PickSongs, SetPage, SetSongPage } from './SetList'
+import { PlayTogether } from './Together'
 import { goTo, replaceWith, type SetRoute } from './useRoute'
 import type { Sets } from './useSets'
 
 type Props = { route: SetRoute; sets: Sets; set: SetList; songs: Song[] }
 
 export function SetScreens({ route, sets, set, songs }: Props) {
-  // Playing began from the set's own page, so leaving can go back to it.
+  // Playing began from the set's own page, so leaving can go back to it,
+  // past the page with the link if that was used.
   const [running, setRunning] = useState(false)
+  const [steps, setSteps] = useState(1)
   // The song to start by itself. After a reload the player waits for Play.
   const [started, setStarted] = useState<string>()
   const own = useOwnPreferences(set, route.step)
@@ -24,7 +28,7 @@ export function SetScreens({ route, sets, set, songs }: Props) {
   const index = 'songId' in route ? ready.findIndex(({ song }) => song.id === route.songId) : -1
 
   const leave = () => {
-    if (running) history.back()
+    if (running) history.go(-steps)
     else replaceWith({ screen: 'set', setId: set.id, step: 'list' })
     setRunning(false)
     setStarted(undefined)
@@ -38,6 +42,23 @@ export function SetScreens({ route, sets, set, songs }: Props) {
     else replaceWith(to)
   }
 
+  const startFrom = (stepsBack: number) => {
+    setRunning(true)
+    setSteps(stepsBack)
+    play(0, true)
+  }
+
+  if (route.step === 'together' && canPlayTogether && ready[0]) {
+    const { song, key, bpm } = ready[0]
+    return (
+      <PlayTogether
+        about={`${set.name}. ${setLength(ready)}`}
+        first={{ song, shared: canShare(song) ? { stage: 'waiting', ...songRef(song, key, bpm) } : { stage: 'private' } }}
+        notShared={ready.filter((item) => !canShare(item.song)).length}
+        onStart={() => startFrom(2)}
+      />
+    )
+  }
   if (route.step === 'songs') return <PickSongs sets={sets} set={set} songs={songs} />
   if (route.step === 'song' && index >= 0) return <SetSongPage {...{ sets, set, ready, index }} />
   if (route.step === 'end' || (route.step === 'next' && index >= 0)) {
@@ -72,10 +93,7 @@ export function SetScreens({ route, sets, set, songs }: Props) {
   return (
     <SetPage
       {...{ sets, set, ready }}
-      onStart={() => {
-        setRunning(true)
-        play(0, true)
-      }}
+      onStart={() => startFrom(1)}
     />
   )
 }

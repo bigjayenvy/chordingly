@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../brand/tokens.css'
 import './app.css'
 import { App } from './App'
+import { GroupProvider } from './ui/GroupProvider'
 import { loadSets } from './storage/sets'
 import { loadOwnSongs } from './storage/songs'
 import { applyTheme, loadTheme } from './theme/theme'
@@ -13,7 +14,9 @@ applyTheme(theme)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} />
+    <GroupProvider>
+      <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} />
+    </GroupProvider>
   </StrictMode>,
 )
 

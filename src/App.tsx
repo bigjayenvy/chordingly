@@ -12,7 +12,8 @@ import {
 import { deleteOwnSong, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
-import type { SetList } from './songs/sets'
+import { canPlayTogether, canShare, songRef } from './group/useGroup'
+import { describe, readySong, type SetList } from './songs/sets'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
 import { AddSong } from './ui/AddSong'
@@ -21,6 +22,7 @@ import { Player } from './ui/Player'
 import { AddToSet, NewSet } from './ui/SetList'
 import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
+import { JoinGroup, PlayTogether } from './ui/Together'
 import { useSets } from './ui/useSets'
 import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
@@ -45,7 +47,7 @@ export function App({ initialTheme, initialSongs, initialSets }: {
   const song = 'id' in route ? songs.find((s) => s.id === route.id) : undefined
   const set = route.screen === 'set' ? sets.all.find((s) => s.id === route.setId) : undefined
   // An address for something that is gone also shows Home.
-  const recent = useRecent(!song && !set && route.screen !== 'add' && route.screen !== 'new-set')
+  const recent = useRecent(!song && !set && route.screen !== 'add' && route.screen !== 'new-set' && route.screen !== 'join')
 
   // A new screen starts at its top.
   useEffect(() => {
@@ -96,6 +98,7 @@ export function App({ initialTheme, initialSongs, initialSets }: {
   if (route.screen === 'set' && set) {
     return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong)} />
   }
+  if (route.screen === 'join') return <JoinGroup key={route.code} code={route.code} />
   if (route.screen === 'new-set') return <NewSet sets={sets} />
   if (route.screen === 'add-to-set' && song) return <AddToSet sets={sets} song={song} />
   if (song) {
@@ -196,15 +199,26 @@ function SongScreens(props: {
       />
     )
   }
+  const play = () => {
+    onStart(true)
+    goTo({ screen: 'play', id: song.id })
+  }
+  if (screen === 'together' && canPlayTogether && canShare(song)) {
+    const ready = readySong({ songId: song.id }, song, saved.preferences)
+    return (
+      <PlayTogether
+        about={`${song.title}. ${describe(ready)}`}
+        first={{ song, shared: { stage: 'waiting', ...songRef(song, ready.key, ready.bpm) } }}
+        onStart={play}
+      />
+    )
+  }
   return (
     <SongReady
       song={song}
       saved={saved.preferences}
       own={own}
-      onPlay={() => {
-        onStart(true)
-        goTo({ screen: 'play', id: song.id })
-      }}
+      onPlay={play}
       onBack={() => goTo({ screen: 'home' })}
     />
   )

@@ -23,6 +23,8 @@ Write down the phone, its system version and what happened.
 | 13 | Turn on VoiceOver or TalkBack and start a song | Every button is named, and pausing is spoken |
 | 14 | Make a set of three songs and drag `Move` to change the order | The page doesn't scroll under your finger, and the total time is right |
 | 15 | Start the set and play it through | `Next up` appears by itself after each song, and the screen never sleeps |
+| 16 | `Play together`, and scan the code with another phone | The other phone shows `You're in.`, then the same line at the same moment |
+| 17 | Turn the other phone's signal off for 20 seconds, then on | It says so, and catches up by itself |
 
 On an iPhone, install the app before adding songs. The installed app doesn't share songs with Safari.
 
