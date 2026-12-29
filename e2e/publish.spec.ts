@@ -237,6 +237,41 @@ test('a published song can be played together, put in a set, and reported', asyn
   for (const p of [writer, owner]) await p.context().close()
 })
 
+test('a writer can be stopped from publishing, and let back in', async ({ page, browser }) => {
+  test.slow()
+  const [up, waiting] = [newTitle(), newTitle()]
+  const writer = await signedIn(browser, randomUUID())
+  await addSong(writer, up)
+  await send(writer)
+  const owner = await signedIn(browser, REVIEWER)
+  await (await review(owner, up)).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(card(owner, up)).toHaveCount(0)
+  await addSong(writer, waiting)
+  await send(writer)
+
+  const it = await review(owner, waiting)
+  await it.getByRole('button', { name: "Don't publish" }).click()
+  await it.getByLabel('Why not? The writer sees this.').fill('These songs are by someone else.')
+  await it.getByRole('checkbox').check()
+  await it.getByRole('button', { name: "Don't publish" }).click()
+  await expect(owner.getByText("Writers who can't publish")).toBeVisible()
+  // The song that was up is gone too.
+  await find(page, up)
+  await expect(page.getByText('Not in your songs yet')).toBeVisible()
+  await writer.goto('/')
+  await writer.getByRole('link', { name: up }).first().click()
+  await link(writer, 'Publish song').click()
+  await expect(writer.getByText('These songs are by someone else.')).toBeVisible()
+  await expect(writer.getByRole('button', { name: /^Send/ })).toHaveCount(0)
+
+  const stopped = owner.locator('.review').filter({ hasText: up })
+  await stopped.getByRole('button', { name: 'Let them publish again' }).click()
+  await expect(stopped).toHaveCount(0)
+  await button(writer, 'Back').click()
+  await send(writer)
+  for (const p of [writer, owner]) await p.context().close()
+})
+
 test('an opened song plays without a signal', async ({ page, browser, context }) => {
   test.slow()
   const title = newTitle()
@@ -295,6 +330,11 @@ test('the server lets only reviewers approve, and checks every song itself', asy
   expect(await decide(owner, first.version)).toBe(409)
   expect(await decide(owner, (await find()).version)).toBe(200)
   expect(await (await request.get(`${at}/songs/${first.id}`, { headers })).json()).toMatchObject({ title, composer: 'Someone else' })
+  // Only a reviewer can stop a writer.
+  const stop = async (as: typeof writer) =>
+    (await request.post(`${at}/account/review/${first.id}`, { headers: as, data: { yes: false, stop: true, reason: 'x' } })).status()
+  const other = await tokenOf(randomUUID())
+  expect(await stop(other)).toBe(404)
   // Deleting the account takes the song down.
   expect((await request.delete(`${at}/account`, { headers: writer })).status()).toBe(200)
   expect((await request.get(`${at}/songs/${first.id}`, { headers })).status()).toBe(404)

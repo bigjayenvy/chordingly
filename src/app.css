@@ -1408,3 +1408,32 @@ button.song {
   padding-inline-start: var(--space-6);
   overflow-wrap: anywhere;
 }
+
+/* Legal texts */
+
+.legal {
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.legal .heading:not(:first-child) {
+  margin-top: var(--space-6);
+}
+
+.legal a,
+.muted > a {
+  color: var(--ink);
+}
+
+.legal-rows {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.legal-rows > li {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}

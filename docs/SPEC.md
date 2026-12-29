@@ -161,7 +161,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Accounts and sync
 
 - **Optional.** Everything else works without an account. Home links to `Your account`.
-- **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. The server never gets it, and knows a person by a scrambled number.
+- **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. Google's proof holds it too, so it passes through the server once and is never stored. The server knows a person by a scrambled number.
 - **Locked copies:** the owner chose this on 29 December 2026 as the one exception to songs never leaving the device. Songs, set-lists, and each song's tempo and key are locked on the device before they are sent (AES-GCM, with ids hidden by HMAC). The server can't read them.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.
 - **Syncing** happens when the app opens, two seconds after a change, when the signal returns and every five minutes. When two devices changed the same thing, the later change wins. An edit made during a sync is never lost.
@@ -175,6 +175,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** `Songs by players` on Home shows the newest five, and search finds them all. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
+- **Stopping a writer:** with a no, a reviewer can also stop the writer from publishing. All their songs go, the writer sees why, and it lasts after they delete their account. A reviewer can undo it, and the writer can then send songs again.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.
 - **Reviewers** are listed by account number as `REVIEWERS` in `server/wrangler.jsonc`. The number is at the bottom of `Your account`.
 
@@ -186,6 +187,12 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **The server holds the limits** on sync and publishing by itself. Set-lists are only on the device, so the app holds that one.
 - **Without paying:** reviewers, and the accounts in `PREMIUM_ACCOUNTS` in `server/wrangler.jsonc`.
 - Hidden with accounts on the live site.
+
+### Legal texts
+
+- **Terms of use** and **Privacy policy** are pages of their own, linked at the bottom of Home, where people sign in and where they publish. Their text is in `legal/`, as plain Markdown.
+- **Drafts for now.** They show on the preview only, marked as drafts, until `LEGAL_READY` in `src/legal/legal.ts` is turned on. A test refuses that while a `[blank]` is left in either text.
+- When what the app sends or keeps changes, the privacy policy has to change with it.
 
 ### Still to build
 
