@@ -1,6 +1,6 @@
 ## The short version
 
-Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **[Country]**. This policy starts on **[Date]**.
+Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **[Date]**.
 
 - We don't show ads, sell your data, or use analytics or tracking tools.
 - We don't set cookies.
@@ -85,7 +85,7 @@ You can do most things yourself in Chordingly, without asking us:
 - **Delete your account** under Your account. This deletes your synced copies and published songs from our server. Songs on your devices stay there.
 - **Turn off the microphone** on a song's page or in the player.
 
-Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **[Privacy email]** and we will answer within **[30 days]**. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
+Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **admin@bigcavestudios.com** and we will answer within **[30 days]**. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
 
 You can also complain to the data protection authority in your country.
 
@@ -103,4 +103,4 @@ If we change this policy, we will update the date at the top. If a change affect
 
 ## Contact
 
-**Big Cave Studios**, **[business address]**, **[Privacy email]**
+**Big Cave Studios**, **[business address]**, **admin@bigcavestudios.com**

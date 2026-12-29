@@ -198,6 +198,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 - **In premium:** sync, publishing a new song, and more than one set-list. Everything else is free, including leading and following a group.
 - **Free for everyone while testing.** `FREE_FOR_ALL` in `src/premium/limits.ts` is the one switch, for the app and the server. Turn it off only when people can pay. Until then, each part of premium carries a short note, and `Premium` lists what is in it.
+- **Price:** a free trial of 7 days, then US$5 a month for a player's first 6 months, then US$15 a month. Not on sale yet. Before it is, people must see both prices, be able to cancel in the app, and be reminded before the trial ends and before the price goes up.
 - **Nobody loses anything.** Set-lists made before are kept and can be played and changed. When premium ends, changes wait on the device, and everything in the account can still be fetched. A published song stays up, and its writer can still correct it or take it back.
 - **The server holds the limits** on sync and publishing by itself. Set-lists are only on the device, so the app holds that one.
 - **Without paying:** reviewers, and the accounts in `PREMIUM_ACCOUNTS` in `server/wrangler.jsonc`.
