@@ -6,7 +6,7 @@ import { saveKey, saveView, type SongPreferences, type View } from '../player/pr
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
-import { ReportSong } from './Publish'
+import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
@@ -17,11 +17,13 @@ type Props = {
   song: Song
   saved: SongPreferences
   own: OwnSongActions | false
+  /** Whether the player has this song of their own here. */
+  onDevice: (id: string) => boolean
   onPlay: () => void
   onBack: () => void
 }
 
-export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
+export function SongReady({ song, saved, own, onDevice, onPlay, onBack }: Props) {
   useScreen('Song ready')
   const keys = keyChoices(song.key)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
@@ -91,6 +93,7 @@ export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
       <button className="button main label" onClick={onPlay}>
         Play
       </button>
+      {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm)} onDelete={own.onDelete} />}
       {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>

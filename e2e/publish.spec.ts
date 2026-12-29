@@ -94,6 +94,50 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   await owner.context().close()
 })
 
+test('an edited song offers to publish the changes', async ({ page, browser }) => {
+  test.slow()
+  const title = newTitle()
+  const writer = await signedIn(browser, randomUUID())
+  await addSong(writer, title)
+  await send(writer)
+  const owner = await signedIn(browser, REVIEWER)
+  const approve = async () => {
+    await (await review(owner, title)).getByRole('button', { name: 'Publish', exact: true }).click()
+    await expect(card(owner, title)).toHaveCount(0)
+  }
+  await approve()
+  await button(writer, 'Back').click()
+  await writer.reload()
+  await expect(writer.getByText('Your song is out there')).toBeVisible()
+  await expect(button(writer, 'Publish your changes')).toHaveCount(0)
+
+  await button(writer, 'Edit song').click()
+  await writer.locator('.check-line').first().click({ position: { x: 5, y: 5 } })
+  await writer.getByRole('button', { name: 'Longer' }).click()
+  await button(writer, 'Done').click()
+  for (const name of ['Looks right', 'Next', 'Use this tempo']) await button(writer, name).click()
+  await expect(writer.getByText("You've changed this song")).toBeVisible()
+  await button(writer, 'Publish your changes').click()
+  await expect(writer.getByText('Waiting for approval')).toBeVisible()
+  await approve()
+
+  // On the copy everyone sees, the writer is shown the way to their own.
+  await writer.goto('/')
+  await writer.reload()
+  await writer.getByRole('searchbox').fill(title)
+  await writer.getByRole('link', { name: title }).last().click()
+  await expect(writer.getByText('This is your song')).toBeVisible()
+  await link(writer, 'Open your copy').click()
+  await expect(writer.getByText('Your song is out there')).toBeVisible()
+  await expect(button(writer, 'Publish your changes')).toHaveCount(0)
+  // Nobody else sees any of this.
+  await find(page, title)
+  await page.getByRole('link', { name: title }).click()
+  await expect(button(page, 'Report this song')).toBeVisible()
+  await expect(page.getByText('This is your song')).toHaveCount(0)
+  for (const p of [writer, owner]) await p.context().close()
+})
+
 test('a no comes with a reason the writer can read', async ({ browser }) => {
   test.slow()
   const title = newTitle()
