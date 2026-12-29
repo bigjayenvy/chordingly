@@ -4,5 +4,5 @@
  */
 export const GOOGLE_CLIENT_ID = '506823944759-244u859gq2otf1onu76fh54nf5igemu1.apps.googleusercontent.com'
 
-/** Turn this on once the owner has tested accounts on the preview. */
-export const ON_LIVE_SITE = false
+/** Accounts, syncing and publishing on the live site. */
+export const ON_LIVE_SITE = true

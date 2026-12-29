@@ -41,10 +41,10 @@ Songs are kept for each web address. On the old address, open Your Account and u
 
 ## 5. Turning things on
 
+Accounts, publishing and the legal pages are on. Google has to list `https://chordingly.com/` as an authorized redirect URI before anyone can sign in there.
+
 | What | Where | When |
 | --- | --- | --- |
-| Accounts and publishing | `ON_LIVE_SITE` in `src/account/google.ts` | Once sign-in works on chordingly.com |
-| Terms and privacy policy | `LEGAL_READY` in `src/legal/legal.ts` | Once no blank is left in either. This comes before accounts |
 | Limits of the free plan | `FREE_FOR_ALL` in `src/premium/limits.ts` | Only once people can pay |
 | GetSongBPM | `VITE_GETSONGBPM_KEY` in the build variables | Once the site is on its own domain |
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ON_LIVE_SITE } from '../src/account/google'
 import { LEGAL, LEGAL_READY } from '../src/legal/legal'
 import { readPieces, readText } from '../src/legal/readText'
 
@@ -21,5 +22,9 @@ describe('legal texts', () => {
     expect(readPieces('a **b** [c](#/privacy) [d](https://x.example)')).toEqual([
       { text: 'a ' }, { text: 'b', bold: true }, { text: ' ' }, { text: 'c', href: '#/privacy' }, { text: ' [d](https://x.example)' },
     ])
+  })
+
+  it('come before accounts on the live site', () => {
+    if (ON_LIVE_SITE) expect(LEGAL_READY).toBe(true)
   })
 })

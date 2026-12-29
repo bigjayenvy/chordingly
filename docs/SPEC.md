@@ -183,7 +183,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.
 - **Syncing** happens when the app opens, two seconds after a change, when the signal returns and every five minutes. When two devices changed the same thing, the later change wins. An edit made during a sync is never lost.
 - **Signing out** keeps the songs on the device. **Deleting the account** deletes everything on the server.
-- Hidden until `VITE_GROUP_URL` is set and `src/account/google.ts` has a client id. That file also keeps accounts off the live site until the owner has tested them.
+- Hidden until `src/account/google.ts` has a client id. `ON_LIVE_SITE` in that file turns accounts on for the live site.
 
 ### Publishing original songs
 
@@ -212,7 +212,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Legal texts
 
 - **Terms of use** and **Privacy policy** are pages of their own, linked at the bottom of Home, where people sign in and where they publish. Their text is in `legal/`, as plain Markdown.
-- **Drafts for now.** They show on the preview only, marked as drafts, until `LEGAL_READY` in `src/legal/legal.ts` is turned on. A test refuses that while a `[blank]` is left in either text.
+- **In force** since 30 December 2026. `LEGAL_READY` in `src/legal/legal.ts` turns them off, and a test refuses to have it on while a `[blank]` is left in either text. Accounts on the live site need them.
 - When what the app sends or keeps changes, the privacy policy has to change with it.
 
 ### Still to build
