@@ -2114,8 +2114,19 @@ button.song {
   }
 
   .player-header [data-testid='section'] {
+    flex: none;
     margin-inline-start: auto;
     white-space: nowrap;
+  }
+
+  /* The name of the song and the section come first. */
+  .player-header h1 {
+    flex: none;
+    max-width: 40%;
+  }
+
+  .player-header .line-timer {
+    width: calc(2 * var(--space-16));
   }
 
   .countdown {
