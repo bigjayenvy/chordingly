@@ -1,0 +1,29 @@
+// What the app and the server tell each other about an account. Everything a
+// player made is locked before it is sent, so the server can't read any of it.
+
+/** A locked record. Its id says nothing about what is inside. */
+export type Item = { id: string; rev: number; data: string }
+/** `base` is the version this device last saw, or 0 for something new. */
+export type Change = { id: string; data: string; base: number }
+
+export type SyncRequest = { cursor: number; changes: Change[] }
+/** `check` shows which key this device has, as an account can be set up again with another. */
+export type SyncMessage = SyncRequest & { check: string }
+export type SyncAnswer = {
+  /** New versions of the changes that were taken. The others clashed. */
+  accepted: Record<string, number>
+  /** Everything newer than the cursor. */
+  items: Item[]
+  cursor: number
+  more: boolean
+}
+
+export type AccountInfo = {
+  /** Something only the right key can open. Missing until sync is set up. */
+  check?: string
+}
+
+export const MOST_CHANGES = 50
+export const LONGEST_ITEM = 400_000
+/** Changes sent at once stay below this, unless one alone is longer. */
+export const LONGEST_REQUEST = 800_000

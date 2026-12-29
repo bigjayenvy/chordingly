@@ -1,10 +1,10 @@
-# Chordingly build spec, Phases 1 to 3
+# Chordingly build spec, Phases 1 to 4
 
 ## Goal
 
 Someone at a campfire can open the site, choose or add a song, and play it from start to finish without touching the screen.
 
-**First audience:** campfire players. **Not built yet:** accounts, payments, tabs, publishing, microphone listening. Hide any button for these rather than showing it disabled.
+**First audience:** campfire players. **Not built yet:** payments, tabs, publishing, microphone listening. Hide any button for these rather than showing it disabled.
 
 ## Stack
 
@@ -12,7 +12,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - IndexedDB for songs and settings
 - Installable web app that works offline (service worker)
 - Vitest for the parser and timing, Playwright for main journeys
-- Static hosting. Only group play has a server.
+- Static hosting. Only group play and accounts have a server.
 
 ## Screens
 
@@ -119,7 +119,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 3. After a five-minute song, the highlight is within 100 ms of where the tempo says it should be.
 4. The phone stays awake for a whole song on current iPhone and Android browsers that support it.
 5. After one visit, the library and saved songs open and play in aeroplane mode.
-6. No network request ever contains lyrics or chords.
+6. No network request ever contains lyrics or chords that anyone but the player can read.
 7. Three guitarists each finish a song without touching the screen.
 
 ## Build steps
@@ -153,7 +153,25 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 - **Server:** one Cloudflare Durable Object for each group. It listens only to the leader, and forgets a group when it ends or after 12 hours.
 - Hidden until the app is built with `VITE_GROUP_URL`.
 
+## Phase 4: accounts and premium
+
+Built in three steps: accounts with sync, then publishing, then premium.
+
+### Accounts and sync
+
+- **Optional.** Everything else works without an account. Home links to `Your account`.
+- **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. The server never gets it, and knows a person by a scrambled number.
+- **Locked copies:** the owner chose this on 29 December 2026 as the one exception to songs never leaving the device. Songs, set-lists, and each song's tempo and key are locked on the device before they are sent (AES-GCM, with ids hidden by HMAC). The server can't read them.
+- **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.
+- **Syncing** happens when the app opens, two seconds after a change, when the signal returns and every five minutes. When two devices changed the same thing, the later change wins. An edit made during a sync is never lost.
+- **Signing out** keeps the songs on the device. **Deleting the account** deletes everything on the server.
+- Hidden until `VITE_GROUP_URL` is set and `src/account/google.ts` has a client id. That file also keeps accounts off the live site until the owner has tested them.
+
+### Still to build
+
+- **Publishing:** a player submits their own original song, and the owner approves it before anyone sees it.
+- **Premium:** sync, publishing and more than one set-list. Following and leading a group stay free. Free for everyone while testing. Payments come with the move to chordingly.com.
+
 ## Later phases, for context only
 
-4. **Accounts and premium:** sync, and publishing original songs with approval.
 5. **Licensed songs, tabs with lyrics below them, and listening for when the player stops.**

@@ -2,7 +2,8 @@ import { withoutNotes } from '../songs/paste'
 import type { Song } from '../songs/types'
 import { withStore } from './db'
 
-// Songs the user added. They stay on this device and are never sent anywhere.
+// Songs the user added. They stay on this device. If the player turns sync on,
+// they are locked here before a copy is sent. See src/account.
 
 export async function loadOwnSongs(): Promise<Song[]> {
   try {

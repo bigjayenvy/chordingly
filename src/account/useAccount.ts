@@ -1,0 +1,279 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { GROUP_URL } from '../group/connection'
+import { onStored } from '../storage/db'
+import { leaveSync, records, startSync } from '../storage/records'
+import { clearSetting, readSetting, writeSetting } from '../storage/settings'
+import { ON_LIVE_SITE } from './google'
+import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
+import { CLIENT_ID, type Proof } from './signIn'
+import { sync } from './sync'
+import { makeCheck, makeCode, opens, openVault, readCode, type Vault } from './vault'
+
+/** The same server as for playing together. */
+const API = GROUP_URL.replace(/^ws/, 'http')
+export const hasAccounts = API !== '' && CLIENT_ID !== '' && (ON_LIVE_SITE || !import.meta.env.VITE_LIVE_SITE)
+
+const AFTER_A_CHANGE = 2000
+const EVERY = 5 * 60 * 1000
+
+export type Account = {
+  /**
+   * new: signed in, and sync was never set up. locked: this device needs the
+   * recovery code. on: syncing.
+   */
+  state: 'loading' | 'out' | 'new' | 'locked' | 'on'
+  email: string
+  /** Only while syncing is on, to add another device. */
+  code?: string
+  syncing: boolean
+  lastSync?: number
+  problem: string
+  /** These throw when they fail. */
+  setUp: () => Promise<void>
+  enterCode: (text: string) => Promise<boolean>
+  startAgain: () => Promise<void>
+  deleteAccount: () => Promise<void>
+  /** The songs stay on this device. */
+  signOut: () => Promise<void>
+  syncNow: () => void
+}
+
+const nothing = async () => {}
+export const AccountContext = createContext<Account>({
+  state: 'out',
+  email: '',
+  syncing: false,
+  problem: '',
+  setUp: nothing,
+  enterCode: async () => false,
+  startAgain: nothing,
+  deleteAccount: nothing,
+  signOut: nothing,
+  syncNow: () => {},
+})
+export const useAccount = () => useContext(AccountContext)
+
+/** Kept on this device only. Without a token the player has to sign in again. */
+type Kept = { token: string; email: string; code?: string }
+
+class Refused extends Error {
+  constructor(readonly status: number) {
+    super(`The account server answered ${status}`)
+  }
+}
+
+async function ask<T>(method: string, path: string, token?: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${API}/account${path}`, {
+    method,
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) throw new Refused(response.status)
+  return (await response.json()) as T
+}
+
+type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem'>
+const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '' }
+
+const UNREACHABLE = "We couldn't reach your account. Check your connection and try again."
+
+/** `onChanged` is called when a sync changed songs or sets on this device. */
+export function useAccountState(proof: Proof | false | undefined, onChanged: () => void): Account {
+  const [shown, setShown] = useState<Shown>({ ...SIGNED_OUT, state: hasAccounts ? 'loading' : 'out' })
+  const changed = useRef(onChanged)
+  useEffect(() => {
+    changed.current = onChanged
+  })
+
+  const account = useMemo(() => {
+    let kept: Kept | undefined
+    let open: { vault: Vault; check: string } | undefined
+    let busy = false
+    let again = false
+    let timer = 0
+    const show = (by: Partial<Shown>) => setShown((old) => ({ ...old, ...by }))
+
+    async function keep(next?: Kept) {
+      kept = next
+      if (next) await writeSetting('account', next)
+      else await clearSetting('account')
+    }
+
+    async function forget() {
+      clearTimeout(timer)
+      open = undefined
+      await keep()
+      await leaveSync().catch(() => {})
+      setShown(SIGNED_OUT)
+    }
+
+    /** The sign-in ran out. The key stays, so signing in again is enough. */
+    async function runOut() {
+      clearTimeout(timer)
+      open = undefined
+      if (kept) await writeSetting('account', { ...kept, token: '' })
+      kept = undefined
+      setShown({ ...SIGNED_OUT, problem: 'You were signed out. Sign in again to keep syncing.' })
+    }
+
+    /** Looks at the account and at what this device holds, and shows where things stand. */
+    async function look() {
+      if (!kept) return
+      const { check } = await ask<AccountInfo>('GET', '', kept.token)
+      const vault = kept.code ? await openVault(kept.code) : undefined
+      if (check && vault && (await opens(vault, check))) {
+        await startSync(check)
+        open = { vault, check }
+        show({ state: 'on', code: kept.code, email: kept.email, problem: '' })
+        syncNow()
+      } else {
+        open = undefined
+        if (kept.code) {
+          // The account was set up again with another key.
+          await keep({ token: kept.token, email: kept.email })
+        }
+        show({ state: check ? 'locked' : 'new', code: undefined, email: kept.email, problem: '' })
+      }
+    }
+
+    async function failed(error: unknown) {
+      if (error instanceof Refused && error.status === 401) return runOut()
+      if (error instanceof Refused && error.status === 409) return look().catch(() => {})
+      if (error instanceof Refused && error.status === 507) {
+        return show({ problem: 'Your account is full, so new changes stay on this device. Delete songs you no longer play.' })
+      }
+      // Without a signal the app works as always, and syncs later.
+      show({ problem: navigator.onLine ? "We couldn't sync just now. We'll keep trying." : '' })
+    }
+
+    function syncSoon(delay = AFTER_A_CHANGE) {
+      clearTimeout(timer)
+      if (open) timer = window.setTimeout(syncNow, delay)
+    }
+
+    function syncNow() {
+      if (!open || !kept) return
+      if (busy) return void (again = true)
+      if (!navigator.onLine) return
+      busy = true
+      again = false
+      const { vault, check } = open
+      const { token } = kept
+      show({ syncing: true })
+      const run = () =>
+        sync({ vault, records, send: (r) => ask<SyncAnswer>('POST', '/sync', token, { ...r, check } satisfies SyncMessage) })
+      // Two tabs must not both do it at once.
+      const work: Promise<boolean> = navigator.locks ? navigator.locks.request('chordingly-sync', run) : run()
+      work
+        .then((changedHere) => {
+          show({ lastSync: Date.now(), problem: '' })
+          if (changedHere) changed.current()
+        }, failed)
+        .finally(() => {
+          busy = false
+          show({ syncing: false })
+          syncSoon(again ? 0 : EVERY)
+        })
+    }
+
+    async function use(code: string, check: string) {
+      open = { vault: await openVault(code), check }
+      await startSync(check)
+      await keep({ ...kept!, code })
+      show({ state: 'on', code, problem: '' })
+      syncNow()
+    }
+
+    return {
+      syncNow,
+      syncSoon,
+      async begin(proof: Proof | false | undefined) {
+        if (!hasAccounts) return
+        const saved = (await readSetting('account')) as Kept | undefined
+        try {
+          if (proof) {
+            const { token } = await ask<{ token: string }>('POST', '/sign-in', undefined, { idToken: proof.idToken, nonce: proof.nonce })
+            await keep({ token, email: proof.email, code: saved?.code })
+          } else if (saved?.token) {
+            kept = saved
+            // Show it at once. The rest follows when there is a signal.
+            show({ state: saved.code ? 'on' : 'loading', code: saved.code, email: saved.email })
+          } else {
+            return setShown({ ...SIGNED_OUT, problem: proof === false ? "You weren't signed in. Try again." : '' })
+          }
+          await look()
+        } catch (error) {
+          if (error instanceof Refused && error.status === 401) {
+            return proof ? setShown({ ...SIGNED_OUT, problem: "Google couldn't sign you in. Try again." }) : runOut()
+          }
+          if (!kept) return setShown({ ...SIGNED_OUT, problem: UNREACHABLE })
+          show({ email: kept.email, problem: kept.code && !navigator.onLine ? '' : UNREACHABLE })
+        }
+      },
+      /** Tries again what couldn't be done without a signal. */
+      retry() {
+        if (open) syncNow()
+        else if (kept) void look().catch(() => {})
+      },
+      async setUp() {
+        const code = makeCode()
+        const check = await makeCheck(await openVault(code))
+        try {
+          await ask('PUT', '/check', kept!.token, { check })
+        } catch (error) {
+          // Another device was first.
+          if (error instanceof Refused && error.status === 409) return look()
+          throw error
+        }
+        await use(code, check)
+      },
+      async enterCode(text: string) {
+        const code = readCode(text)
+        if (!code || !kept) return false
+        const { check } = await ask<AccountInfo>('GET', '', kept.token)
+        if (!check || !(await opens(await openVault(code), check))) return false
+        await use(code, check)
+        return true
+      },
+      async startAgain() {
+        await ask('DELETE', '/songs', kept!.token)
+        await keep({ token: kept!.token, email: kept!.email })
+        await look()
+      },
+      async deleteAccount() {
+        await ask('DELETE', '', kept!.token)
+        await forget()
+      },
+      async signOut() {
+        const token = kept?.token
+        await forget()
+        if (token) await ask('POST', '/sign-out', token).catch(() => {})
+      },
+      stop: () => clearTimeout(timer),
+    }
+  }, [])
+
+  const begun = useRef(false)
+  useEffect(() => {
+    // Google's proof works once, so this must not run twice.
+    if (!begun.current) void account.begin(proof)
+    begun.current = true
+    const wake = () => document.visibilityState === 'visible' && account.retry()
+    const unwatch = onStored(() => account.syncSoon())
+    window.addEventListener('online', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      unwatch()
+      account.stop()
+      window.removeEventListener('online', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [account, proof])
+
+  return useMemo(() => {
+    const { setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
+    return { ...shown, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
+  }, [shown, account])
+}

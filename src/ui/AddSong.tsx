@@ -123,7 +123,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
   const keys = including([...MAJOR_KEYS, ...MINOR_KEYS], details.key).filter(Boolean)
 
   return (
-    <StepPage title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. The chords and words stay on your device.">
+    <StepPage title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. Only those two are sent.">
       <form
         className="step"
         noValidate

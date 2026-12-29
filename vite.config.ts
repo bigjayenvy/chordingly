@@ -38,5 +38,7 @@ function offline(): Plugin {
 
 export default defineConfig({
   plugins: [react(), offline()],
+  // Vercel says which of its builds is for the live site.
+  define: { 'import.meta.env.VITE_LIVE_SITE': JSON.stringify(process.env.VERCEL_ENV === 'production' ? 'yes' : '') },
   test: { include: ['tests/**/*.test.ts'] },
 })

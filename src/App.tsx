@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import {
   addRecent,
   clearKey,
@@ -9,7 +9,9 @@ import {
   saveTempo,
   type SongPreferences,
 } from './player/preferences'
-import { deleteOwnSong, saveOwnSong } from './storage/songs'
+import { AccountContext, useAccountState } from './account/useAccount'
+import type { Proof } from './account/signIn'
+import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
 import { canPlayTogether, canShare, songRef } from './group/useGroup'
@@ -23,17 +25,43 @@ import { AddToSet, NewSet } from './ui/SetList'
 import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
+import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
 import { useSets } from './ui/useSets'
 import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
 
-export function App({ initialTheme, initialSongs, initialSets }: {
+type AppProps = {
   initialTheme: Theme
   initialSongs: Song[]
   initialSets: SetList[]
-}) {
+  /** What Google said, just after signing in. */
+  proof: Proof | false | undefined
+}
+
+export function App({ proof, ...props }: AppProps) {
+  // Counts the syncs that changed something here.
+  const [synced, setSynced] = useState(0)
+  const account = useAccountState(
+    proof,
+    useCallback(() => setSynced((n) => n + 1), []),
+  )
+  return (
+    <AccountContext value={account}>
+      <Screens {...props} synced={synced} />
+    </AccountContext>
+  )
+}
+
+function Screens({ initialTheme, initialSongs, initialSets, synced }: Omit<AppProps, 'proof'> & { synced: number }) {
   const [theme, setTheme] = useState(initialTheme)
   const [ownSongs, setOwnSongs] = useState(initialSongs)
   const sets = useSets(initialSets)
+  const showSynced = useEffectEvent(() => {
+    void loadOwnSongs().then(setOwnSongs)
+    void sets.reload()
+  })
+  useEffect(() => {
+    if (synced) showSynced()
+  }, [synced])
   // The song being added. Kept here so leaving to look something up loses nothing.
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [edit, setEdit] = useState<{ id: string; draft: Draft }>()
@@ -47,7 +75,7 @@ export function App({ initialTheme, initialSongs, initialSets }: {
   const song = 'id' in route ? songs.find((s) => s.id === route.id) : undefined
   const set = route.screen === 'set' ? sets.all.find((s) => s.id === route.setId) : undefined
   // An address for something that is gone also shows Home.
-  const recent = useRecent(!song && !set && route.screen !== 'add' && route.screen !== 'new-set' && route.screen !== 'join')
+  const recent = useRecent(!song && !set && route.screen !== 'add' && route.screen !== 'new-set' && route.screen !== 'join' && route.screen !== 'account')
 
   // A new screen starts at its top.
   useEffect(() => {
@@ -98,6 +126,8 @@ export function App({ initialTheme, initialSongs, initialSets }: {
   if (route.screen === 'set' && set) {
     return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong)} />
   }
+  if (route.screen === 'unlock') return <Unlock code={route.code} />
+  if (route.screen === 'account') return <AccountScreen />
   if (route.screen === 'join') return <JoinGroup key={route.code} code={route.code} />
   if (route.screen === 'new-set') return <NewSet sets={sets} />
   if (route.screen === 'add-to-set' && song) return <AddToSet sets={sets} song={song} />
@@ -139,6 +169,15 @@ export function App({ initialTheme, initialSongs, initialSets }: {
       onTheme={changeTheme}
     />
   )
+}
+
+/** Puts a scanned recovery code aside, and takes it out of the address. */
+function Unlock({ code }: { code: string }) {
+  useEffect(() => {
+    sessionStorage.setItem(KEY_WAITING, code)
+    replaceWith({ screen: 'account' })
+  }, [code])
+  return null
 }
 
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)

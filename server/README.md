@@ -1,6 +1,10 @@
-# Group play server
+# Chordingly server
 
-Links the phones in a group. It passes on the leader's name and which song they are on, and where. It never sees words, chords or titles. See `docs/SPEC.md`, Phase 3.
+It does two jobs, group play and accounts. See `docs/SPEC.md`, Phases 3 and 4.
+
+**Group play** links the phones in a group. It passes on the leader's name and which song they are on, and where. It never sees words, chords or titles.
+
+**Accounts** keep each player's songs and sets, locked on their device with a key the server never gets. It stores no names or emails. Signing in is checked against Google's public keys, using the client id in `src/account/google.ts`.
 
 ## On your computer
 
