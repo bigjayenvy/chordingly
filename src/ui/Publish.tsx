@@ -64,7 +64,12 @@ const whyNotSent = (error: unknown) => {
  * On a song's own page: whether it is out there, and the way to publish what
  * the player has changed since.
  */
-export function PublishState({ song, onDevice }: { song: Song; onDevice: (id: string) => boolean }) {
+export function PublishState({ song, onDevice, onEditHere }: {
+  song: Song
+  onDevice: (id: string) => boolean
+  /** Makes an own copy of the published song on this device, and opens it for changes. Throws when it can't be saved. */
+  onEditHere: (published: Song, source: string) => Promise<void>
+}) {
   const { state, call } = useAccount()
   const { answer, again } = useAnswer<{ songs: Mine[] }>('/published', state !== 'out' && state !== 'loading')
   const theirCopy = isPublished(song.id)
@@ -90,11 +95,37 @@ export function PublishState({ song, onDevice }: { song: Song; onDevice: (id: st
     return (
       <section className="publish-card" aria-label="Your song">
         <p className="heading">This is your song</p>
-        <p className="body muted">It's the copy everyone sees. To change it, edit your own copy and publish it again.</p>
-        {onDevice(mine.source) && (
-          <a className="button label" href={address({ screen: 'song', id: mine.source })}>
-            Open your copy
-          </a>
+        {onDevice(mine.source) ? (
+          <>
+            <p className="body muted">It's the copy everyone sees. To change it, edit your own copy and publish it again.</p>
+            <a className="button label" href={address({ screen: 'song', id: mine.source })}>
+              Open your copy
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="body muted">
+              You added it on another device. You can edit the version everyone sees here, and then publish it again.
+            </p>
+            <Problem>{problem}</Problem>
+            <button
+              type="button"
+              className="button label"
+              onClick={() =>
+                void onEditHere(song, mine.source).catch(() =>
+                  setProblem("We couldn't save a copy here. Your browser may be in private mode, or out of space."),
+                )
+              }
+            >
+              Edit it here
+            </button>
+            {state !== 'on' && (
+              <p className="body muted">
+                Changed it on the other device since? <a href={address({ screen: 'account' })}>Use sync</a> to get that version
+                instead.
+              </p>
+            )}
+          </>
         )}
       </section>
     )

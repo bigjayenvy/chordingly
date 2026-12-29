@@ -113,6 +113,14 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     setOwnSongs((own) => [...own.filter((s) => s.id !== added.id), added])
   }
 
+  /** The same id as on the player's other devices, so it stays one song. */
+  async function editHere(published: Song, source: string) {
+    const copy: Song = { ...published, id: source, rights: 'private' }
+    await saveSong(copy)
+    setEdit({ id: source, draft: draftOf(copy, copy.bpm) })
+    goTo({ screen: 'edit', id: source, step: 'check' })
+  }
+
   async function saveChanges(changed: Song) {
     await saveOwnSong(changed)
     // The tempo just chosen wins over one set while playing.
@@ -170,6 +178,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         started={started === song.id}
         onStart={(yes) => setStarted(yes ? song.id : undefined)}
         onDevice={(id) => ownSongs.some((s) => s.id === id)}
+        onEditHere={editHere}
         own={
           ownSongs.includes(song) && {
             onEdit: (bpm) => {
@@ -238,8 +247,9 @@ function SongScreens(props: {
   onStart: (started: boolean) => void
   own: OwnSongActions | false
   onDevice: (id: string) => boolean
+  onEditHere: (published: Song, source: string) => Promise<void>
 }) {
-  const { song, screen, started, onStart, own, onDevice } = props
+  const { song, screen, started, onStart, own, onDevice, onEditHere } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
 
   useEffect(() => {
@@ -291,6 +301,7 @@ function SongScreens(props: {
       saved={saved.preferences}
       own={own}
       onDevice={onDevice}
+      onEditHere={onEditHere}
       onPlay={play}
       onBack={() => goTo({ screen: 'home' })}
     />

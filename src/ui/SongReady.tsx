@@ -19,11 +19,12 @@ type Props = {
   own: OwnSongActions | false
   /** Whether the player has this song of their own here. */
   onDevice: (id: string) => boolean
+  onEditHere: (published: Song, source: string) => Promise<void>
   onPlay: () => void
   onBack: () => void
 }
 
-export function SongReady({ song, saved, own, onDevice, onPlay, onBack }: Props) {
+export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBack }: Props) {
   useScreen('Song ready')
   const keys = keyChoices(song.key)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
@@ -93,7 +94,7 @@ export function SongReady({ song, saved, own, onDevice, onPlay, onBack }: Props)
       <button className="button main label" onClick={onPlay}>
         Play
       </button>
-      {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} />}
+      {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm)} onDelete={own.onDelete} />}
       {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>
