@@ -79,7 +79,9 @@ export function Home({ songs, library, recent, demo, published, sets, query, onQ
         <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
           Add a Song
         </a>
-        <p className="small muted">Paste a song from the web</p>
+        <p className="small muted">
+          <i>*Paste songs from the web or add your original composition</i>
+        </p>
         {!searching && (
           <a className="link label" href={address({ screen: 'play', id: demo.id })} onClick={onDemo}>
             Try the demo

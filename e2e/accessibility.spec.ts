@@ -61,11 +61,11 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-test('player controls are at least 64px high', async ({ page }) => {
+test('player controls are at least 48px high', async ({ page }) => {
   await page.goto('/#/play/tiny-sun')
   await expect(button(page, 'Stop')).toBeVisible()
   const heights = await page.locator('.controls button').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))
-  expect(Math.min(...heights)).toBeGreaterThanOrEqual(64)
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(48)
 })
 
 test('each screen has its own title and takes the focus, without naming the song', async ({ page }) => {
@@ -86,7 +86,7 @@ test('each screen has its own title and takes the focus, without naming the song
 test('a song can be found, played and stopped with only a keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a keyboard')
   const tabTo = async (name: string) => {
-    const at = () => page.evaluate(() => document.activeElement?.textContent ?? '')
+    const at = () => page.evaluate(() => (document.activeElement?.textContent || document.activeElement?.ariaLabel || '').trim())
     for (let i = 0; i < 40 && !(name === 'Play' ? (await at()) === name : (await at()).startsWith(name)); i++) await page.keyboard.press('Tab')
     expect(await at()).toContain(name)
   }

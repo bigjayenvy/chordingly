@@ -47,7 +47,7 @@ test.use({
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const player = (page: Page) => page.locator('.player')
-const listenRow = (page: Page) => page.getByRole('combobox', { name: 'Pause when I stop' })
+const listenRow = (page: Page) => page.getByRole('switch', { name: 'Pause when I stop' })
 /** How many microphone tracks the page has open right now. */
 const watchMicrophone = (page: Page) =>
   page.addInitScript(() => {
@@ -69,7 +69,7 @@ test('pauses by itself when the player stops, and lets go of the microphone', as
   const sent: string[] = []
   page.on('request', (r) => r.method() !== 'GET' && sent.push(r.url()))
   await page.goto('/#/song/amazing-grace')
-  await listenRow(page).selectOption('on')
+  await listenRow(page).click()
   await expect(page.getByText('The microphone is on only while a song plays.')).toBeVisible()
   await expect.poll(() => openTracks(page)).toBe(0)
   await button(page, 'Play').click()
@@ -93,13 +93,13 @@ test('pauses by itself when the player stops, and lets go of the microphone', as
 
 test('is off until asked for, and explains a refusal', async ({ page }) => {
   await page.goto('/#/song/amazing-grace')
-  await expect(listenRow(page)).toHaveValue('off')
+  await expect(listenRow(page)).not.toBeChecked()
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'))
   })
-  await listenRow(page).selectOption('on')
+  await listenRow(page).click()
   await expect(page.getByText("We can't use the microphone.")).toBeVisible()
-  await expect(listenRow(page)).toHaveValue('off')
+  await expect(listenRow(page)).not.toBeChecked()
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.map((v) => v.id)).toEqual([])
   await button(page, 'Play').click()

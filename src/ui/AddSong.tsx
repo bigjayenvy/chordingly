@@ -3,9 +3,11 @@ import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
+import { movedRows } from '../songs/moveKey'
 import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
+import { SlowerFaster } from './SlowerFaster'
 import { finishSteps, goTo, replaceWith, type AddStep, type EditStep } from './useRoute'
 import { useLookup, type Lookup } from './useLookup'
 import { useScreen } from './useScreen'
@@ -104,7 +106,7 @@ function Example({ of }: { of: keyof typeof EXAMPLES }) {
 function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const [problem, setProblem] = useState('')
   return (
-    <StepPage title="Add a song" intro="Paste a song from the web." back={() => goTo({ screen: 'home' })}>
+    <StepPage title="Add a song" intro="Paste songs from the web or add your original composition." back={() => goTo({ screen: 'home' })}>
       <form
         className="step"
         onSubmit={(event) => {
@@ -185,6 +187,15 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
   // Keeps a value the pasted song came with, even an unusual one.
   const including = <T,>(list: T[], value: T) => (list.includes(value) ? list : [...list, value])
   const keys = including([...MAJOR_KEYS, ...MINOR_KEYS], details.key).filter(Boolean)
+  // Changing a saved song's key can mean two things: it was wrong, or the
+  // player wants to play it higher or lower. They usually mean the second.
+  const { chordsKey } = draft
+  const canMove = Boolean(chordsKey) && chordsKey !== details.key && movedRows(draft.rows, chordsKey!, details.key) !== undefined
+  const [move, setMove] = useState(true)
+  const changeKey = (key: string) => {
+    setMove(true)
+    set({ key })
+  }
 
   return (
     <StepPage title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. Only those two are sent.">
@@ -193,7 +204,14 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (details.title.trim()) return onNext()
+          if (lookup.wait) return
+          if (details.title.trim()) {
+            if (chordsKey) {
+              const rows = canMove && move ? movedRows(draft.rows, chordsKey, details.key)! : draft.rows
+              onDraft({ ...draft, rows, chordsKey: details.key || undefined })
+            }
+            return onNext()
+          }
           setProblem(true)
           event.currentTarget.querySelector('textarea')?.focus()
         }}
@@ -221,7 +239,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
         )}
         <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => set({ composer })} />
         <div className="field-pairs">
-          <Choice name="Key" value={details.key} onChange={(key) => set({ key })}>
+          <Choice name="Key" value={details.key} onChange={changeKey}>
             <option value="">Not sure</option>
             {keys.map((key) => (
               <option key={key}>{key}</option>
@@ -259,8 +277,18 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
             ))}
           </Choice>
         </div>
+        {canMove && (
+          <label className="tick body">
+            <input type="checkbox" checked={move} onChange={(event) => setMove(event.target.checked)} />
+            <span>
+              Move all the chords from {chordsKey} to {details.key}. Untick this if {chordsKey} was a mistake.
+            </span>
+          </label>
+        )}
         <p className="body muted">Bars per line sets how long each line stays up. Count the bars while you sing one.</p>
-        <button className="button main label">Next</button>
+        <button className="button main label" disabled={lookup.wait}>
+          Next
+        </button>
       </form>
     </StepPage>
   )
@@ -382,14 +410,10 @@ function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'st
         <p role="status" className="visually-hidden">
           {bpm && !counting ? `${Math.round(bpm)} BPM` : ''}
         </p>
-        <div className="controls-main">
-          <button type="button" className="button label" onClick={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}>
-            Slower
-          </button>
-          <button type="button" className="button label" onClick={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}>
-            Faster
-          </button>
-        </div>
+        <SlowerFaster
+          onSlower={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}
+          onFaster={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}
+        />
         <Problem>{problem}</Problem>
         <button type="button" className="button label" onClick={() => void save()}>
           Use this tempo

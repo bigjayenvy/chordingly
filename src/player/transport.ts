@@ -4,7 +4,7 @@ import { highlightAt, lineAt, type Timeline } from './timeline'
 export const BPM_STEP = 2
 export const MIN_BPM = 20
 export const MAX_BPM = 300
-/** The count-in is always 4, 3, 2, 1, whatever the time signature. */
+/** The count-in is always 4, 3, 2, 1, a second each, whatever the song. */
 export const COUNT_IN = 4
 
 export type Status = 'ready' | 'count-in' | 'playing' | 'paused' | 'ended'
@@ -151,7 +151,7 @@ export class Transport {
         line: this.#highlight(this.#entry),
         // Ends on the last beat of a bar, so the song starts on the first.
         beat: mod(Math.floor(position - this.#entry), timeline.beatsPerBar),
-        count: Math.min(COUNT_IN, Math.ceil(this.#entry - position)),
+        count: Math.min(COUNT_IN, Math.ceil(((this.#entry - position) * 60) / bpm - 1e-9)),
         bpm,
       }
     }
@@ -201,7 +201,8 @@ export class Transport {
 
   #countInTo(entry: number) {
     this.#entry = entry
-    this.#beat = entry - COUNT_IN
+    // In beats, like everything else here, so whoever follows needs no other sum.
+    this.#beat = entry - (COUNT_IN * this.#bpm) / 60
     this.#time = this.#now()
     this.#status = 'running'
     this.#onChange?.()

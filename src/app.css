@@ -132,6 +132,7 @@ h1:focus-visible {
   flex: 1;
   align-items: center;
   justify-content: center;
+  gap: var(--space-2);
   min-height: var(--space-16);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -140,6 +141,43 @@ h1:focus-visible {
   cursor: pointer;
   text-decoration: none;
   touch-action: manipulation;
+}
+
+.icon {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.filled {
+  fill: currentcolor;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The player's own buttons are smaller, to leave the room to the song. */
+.controls .button,
+.controls .section-button,
+.controls .link {
+  min-height: var(--space-12);
+}
+
+/* Four links side by side on a phone. */
+.controls .link {
+  padding-inline: 0;
+}
+
+.controls .link .icon {
+  width: var(--space-4);
+  height: var(--space-4);
 }
 
 .button.main {
@@ -461,6 +499,48 @@ h1:focus-visible {
 .rows dt {
   flex: none;
   color: var(--ink-muted);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.switch {
+  position: relative;
+  width: calc(var(--space-12) + var(--space-2));
+  height: var(--space-8);
+  margin: var(--space-2) 0;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* The knob moves and fills, so it never tells by colour alone. */
+.switch::after {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-1);
+  left: var(--space-1);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink-muted);
+  border-radius: var(--radius-pill);
+}
+
+.switch:checked {
+  border-color: var(--ink);
+  background: var(--surface-raised);
+}
+
+.switch:checked::after {
+  right: var(--space-1);
+  left: auto;
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 /* At body size, because iPhones zoom the page in on smaller fields. */
@@ -1262,6 +1342,7 @@ button.song {
 .link {
   display: flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: var(--space-16);
   padding-inline: var(--space-2);
   border: 0;

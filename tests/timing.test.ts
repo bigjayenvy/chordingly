@@ -28,7 +28,8 @@ beforeEach(() => {
   clock = 5000
 })
 const start = (s: Song) => new Transport(buildTimeline(s), s.bpm, () => clock)
-const COUNT_IN = 2000
+// Four seconds, whatever the tempo.
+const COUNT_IN = 4000
 
 describe('timeline', () => {
   it('gives each line bars x beatsPerBar beats, and lets a line override its bars', () => {
@@ -86,15 +87,14 @@ describe('the fill along a line', () => {
 })
 
 describe('playing', () => {
-  it('counts in one bar, then moves line by line to the end', () => {
+  it('counts in, then moves line by line to the end', () => {
     const t = start(song())
     expect(t.snapshot()).toEqual({ status: 'ready', line: 0, beat: 0, count: 0, bpm: 120 })
     t.play()
-    const beats = [0, 500, 1000, 1500].map((ms) => {
+    const beats = [0, 1000, 2000, 3000].map((ms) => {
       clock = 5000 + ms
       return t.snapshot()
     })
-    expect(beats.map((b) => b.beat)).toEqual([0, 1, 2, 3])
     expect(beats.map((b) => b.count)).toEqual([4, 3, 2, 1])
     expect(beats.every((b) => b.status === 'count-in' && b.line === 0)).toBe(true)
 
@@ -128,22 +128,22 @@ describe('playing', () => {
     expect(t.snapshot()).toMatchObject({ line: 1, beat: 3 })
   })
 
-  it.each([2, 3, 4, 6])('counts 4, 3, 2, 1 with %i beats in a bar', (beatsPerBar) => {
-    const t = start(song({ beatsPerBar }))
+  it.each([[2, 60], [3, 120], [4, 97.3], [6, 240]])('counts 4, 3, 2, 1 a second each, with %i beats in a bar at %f', (beatsPerBar, bpm) => {
+    const t = start(song({ beatsPerBar, bpm }))
     t.play()
-    const counts = [0, 499, 500, 1000, 1500, 1999].map((ms) => {
+    const counts = [0, 999, 1001, 2001, 3001, 3999].map((ms) => {
       clock = 5000 + ms
       return t.snapshot().count
     })
     expect(counts).toEqual([4, 4, 3, 2, 1, 1])
-    clock = 5000 + COUNT_IN
+    clock = 5001 + COUNT_IN
     expect(t.snapshot()).toMatchObject({ status: 'playing', beat: 0, count: 0 })
   })
 
   it('counts three beats a bar in 3/4', () => {
     const t = start(song({ beatsPerBar: 3 }))
     t.play()
-    clock += 1999
+    clock += COUNT_IN - 1
     expect(t.snapshot()).toMatchObject({ status: 'count-in', beat: 2 })
     clock += 1
     expect(t.snapshot()).toMatchObject({ status: 'playing', beat: 0 })
@@ -270,7 +270,7 @@ describe('staying in time', () => {
     const timeline = buildTimeline(s)
     const next = frames()
     const beatMs = 60_000 / s.bpm
-    const begin = clock + 4 * beatMs
+    const begin = clock + COUNT_IN
     t.play()
     let line = 0
     let worst = 0

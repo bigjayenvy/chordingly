@@ -150,7 +150,7 @@ const sectionRow = (text: string): Row => ({ kind: 'section', text, chords: [], 
 const lyricsRow = (text: string, gap: boolean): Row => ({ kind: 'lyrics', text, chords: [], gap })
 
 /** Writes chords out in columns, never letting two run together. */
-function chordText(chords: Chord[]) {
+export function chordText(chords: Chord[]) {
   let out = ''
   for (const { name, at } of chords) out = (out && `${out} `).padEnd(at) + name
   return out

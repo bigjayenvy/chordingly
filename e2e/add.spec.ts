@@ -328,3 +328,48 @@ test('a song pasted with stars around its chords plays chords and words as one l
   await expect(first).toContainText('G#m7')
   await expect(first).toContainText('quiet')
 })
+
+test('Next waits while the song is looked up, but never for long', async ({ page }) => {
+  await page.clock.install()
+  let answer = () => {}
+  await page.route(/brainz\.org/, async (route) => {
+    await new Promise<void>((resolve) => (answer = resolve))
+    await route.abort().catch(() => {})
+  })
+  await paste(page)
+  await button(page, 'Looks right').click()
+  const next = button(page, 'Next')
+  await expect(next).toBeEnabled()
+  await page.getByLabel('Originally played by').fill('The Embers')
+  await expect(next).toBeDisabled()
+  await page.clock.runFor(2_000)
+  await expect(page.getByText('Looking this song up…')).toBeVisible()
+  await expect(next).toBeDisabled()
+  await page.clock.runFor(10_000)
+  await expect(page.getByText('Still looking. You can go on')).toBeVisible()
+  await expect(next).toBeEnabled()
+  answer()
+})
+
+test('changing the key of a saved song moves its chords, unless it was a mistake', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.getByRole('textbox').fill('{title: Mine}\n{key: G}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  const chords = page.locator('[data-chord]')
+  const change = async (key: string, move: boolean) => {
+    await button(page, 'Edit song').click()
+    await button(page, 'Looks right').click()
+    await page.getByRole('combobox', { name: 'Key', exact: true }).selectOption(key)
+    await page.getByRole('checkbox', { name: /^Move all the chords/ }).setChecked(move)
+    await button(page, 'Next').click()
+    await button(page, 'Use this tempo').click()
+    await expect(page.locator('.rows dd').first()).toHaveText(key)
+    await button(page, 'Edit song').click()
+    await expect(chords.first()).toBeVisible()
+    const names = await chords.allTextContents()
+    await button(page, 'Back').click()
+    return names
+  }
+  expect(await change('A', true)).toEqual(['A', 'E'])
+  expect(await change('D', false)).toEqual(['A', 'E'])
+})

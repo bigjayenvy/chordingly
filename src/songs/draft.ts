@@ -27,6 +27,8 @@ export type Draft = {
   skippedTabs: boolean
   details: Details
   bpm?: number
+  /** The key a saved song's chords are in, to move them when its key is changed. */
+  chordsKey?: string
   /** The bars per line came with the song or were chosen, so leave them alone. */
   barsKnown?: boolean
   /** The same for the time signature. */
@@ -75,6 +77,7 @@ export function draftOf(song: Song, bpm: number): Draft {
     rows: toRows(song.sections),
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm,
+    chordsKey: key || undefined,
     barsKnown: true,
     timeKnown: true,
   }

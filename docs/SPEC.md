@@ -20,7 +20,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 ### 1. Home
 - Logo, then the line: `Play chords accordingly`
 - Search field, placeholder: `Search a song`. It searches the included library and the user's own songs.
-- Main button: `Add a Song`. Label below it: `Paste a song from the web`
+- Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
 - First visit: a `Ready to play` list with the three library songs. After that, `Recent` comes first and `Ready to play` stays below it.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
@@ -28,14 +28,14 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 ### 2. Add a song
 1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste/add the chords or tabs and lyrics here`. Accept chords-over-lyrics text and ChordPro.
 2. **Check:** show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. Allow a line to be changed between chords, lyrics and section.
-3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site.
+3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
 4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.
 5. Save on the device and open Song ready.
 
 ### 3. Song ready
-Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View, `Pause when I stop`. Then one large `Play` button.
+Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it.
 - Hide a credit row when it is empty.
-- Changing the key transposes the chords.
+- The key is changed on an edit page: in the edit steps for the player's own song, or `Edit key and tempo` for any other, which changes it only for them.
 
 ### 4. Player
 **Default view by width:** Campfire View below 768px, Sheet View from 768px. Remember the user's own choice after that.
@@ -43,7 +43,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 - **Campfire View:** the current line as large as fits, chords above the right words, and the next line below in `ink-next`.
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name and beat dots.
-- **Count-in:** always four beats at the song's tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
+- **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
 - **Fill:** the current line fills from left to right in time with the song, like videoke.
 - **Header:** the title, original artist, key, capo and BPM, then the section and the beat.
 - **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a `Menu` button that shows them without pausing.
@@ -108,7 +108,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 
 ## Accessibility
 
-- Text contrast of at least 4.5:1 in both themes. Player controls at least 64px high.
+- Text contrast of at least 4.5:1 in both themes. Player controls at least 48px high.
 - Never show the current line or beat by colour alone.
 - When reduced motion is on, change lines without sliding.
 - Everything works with a keyboard.

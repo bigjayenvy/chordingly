@@ -48,7 +48,7 @@ The dark theme is the default. Use Daylight outdoors in the sun. Never show stat
 
 Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`.
 
-Keep `space-4` at the sides of a phone screen. Player controls are at least `space-16` high.
+Keep `space-4` at the sides of a phone screen. Player controls are at least `space-12` high, and other main buttons `space-16`.
 
 ## The song-line pattern
 
@@ -60,7 +60,7 @@ Things move at the speed of the song. Lines slide up on the beat and the next li
 
 ## Icons and pictures
 
-Use simple rounded line icons, 2px thick, always beside a word. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
+Use simple rounded line icons, 2px thick, always beside a word. The one exception is play and pause in the player. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
 
 ## Accessibility
 

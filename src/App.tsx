@@ -13,6 +13,8 @@ import { isPublished } from './published/api'
 import { showLegal } from './legal/legal'
 import { LegalText } from './ui/Legal'
 import { PremiumPage } from './ui/Premium'
+import { transposeSong } from './chords/names'
+import { AdjustSong } from './ui/AdjustSong'
 import { useNewVersion } from './ui/useNewVersion'
 import { usePublished } from './published/usePublished'
 import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
@@ -130,7 +132,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     await saveOwnSong(changed)
     // The tempo just chosen wins over one set while playing.
     await clearTempo(changed.id)
-    if (changed.key !== song?.key) await clearKey(changed.id)
+    await clearKey(changed.id)
     setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
   }
 
@@ -187,8 +189,9 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         onEditHere={editHere}
         own={
           ownSongs.includes(song) && {
-            onEdit: (bpm) => {
-              setEdit({ id: song.id, draft: draftOf(song, bpm) })
+            onEdit: (bpm, key) => {
+              // In the key it is played in now, if that was changed before.
+              setEdit({ id: song.id, draft: draftOf(transposeSong(song, key), bpm) })
               goTo({ screen: 'edit', id: song.id, step: 'check' })
             },
             onDelete: () => deleteSong(song.id),
@@ -301,6 +304,7 @@ function SongScreens(props: {
       />
     )
   }
+  if (screen === 'adjust' && !own) return <AdjustSong song={song} saved={saved.preferences} />
   return (
     <SongReady
       song={song}

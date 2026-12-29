@@ -36,8 +36,6 @@ test('reads pasted tab, and shows it for checking', async ({ page }) => {
 test('the notes slide past the line in time, with chords and words', async ({ page }) => {
   await page.clock.install({ time: 0 })
   await add(page)
-  // Tab can't follow the chords to another key.
-  await expect(page.getByRole('combobox', { name: 'Key', exact: true })).toHaveCount(0)
   await page.clock.pauseAt(60_000)
   await button(page, 'Play').click()
   await expect(page.getByTestId('tab')).toBeVisible()
@@ -48,7 +46,7 @@ test('the notes slide past the line in time, with chords and words', async ({ pa
   await page.clock.runFor(60)
   await expect(page.getByTestId('countdown')).toHaveText('4')
   await expect(lit(page, 'note')).toHaveCount(0)
-  await pass(2_000)
+  await pass(3_950)
   const at = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.tab-strip')!).transform).m41)
   const start = await at()
   await expect(lit(page, 'note')).toHaveText(['3'])
@@ -90,9 +88,9 @@ test('Chords and Tabs can be swapped, and every size fits', async ({ page }) => 
   await expect(page.getByTestId('line-now')).toContainText('G')
   // Remembered, and offered on the song's page too.
   await page.goBack()
-  const view = page.getByRole('combobox', { name: 'View' })
-  await expect(view).not.toHaveValue('tabs')
-  await view.selectOption('tabs')
+  const tabs = page.getByRole('radiogroup', { name: 'View' }).getByRole('radio', { name: 'Tabs' })
+  await expect(tabs).not.toBeChecked()
+  await tabs.check()
   await button(page, 'Play').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('tab')).toBeVisible()

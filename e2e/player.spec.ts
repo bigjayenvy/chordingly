@@ -52,8 +52,8 @@ test('counts in, plays, and changes line on time', async ({ page }) => {
   await open(page)
   await expect(status(page)).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('section')).toHaveText('Verse 1')
-  // At 92 BPM the count-in takes 2.6 seconds and each line 10.4.
-  await pass(page, 2_600)
+  // The count-in takes four seconds, and at 92 BPM each line 10.4.
+  await pass(page, 4_000)
   await expect(status(page)).toHaveAttribute('data-status', 'playing')
   await pass(page, 10_200)
   expect(await lyric(page)).toBe(FIRST)
@@ -64,13 +64,12 @@ test('counts in, plays, and changes line on time', async ({ page }) => {
   await expect(button(page, 'Play again')).toBeVisible()
 })
 
-test('a big countdown runs on the beat, also on resume', async ({ page }) => {
+test('a big countdown runs a second a number, also on resume', async ({ page }) => {
   await open(page)
   const countdown = page.getByTestId('countdown')
-  // Tiny Sun is at 92 BPM, so a beat is 652 ms.
   for (const number of ['4', '3', '2', '1']) {
     await expect(countdown).toHaveText(number)
-    await page.clock.runFor(652)
+    await page.clock.runFor(1_000)
   }
   await page.clock.runFor(50)
   await expect(countdown).toHaveCount(0)
@@ -112,7 +111,7 @@ test('the current line fills from left to right in time', async ({ page }) => {
     page
       .locator('[data-current] [data-from]')
       .evaluateAll((all) => all.map((el) => parseFloat((el as HTMLElement).style.getPropertyValue('--filled'))))
-  await pass(page, 2_600)
+  await pass(page, 4_000)
   // Halfway through a 10.4 second line.
   await pass(page, 5_200)
   const half = await filled()
@@ -129,7 +128,7 @@ test('controls are hidden while playing, and a tap that pauses brings them back'
   await open(page)
   const controls = page.getByTestId('controls')
   await expect(controls).toHaveAttribute('inert')
-  await pass(page, 2_700)
+  await pass(page, 4_050)
   await expect(controls).toHaveAttribute('inert')
   await expect(controls).toHaveCSS('opacity', '0')
   await expect(page.getByTestId('section')).toBeVisible()
@@ -147,7 +146,7 @@ test('controls are hidden while playing, and a tap that pauses brings them back'
 
 test('a phone has a menu button that shows every control without pausing', async ({ page, isMobile }) => {
   await open(page)
-  await pass(page, 2_700)
+  await pass(page, 4_050)
   if (!isMobile) return expect(page.locator('.menu-button')).toBeHidden()
   await button(page, 'Menu').click()
   // It stays, unlike the controls a mouse brings back.
@@ -163,7 +162,7 @@ test('a phone has a menu button that shows every control without pausing', async
 
 test('tapping a line moves there only while paused', async ({ page, isMobile }) => {
   await open(page)
-  await pass(page, 2_700)
+  await pass(page, 4_050)
   const next = isMobile ? page.getByTestId('line-next') : page.locator('.sheet-line').nth(1)
   await next.click({ position: afterWords(await next.boundingBox()) })
   await page.clock.runFor(50)
@@ -230,7 +229,7 @@ for (const [name, width, height] of [
     await open(page, 'amazing-grace')
     await expect(page.locator('.campfire')).toBeVisible()
     const line = 12 * (60_000 / 80)
-    await pass(page, 4 * (60_000 / 80))
+    await pass(page, 4_000)
     for (let i = 0; i < 12; i++) {
       const box = await page.evaluate(() => {
         const now = document.querySelector('[data-testid=line-now]')!
@@ -257,7 +256,7 @@ test('Sheet View keeps the current line in the upper half', async ({ page }) => 
   await page.setViewportSize({ width: 800, height: 500 })
   await open(page, 'amazing-grace')
   await expect(page.locator('.sheet-view')).toBeVisible()
-  await pass(page, 4 * (60_000 / 80))
+  await pass(page, 4_000)
   for (let i = 0; i < 12; i++) {
     const box = (await page.getByTestId('line-now').boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(0)
