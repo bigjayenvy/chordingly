@@ -96,7 +96,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'terms', 'privacy', 'players', 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', ...(showLegal ? ['terms', 'privacy'] : []), 'players', 'unlock'].includes(route.screen)
   const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
   const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
