@@ -14,7 +14,12 @@ type Playing = { timeline: Timeline; now: Snapshot }
 const isRunning = ({ status }: Snapshot) => status === 'playing' || status === 'count-in'
 
 /** The song's details, the section and the beat. */
-export function PlayerHeader({ song, timeline, now, children }: Playing & { song: Song; children?: ReactNode }) {
+export function PlayerHeader({ song, timeline, now, note, children }: Playing & {
+  song: Song
+  /** Such as that the microphone is on. */
+  note?: string
+  children?: ReactNode
+}) {
   const name = timeline.sections[timeline.lines[now.line]!.section]!.name
   const paused = now.status === 'paused'
   const details = [
@@ -22,6 +27,7 @@ export function PlayerHeader({ song, timeline, now, children }: Playing & { song
     song.key && `Key ${song.key}`,
     song.capo > 0 && `Capo ${song.capo}`,
     `${now.bpm} BPM`,
+    note,
   ].filter(Boolean)
   return (
     <>

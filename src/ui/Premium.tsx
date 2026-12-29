@@ -38,6 +38,7 @@ export function PartOfPremium({ why, children }: { why: string; children: ReactN
 const FREE = [
   'Play any song, and add as many as you like',
   'Chord shapes, keys and speed',
+  'Pause by itself when you stop playing',
   'One set-list',
   'Play together, as the leader or a friend',
   'Songs by other players',

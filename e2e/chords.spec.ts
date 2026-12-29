@@ -137,6 +137,7 @@ test('Song ready shows the details, and a new key moves every chord and is remem
     'Originally played by',
     'Composed by',
     'View',
+    'Pause when I stop',
   ])
   await expect(page.getByText('80 BPM')).toBeVisible()
   await page.getByLabel('View').selectOption('Sheet')

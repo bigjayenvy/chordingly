@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { transposeSong } from '../chords/names'
 import { canShare, songRef, useGroup } from '../group/useGroup'
-import { saveView, type SongPreferences, type View } from '../player/preferences'
+import { saveListening, saveView, type SongPreferences, type View } from '../player/preferences'
+import { useListening } from '../listen/useListening'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
 import type { Song } from '../songs/types'
@@ -45,6 +46,15 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [running])
   useSweep(player, transport)
+  const [listening, setListening] = useState(saved.listen ?? false)
+  const [heardStop, setHeardStop] = useState(false)
+  useEffect(() => {
+    if (running) setHeardStop(false)
+  }, [running])
+  const microphone = useListening(listening, now.status, (timeline.beatsPerBar * 60_000) / now.bpm, (ago) => {
+    transport.pauseBack(ago)
+    setHeardStop(true)
+  })
 
   useWakeLock(running)
   useScreen('Player')
@@ -157,7 +167,12 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
       onClick={onTap}
       onPointerMove={(event) => event.pointerType === 'mouse' && show()}
     >
-      <PlayerHeader song={song} timeline={timeline} now={now}>
+      <PlayerHeader
+        song={song}
+        timeline={timeline}
+        now={now}
+        note={microphone === 'on' ? 'Listening' : microphone === 'failed' ? "Can't hear you" : ''}
+      >
         {running && !counting && (
           <button className="menu-button label" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             {menu ? 'Close' : 'Menu'}
@@ -178,6 +193,12 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
         menu={menu}
         status={now.status}
         bpm={now.bpm}
+        heardStop={heardStop}
+        listening={listening}
+        onStopListening={() => {
+          setListening(false)
+          void saveListening(false)
+        }}
         sections={timeline.sections}
         section={section}
         view={view}

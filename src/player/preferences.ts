@@ -30,11 +30,15 @@ export const saveKey = (songId: string, key: string) => writeSetting(`key:${song
 export const clearTempo = (songId: string) => clearSetting(`tempo:${songId}`)
 export const clearKey = (songId: string) => clearSetting(`key:${songId}`)
 
-export type SongPreferences = { view: View; bpm?: number; key?: string }
+/** Whether to pause by itself when the player stops. Off until asked for. */
+export const loadListening = async () => (await readSetting('listen')) === true
+export const saveListening = (on: boolean) => writeSetting('listen', on)
+
+export type SongPreferences = { view: View; bpm?: number; key?: string; listen?: boolean }
 
 export async function loadPreferences(songId: string): Promise<SongPreferences> {
-  const [view, bpm, key] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId)])
-  return { view, bpm, key }
+  const [view, bpm, key, listen] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId), loadListening()])
+  return { view, bpm, key, listen }
 }
 
 const RECENT_LIMIT = 5
