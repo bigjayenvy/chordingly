@@ -1,0 +1,42 @@
+# Moving to chordingly.com
+
+The site and the server both run on Cloudflare. Namecheap keeps the domain name. Vercel stays for previews until the move is done.
+
+Cloudflare's free plan may be used for a business, and Vercel's may not. Check both before launch, as terms change.
+
+## 1. The site on Cloudflare
+
+1. In the Cloudflare dashboard, open **Workers & Pages**, create a Worker and import `bigjayenvy/chordingly` again. This is a second one, beside `chordingly-group`.
+2. Name it `chordingly`. Leave the root directory empty. Use `npm run build` to build and `npx wrangler deploy` to deploy.
+3. Under the build variables, add `VITE_GROUP_URL` with `wss://chordingly-group.vistafrommanila.workers.dev`.
+4. Deploy. The app opens at `https://chordingly.vistafrommanila.workers.dev`. Try it there first.
+
+## 2. The domain
+
+1. In Cloudflare, choose **Add a domain**, type `chordingly.com`, and pick the free plan. It shows two nameservers.
+2. In Namecheap, open **Domain List**, then **Manage** beside chordingly.com. Under **Nameservers** choose **Custom DNS** and enter those two. This can take up to a day. Email on the domain stops unless its records are copied to Cloudflare first.
+3. Once Cloudflare says the domain is active, open the `chordingly` Worker, then **Settings**, **Domains & Routes**, and add `chordingly.com` and `www.chordingly.com`.
+
+## 3. Google sign-in
+
+In the Google Cloud console, open the Chordingly client under **Clients**:
+
+- Authorised JavaScript origins: add `https://chordingly.com`
+- Authorised redirect URIs: add `https://chordingly.com/`, with the slash
+
+Under **Audience**, press **Publish app** so that anyone can sign in.
+
+## 4. Songs
+
+Songs are kept for each web address. On the old address, open Your Account and use **Save a copy**. On chordingly.com, use **Open a copy**. Anyone who syncs only has to sign in and enter their recovery code.
+
+## 5. Turning things on
+
+| What | Where | When |
+| --- | --- | --- |
+| Accounts and publishing | `ON_LIVE_SITE` in `src/account/google.ts` | Once sign-in works on chordingly.com |
+| Terms and privacy policy | `LEGAL_READY` in `src/legal/legal.ts` | Once no blank is left in either. This comes before accounts |
+| Limits of the free plan | `FREE_FOR_ALL` in `src/premium/limits.ts` | Only once people can pay |
+| GetSongBPM | `VITE_GETSONGBPM_KEY` in the build variables | Once the site is on its own domain |
+
+MusicBrainz lets commercial products use its data only with a plan. Settle that, or turn the lookup off, before charging anyone.

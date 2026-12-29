@@ -10,13 +10,13 @@ This summary is only a guide. The sections below are the agreement.
 
 ## Who this agreement is with
 
-These terms are between you and **[Business name]** ("we"), and they start on **[Date]**. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
+These terms are between you and **Big Cave Studios** ("we"), and they start on **[Date]**. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
 
 ## Using Chordingly
 
 You may use Chordingly for yourself, with friends, in lessons and at paid gigs. You need no account to play, add songs or make a set-list.
 
-**Your account.** You need an account to sync or publish. You must be at least **[13 or the age your country requires]**. You sign in with Google, so keep your Google account secure. You are responsible for what is done with your account.
+**Your account.** You need an account to sync or publish. You must be at least **13**. You sign in with Google, so keep your Google account secure. You are responsible for what is done with your account.
 
 **Your recovery code.** This code is the only key to your synced songs. If you lose the code and all your devices, nobody can open those songs again, including us. Anyone who has both the code and your Google account can read them.
 
@@ -114,4 +114,4 @@ If one part of these terms turns out not to be valid, the rest still applies.
 
 ## Contact
 
-**[Business name]**, **[business address]**, **[Contact email]**
+**Big Cave Studios**, **[business address]**, **[Contact email]**

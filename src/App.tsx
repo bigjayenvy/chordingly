@@ -56,20 +56,21 @@ type AppProps = {
 }
 
 export function App({ proof, ...props }: AppProps) {
-  // Counts the syncs that changed something here.
+  // Counts the syncs, and files opened, that changed something here.
   const [synced, setSynced] = useState(0)
-  const account = useAccountState(
-    proof,
-    useCallback(() => setSynced((n) => n + 1), []),
-  )
+  const changed = useCallback(() => setSynced((n) => n + 1), [])
+  const account = useAccountState(proof, changed)
   return (
     <AccountContext value={account}>
-      <Screens {...props} synced={synced} />
+      <Screens {...props} synced={synced} onRestored={changed} />
     </AccountContext>
   )
 }
 
-function Screens({ initialTheme, initialSongs, initialSets, initialPublished, synced }: Omit<AppProps, 'proof'> & { synced: number }) {
+function Screens({ initialTheme, initialSongs, initialSets, initialPublished, synced, onRestored }: Omit<AppProps, 'proof'> & {
+  synced: number
+  onRestored: () => void
+}) {
   const [theme, setTheme] = useState(initialTheme)
   const [ownSongs, setOwnSongs] = useState(initialSongs)
   const sets = useSets(initialSets)
@@ -228,6 +229,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         sets={sets.all.length}
         songs={{ recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
         synced={synced}
+        onRestored={onRestored}
       />
     )
   }

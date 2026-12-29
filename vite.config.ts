@@ -20,6 +20,10 @@ function offline(): Plugin {
           if (name !== 'index.html') files.push(`/${name}`)
         }
         for (const name of readdirSync('public').sort()) {
+          // For the host, such as _headers. It can't be fetched, and one
+          // missing file would stop the whole app from being kept.
+          // Nor may the page that gets rid of a stuck version be kept itself.
+          if (name.startsWith('_') || name === 'update.html') continue
           hash.update(name).update(readFileSync(`public/${name}`))
           files.push(`/${name}`)
         }
@@ -36,9 +40,11 @@ function offline(): Plugin {
   }
 }
 
+// Each host says in its own way which build is for the live site.
+const isLive = process.env.VERCEL_ENV === 'production' || process.env.WORKERS_CI_BRANCH === 'main'
+
 export default defineConfig({
   plugins: [react(), offline()],
-  // Vercel says which of its builds is for the live site.
-  define: { 'import.meta.env.VITE_LIVE_SITE': JSON.stringify(process.env.VERCEL_ENV === 'production' ? 'yes' : '') },
+  define: { 'import.meta.env.VITE_LIVE_SITE': JSON.stringify(isLive ? 'yes' : '') },
   test: { include: ['tests/**/*.test.ts'] },
 })

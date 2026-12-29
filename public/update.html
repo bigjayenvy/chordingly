@@ -1,0 +1,46 @@
+<!doctype html>
+<!--
+  For a device that holds on to an old version of the app. It throws away the
+  stored app and opens the newest. Songs, sets and settings are kept somewhere
+  else and stay. src/sw.js never keeps this page, so it always comes from the web.
+  Colours are from brand/tokens.css.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Getting the newest Chordingly</title>
+    <style>
+      body { margin: 0; padding: 32px 16px; background: #0e1f1d; color: #f3f7ef; font: 17px/1.5 system-ui, sans-serif; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <h1>Getting the newest version</h1>
+    <p id="message" role="status">One moment. Your songs stay on this device.</p>
+    <p><a href="/">Open Chordingly</a></p>
+    <script>
+      ;(async () => {
+        const message = document.getElementById('message')
+        if (!navigator.onLine) {
+          message.textContent = "You're offline. Connect to the internet, then open this page again."
+          return
+        }
+        try {
+          // Make sure there is something newer to go to before letting go.
+          if (!(await fetch('/sw.js', { cache: 'reload' })).ok) throw new Error('unreachable')
+          if ('serviceWorker' in navigator) {
+            for (const worker of await navigator.serviceWorker.getRegistrations()) await worker.unregister()
+          }
+          if ('caches' in window) {
+            for (const name of await caches.keys()) if (name.startsWith('chordingly-')) await caches.delete(name)
+          }
+          location.replace('/')
+        } catch {
+          message.textContent = "That didn't work. Check your connection, then open this page again."
+        }
+      })()
+    </script>
+  </body>
+</html>

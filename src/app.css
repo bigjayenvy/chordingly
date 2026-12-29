@@ -586,6 +586,22 @@ h1:focus-visible {
   stroke-width: 1;
 }
 
+.file {
+  position: relative;
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .photo-change {
   position: absolute;
   right: calc(-1 * var(--space-2));
