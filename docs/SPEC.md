@@ -47,7 +47,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 
 - **Campfire View:** the current line as large as fits, chords above the right words, and the next line below in `ink-next`.
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
-- **Always visible:** section name and beat dots.
+- **Always visible:** section name, and a bar with the time left on the current line. It is full when the line starts and empty when the next one begins. It stays full during the count-in. With less motion it takes a step on each beat.
 - **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
 - **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line.
 - **Header:** the title, original artist, key, capo and BPM, then the section and the beat.

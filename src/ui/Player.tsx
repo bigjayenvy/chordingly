@@ -192,6 +192,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTem
     >
       <PlayerHeader
         song={song}
+        transport={transport}
         timeline={timeline}
         now={now}
         note={microphone === 'on' ? 'Listening' : microphone === 'failed' ? "Can't hear you" : ''}

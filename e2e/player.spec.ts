@@ -121,6 +121,29 @@ test('one box stays around the whole line until the next one', async ({ page }) 
   }
 })
 
+test('the bar runs empty over each line, and starts full on the next', async ({ page }) => {
+  await open(page)
+  const left = () => page.getByTestId('line-timer').evaluate((el) => new DOMMatrix(getComputedStyle(el.firstElementChild!).transform).a)
+  // Full until the first line begins.
+  await pass(page, 2_000)
+  expect(await left()).toBe(1)
+  await pass(page, 2_000)
+  // A line lasts 10.4 seconds at 92 BPM.
+  await pass(page, 5_200)
+  expect(await left()).toBeCloseTo(0.5, 1)
+  await pass(page, 4_900)
+  expect(await left()).toBeLessThan(0.05)
+  await pass(page, 400)
+  expect(await left()).toBeGreaterThan(0.95)
+  // It waits while the song does.
+  await pass(page, 5_000)
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  const paused = await left()
+  await pass(page, 5_000)
+  expect(await left()).toBe(paused)
+})
+
 test('a speed can be typed, also while the song plays', async ({ page }) => {
   await open(page)
   await page.keyboard.press('PageDown')
@@ -172,7 +195,7 @@ test('controls are hidden while playing, and a tap that pauses brings them back'
   await expect(controls).toHaveAttribute('inert')
   await expect(controls).toHaveCSS('opacity', '0')
   await expect(page.getByTestId('section')).toBeVisible()
-  await expect(page.locator('.beat.on')).toHaveCount(1)
+  await expect(page.getByTestId('line-timer')).toBeVisible()
 
   // Tap where the hidden buttons are. It must pause, not press one.
   const { width, height } = page.viewportSize()!

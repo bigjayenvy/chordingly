@@ -112,21 +112,21 @@ h1:focus-visible {
   outline: none;
 }
 
-.beats {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.beat {
-  width: var(--space-4);
-  height: var(--space-4);
-  border: 2px solid var(--line);
+.line-timer {
+  display: block;
+  flex: none;
+  width: min(40vw, calc(4 * var(--space-16)));
+  height: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
 }
 
-.beat.on {
-  border-color: var(--chord);
+.line-timer > span {
+  display: block;
+  height: 100%;
   background: var(--chord);
+  transform-origin: left;
 }
 
 .button {
@@ -1650,14 +1650,14 @@ button.song {
 }
 
 .player-header h1,
-.player-header p:not(.beats) {
+.player-header p {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player-header .beats {
+.player-header .line-timer {
   grid-row: 3;
   grid-column: 2;
 }
@@ -2276,8 +2276,9 @@ button.song {
 
 /* High-contrast modes replace our colours, and show borders we keep clear. */
 @media (forced-colors: active) {
-  .beat.on {
+  .line-timer > span {
     background: Highlight;
+    forced-color-adjust: none;
   }
 
   .tab-note.on > b {

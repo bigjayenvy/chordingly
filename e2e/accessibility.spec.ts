@@ -115,8 +115,8 @@ test('the current line and beat still stand out in high-contrast mode', async ({
   await page.getByRole('link', { name: 'Try the demo' }).click()
   const style = (selector: string, property: string) =>
     page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property)
-  await expect(page.locator('.beat.on')).toBeVisible()
-  expect(await style('.beat.on', 'background-color')).not.toBe(await style('.beat:not(.on)', 'background-color'))
+  await expect(page.getByTestId('line-timer')).toBeVisible()
+  expect(await style('.line-timer > span', 'background-color')).not.toBe(await style('.line-timer', 'background-color'))
   await page.keyboard.press('PageDown')
   if (isMobile) await button(page, 'Sheet View').click()
   expect(await style('.sheet-line.line-box', 'border-top-color')).not.toBe(
