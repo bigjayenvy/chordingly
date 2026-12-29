@@ -101,6 +101,24 @@ test('a new version never interrupts a song, and shows on the next visit to Home
   }
 })
 
+test('a stuck old version can be thrown away, and the songs stay', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  await expect(page.getByRole('heading', { name: 'Mine' })).toBeVisible()
+  await ready(page)
+  // An old copy that would otherwise be shown for ever.
+  await page.evaluate(async () => {
+    for (const name of await caches.keys()) await (await caches.open(name)).put('/', new Response('<h1>Old</h1>', { headers: { 'content-type': 'text/html' } }))
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Old' })).toBeVisible()
+  await page.goto('/update.html')
+  await expect(page.getByRole('region', { name: 'Recent' })).toContainText('Mine')
+  await ready(page)
+  expect(await page.evaluate(async () => (await caches.match('/update.html')) === undefined)).toBe(true)
+})
+
 test('can be installed', async ({ page }) => {
   await page.goto('/')
   const href = await page.locator('link[rel=manifest]').getAttribute('href')

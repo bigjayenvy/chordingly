@@ -13,6 +13,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Installable web app that works offline (service worker)
 - Vitest for the parser and timing, Playwright for main journeys
 - Static hosting. Only group play and accounts have a server.
+- `/update.html` is for a device that holds on to an old version. It throws away the stored app, keeps the songs, and opens the newest.
 - A new version is fetched in the background and shows on the next visit to Home, never during a song or while something is half typed.
 
 ## Screens

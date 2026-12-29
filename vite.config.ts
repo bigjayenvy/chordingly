@@ -22,7 +22,8 @@ function offline(): Plugin {
         for (const name of readdirSync('public').sort()) {
           // For the host, such as _headers. It can't be fetched, and one
           // missing file would stop the whole app from being kept.
-          if (name.startsWith('_')) continue
+          // Nor may the page that gets rid of a stuck version be kept itself.
+          if (name.startsWith('_') || name === 'update.html') continue
           hash.update(name).update(readFileSync(`public/${name}`))
           files.push(`/${name}`)
         }
