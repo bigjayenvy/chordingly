@@ -83,7 +83,7 @@ export function PlayerControls(props: Props) {
             From the top
           </button>
           {props.tabs !== undefined && (
-            <button className="link label" onClick={() => props.onTabs(!props.tabs)}>
+            <button className="link label tab-link" onClick={() => props.onTabs(!props.tabs)}>
               {props.tabs ? 'Chords' : 'Tabs'}
             </button>
           )}

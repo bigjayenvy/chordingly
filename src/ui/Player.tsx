@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { transposeSong } from '../chords/names'
 import { canShare, songRef, useGroup } from '../group/useGroup'
-import { saveListening, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
+import { saveListening, saveTabs, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
 import { useListening } from '../listen/useListening'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
@@ -35,9 +35,8 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
   const { timeline, transport, now } = useTransport(song, saved.bpm)
   const [view, setView] = useState(saved.view)
-  // Tab is why such a song was added, so it comes first.
   const withTab = hasTab(song)
-  const [tabs, setTabs] = useState(withTab)
+  const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
   const shown: Shown = tabs ? 'tabs' : view
   const player = useRef<HTMLElement>(null)
   const { open: openChord, close: closeChord, handleClick, listeners } = useChordPopup()
@@ -156,6 +155,11 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
     keepTempo(transport.snapshot().bpm)
   }
 
+  function showTabs(on: boolean) {
+    setTabs(on)
+    void saveTabs(on)
+  }
+
   function onView(next: View) {
     setView(next)
     void saveView(next)
@@ -184,6 +188,15 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
           </button>
         )}
       </PlayerHeader>
+      {withTab && (
+        <div className="tab-switch" role="group" aria-label="Show">
+          {([['Chords', false], ['Tabs', true]] as const).map(([name, on]) => (
+            <button key={name} className="section-button label" aria-pressed={tabs === on} onClick={() => showTabs(on)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <SongStage
         timeline={timeline}
         now={now}
@@ -209,7 +222,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
         section={section}
         view={view}
         tabs={withTab ? tabs : undefined}
-        onTabs={setTabs}
+        onTabs={showTabs}
         transport={transport}
         onTempo={onTempo}
         onView={onView}

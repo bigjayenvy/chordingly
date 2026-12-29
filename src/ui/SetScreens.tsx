@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addRecent, loadListening, loadPreferences, loadView, type SongPreferences, type View } from '../player/preferences'
+import { addRecent, loadListening, loadPreferences, loadTabs, loadView, type SongPreferences, type View } from '../player/preferences'
 import { canPlayTogether, canShare, songRef } from '../group/useGroup'
 import { readySong, setLength, type ReadySong, type SetList } from '../songs/sets'
 import type { Song } from '../songs/types'
@@ -73,6 +73,7 @@ export function SetScreens({ route, sets, set, songs }: Props) {
         item={ready[index]!}
         view={own.view}
         listen={own.listen}
+        tabs={own.tabs}
         playNow={started === route.songId}
         onTempo={(bpm) =>
           sets.change(set.id, (old) => ({
@@ -99,10 +100,11 @@ export function SetScreens({ route, sets, set, songs }: Props) {
   )
 }
 
-function SetPlayer({ item, view, listen, ...rest }: {
+function SetPlayer({ item, view, listen, tabs, ...rest }: {
   item: ReadySong
   view: View
   listen: boolean
+  tabs: boolean
   playNow: boolean
   onTempo: (bpm: number) => void
   onNext: () => void
@@ -110,20 +112,20 @@ function SetPlayer({ item, view, listen, ...rest }: {
 }) {
   // Held as it was at the start: a new tempo must not begin the song again.
   const [{ song, key, bpm }] = useState(item)
-  const [saved] = useState({ view, key, bpm, listen })
+  const [saved] = useState({ view, key, bpm, listen, tabs })
   return <Player song={song} saved={saved} onPlayed={() => void addRecent(song.id)} {...rest} />
 }
 
 /** The key and tempo each song has outside this set, and the chosen view. */
 function useOwnPreferences(set: SetList, step: SetRoute['step']) {
-  const [own, setOwn] = useState<{ view: View; listen: boolean; preferences: Record<string, SongPreferences> }>()
+  const [own, setOwn] = useState<{ view: View; listen: boolean; tabs: boolean; preferences: Record<string, SongPreferences> }>()
   const ids = set.songs.map((s) => s.songId).join(' ')
   useEffect(() => {
     let current = true
     const songIds = ids ? ids.split(' ') : []
-    void Promise.all([loadView(), loadListening(), Promise.all(songIds.map(loadPreferences))]).then(([view, listen, all]) => {
+    void Promise.all([loadView(), loadListening(), loadTabs(), Promise.all(songIds.map(loadPreferences))]).then(([view, listen, tabs, all]) => {
       const preferences = Object.fromEntries(songIds.map((id, i) => [id, all[i]!]))
-      if (current) setOwn({ view, listen, preferences })
+      if (current) setOwn({ view, listen, tabs, preferences })
     })
     return () => {
       current = false

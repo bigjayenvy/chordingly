@@ -12,8 +12,8 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' }))))
-      // The page that is open carries on as it is. The new version shows the
-      // next time the app is opened, so a song is never interrupted.
+      // The page that is open carries on as it is. The new version shows
+      // on the next visit to Home, so a song is never interrupted.
       .then(() => self.skipWaiting()),
   )
 })

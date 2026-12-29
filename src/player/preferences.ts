@@ -32,15 +32,19 @@ export const saveKey = (songId: string, key: string) => writeSetting(`key:${song
 export const clearTempo = (songId: string) => clearSetting(`tempo:${songId}`)
 export const clearKey = (songId: string) => clearSetting(`key:${songId}`)
 
+/** Whether songs with tab open as Tabs. That is why they were added, so yes until changed. */
+export const loadTabs = async () => (await readSetting('tabs')) !== false
+export const saveTabs = (on: boolean) => writeSetting('tabs', on)
+
 /** Whether to pause by itself when the player stops. Off until asked for. */
 export const loadListening = async () => (await readSetting('listen')) === true
 export const saveListening = (on: boolean) => writeSetting('listen', on)
 
-export type SongPreferences = { view: View; bpm?: number; key?: string; listen?: boolean }
+export type SongPreferences = { view: View; bpm?: number; key?: string; listen?: boolean; tabs?: boolean }
 
 export async function loadPreferences(songId: string): Promise<SongPreferences> {
-  const [view, bpm, key, listen] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId), loadListening()])
-  return { view, bpm, key, listen }
+  const [view, bpm, key, listen, tabs] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId), loadListening(), loadTabs()])
+  return { view, bpm, key, listen, tabs }
 }
 
 const RECENT_LIMIT = 5

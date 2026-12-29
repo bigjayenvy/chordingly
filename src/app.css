@@ -859,6 +859,38 @@ button.song {
   background: var(--surface-raised);
 }
 
+/* Which way to see a song with tab. */
+.tab-switch {
+  display: flex;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.tab-switch > .section-button {
+  flex: 0 1 auto;
+}
+
+.section-button[aria-pressed='true'] {
+  border-color: var(--chord);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+/* The switch above does the same, except where there is no room for it. */
+.controls-links .tab-link {
+  display: none;
+}
+
+@media (max-height: 600px) {
+  .tab-switch {
+    display: none;
+  }
+
+  .controls-links .tab-link {
+    display: flex;
+  }
+}
+
 /* Tabs: the notes move and your eyes don't. */
 .tabs-view {
   display: flex;
@@ -1245,7 +1277,7 @@ button.song {
 
   .sheet-line:not(.current),
   .check-line:not(.open),
-  .section-button:not([aria-current]) {
+  .section-button:not([aria-current], [aria-pressed='true']) {
     border-color: Canvas;
   }
 

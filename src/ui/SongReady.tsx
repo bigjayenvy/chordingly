@@ -3,7 +3,8 @@ import { songKeys } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
-import { saveKey, saveListening, saveView, type SongPreferences, type View } from '../player/preferences'
+import { saveKey, saveListening, saveTabs, saveView, type Shown, type SongPreferences } from '../player/preferences'
+import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
@@ -30,6 +31,8 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
   const keys = songKeys(song)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
   const [view, setView] = useState(saved.view)
+  const withTab = hasTab(song)
+  const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
   const [listening, setListening] = useState(saved.listen ?? false)
   const [refused, setRefused] = useState(false)
 
@@ -80,12 +83,17 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
             <select
               className="body"
               aria-labelledby="view-row"
-              value={view}
+              value={tabs ? 'tabs' : view}
               onChange={(e) => {
-                setView(e.target.value as View)
-                void saveView(e.target.value as View)
+                const next = e.target.value as Shown
+                setTabs(next === 'tabs')
+                if (withTab) void saveTabs(next === 'tabs')
+                if (next === 'tabs') return
+                setView(next)
+                void saveView(next)
               }}
             >
+              {withTab && <option value="tabs">Tabs</option>}
               <option value="campfire">Campfire</option>
               <option value="sheet">Sheet</option>
             </select>

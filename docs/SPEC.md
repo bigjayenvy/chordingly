@@ -13,6 +13,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Installable web app that works offline (service worker)
 - Vitest for the parser and timing, Playwright for main journeys
 - Static hosting. Only group play and accounts have a server.
+- A new version is fetched in the background and shows on the next visit to Home, never during a song or while something is half typed.
 
 ## Screens
 
@@ -203,7 +204,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Adding:** paste a song with guitar tab, one line for each string, from four strings to eight. A row of chords right above and words right below belong to it. Checking shows the tab as it was pasted, and a line can last longer or shorter.
 - **Timing comes from the tab.** Each bar between two bar lines lasts one bar, and a note falls where its column is within the bar. A long tab without bar lines counts 16 columns as a bar. Rhythm that isn't in the spacing can't be known.
 - **Tabs view:** the notes, the chords above and the words below slide past a line that stays in place. A struck note is filled, and the word being sung is bold. While counting in, the first notes come towards the line. Best held sideways. With reduced motion the bars stand still and the line moves.
-- It opens first for a song with tab, for all of its lines. `Chords` and `Tabs` in the player's controls swap it with the usual views.
+- It opens first for a song with tab, for all of its lines. `Chords` and `Tabs` above the song swap it with the usual views, or in the controls on a small phone or one held sideways. View on Song ready has `Tabs` too, and the choice is remembered.
 - A song with tab stays in its key, as its frets can't follow the chords.
 - Tab can be published and followed in a group like the rest of a song.
 
