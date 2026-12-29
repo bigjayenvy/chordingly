@@ -55,6 +55,7 @@ async function device(server: ReturnType<typeof fakeServer>, code: string) {
     data,
     comeBack: () => void (state = comeBack(state!, data)),
     during: (work: () => void) => void (meanwhile = work),
+    receive: () => sync({ vault, records, send: (r) => server.send(r), now: () => ++clock, receiveOnly: true }),
     sync: () => sync({ vault, records, send: (r) => server.send(r), now: () => ++clock }),
   }
 }
@@ -165,6 +166,20 @@ describe('sync', () => {
     await a.sync()
     expect(a.data).toEqual({ 'songs/1': song('edited while signed out'), 'songs/2': song('two') })
     expect(b.data).toEqual(a.data)
+  })
+
+  it('without premium, still gets songs and keeps its own changes for later', async () => {
+    const { a, b } = await two()
+    a.data['songs/1'] = song('one')
+    await a.sync()
+    b.data['songs/2'] = song('waits here')
+    expect(await b.receive()).toBe(true)
+    expect(Object.keys(b.data)).toHaveLength(2)
+    await a.sync()
+    expect(Object.keys(a.data)).toEqual(['songs/1'])
+    await b.sync()
+    await a.sync()
+    expect(a.data).toEqual(b.data)
   })
 
   it('carries on after a failure', async () => {

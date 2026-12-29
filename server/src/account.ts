@@ -9,6 +9,7 @@ import {
   type SyncMessage,
 } from '../../src/account/protocol'
 import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
+import { FREE_FOR_ALL } from '../../src/premium/limits'
 import { whoSignedIn, type SignInEnv } from './google'
 import type { Shelf } from './shelf'
 
@@ -20,8 +21,11 @@ export type AccountEnv = SignInEnv & {
   SHELF: DurableObjectNamespace<Shelf>
   /** The account numbers of those who approve songs, with spaces between. */
   REVIEWERS: string
-  /** The same, for the tests. */
+  /** Accounts that have premium without paying, such as testers. */
+  PREMIUM_ACCOUNTS: string
+  /** For the tests: more reviewers, and accounts the limits hold for already. */
   TEST_REVIEWERS?: string
+  TEST_LIMITED?: string
 }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -71,7 +75,9 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   const mine = account(env, userId)
   if (!(await mine.isSignedIn(session))) return refuse(401, 'Not signed in')
 
-  const reviewer = `${env.REVIEWERS} ${env.TEST_REVIEWERS ?? ''}`.split(' ').includes(userId)
+  const isIn = (list = '') => list.split(' ').includes(userId)
+  const reviewer = isIn(env.REVIEWERS) || isIn(env.TEST_REVIEWERS)
+  const premium = (FREE_FOR_ALL && !isIn(env.TEST_LIMITED)) || reviewer || isIn(env.PREMIUM_ACCOUNTS)
   const shelf = theShelf(env)
   const [, source] = what.match(/^DELETE \/account\/published\/([\w-]{1,64})$/) ?? []
   if (source) {
@@ -94,6 +100,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       return answer({
         check: await mine.check(),
         number: userId,
+        premium,
         ...(reviewer && { toReview: await shelf.waitingCount() }),
       } satisfies AccountInfo)
     case 'GET /account/published':
@@ -103,6 +110,8 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       if (typeof source !== 'string' || !/^[\w-]{1,64}$/.test(source) || agreed !== true) return refuse(400, 'Not understood')
       const clean = cleanSong(song, 'new')
       if (!clean) return refuse(422, 'Not a whole song')
+      // A song that was sent before may always be put right.
+      if (!premium && !(await shelf.mine(userId)).some((m) => m.source === source)) return refuse(402, 'Premium')
       return (await shelf.submit(userId, source, clean)) ? answer({}) : refuse(429, 'Too many')
     }
     case 'GET /account/review':
@@ -115,6 +124,8 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     case 'POST /account/sync': {
       const asked = readSync(await body())
       if (!asked) return refuse(400, 'Not understood')
+      // Getting back what is already there is free, so nobody loses anything.
+      if (!premium && asked.changes.length) return refuse(402, 'Premium')
       const done = await mine.sync(asked)
       if (done === 'other key') return refuse(409, 'Other key')
       return done === 'full' ? refuse(507, 'Full') : answer(done)

@@ -30,6 +30,8 @@ export type Account = {
   problem: string
   /** Says which account this is, without saying whose. */
   number?: string
+  /** Missing until the server has said so. */
+  premium?: boolean
   /** Only for those who approve songs. */
   toReview?: number
   /** Asks the server something about this account. Throws a Refused with its status. */
@@ -83,8 +85,8 @@ async function ask<T>(method: string, path: string, token?: string, body?: unkno
   return (await response.json()) as T
 }
 
-type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview'>
-const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined }
+type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview' | 'premium'>
+const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined, premium: undefined }
 
 const UNREACHABLE = "We couldn't reach your account. Check your connection and try again."
 
@@ -99,6 +101,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
   const account = useMemo(() => {
     let kept: Kept | undefined
     let open: { vault: Vault; check: string } | undefined
+    let premium = true
     let busy = false
     let again = false
     let timer = 0
@@ -130,8 +133,9 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     /** Looks at the account and at what this device holds, and shows where things stand. */
     async function look() {
       if (!kept) return
-      const { check, number, toReview } = await ask<AccountInfo>('GET', '', kept.token)
-      show({ number, toReview })
+      const { check, number, toReview, ...info } = await ask<AccountInfo>('GET', '', kept.token)
+      premium = info.premium !== false
+      show({ number, toReview, premium })
       const vault = kept.code ? await openVault(kept.code) : undefined
       if (check && vault && (await opens(vault, check))) {
         await startSync(check)
@@ -150,7 +154,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
 
     async function failed(error: unknown) {
       if (error instanceof Refused && error.status === 401) return runOut()
-      if (error instanceof Refused && error.status === 409) return look().catch(() => {})
+      if (error instanceof Refused && (error.status === 409 || error.status === 402)) return look().catch(() => {})
       if (error instanceof Refused && error.status === 507) {
         return show({ problem: 'Your account is full, so new changes stay on this device. Delete songs you no longer play.' })
       }
@@ -173,7 +177,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       const { token } = kept
       show({ syncing: true })
       const run = () =>
-        sync({ vault, records, send: (r) => ask<SyncAnswer>('POST', '/sync', token, { ...r, check } satisfies SyncMessage) })
+        sync({ vault, records, receiveOnly: !premium, send: (r) => ask<SyncAnswer>('POST', '/sync', token, { ...r, check } satisfies SyncMessage) })
       // Two tabs must not both do it at once.
       const work: Promise<boolean> = navigator.locks ? navigator.locks.request('chordingly-sync', run) : run()
       work

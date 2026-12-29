@@ -23,6 +23,7 @@ export type AccountInfo = {
   check?: string
   /** This account's number. It says nothing about who the person is. */
   number: string
+  premium: boolean
   /** Only for reviewers: how many songs and reports wait for them. */
   toReview?: number
 }

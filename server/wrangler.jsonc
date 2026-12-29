@@ -4,9 +4,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  // Account numbers of those who approve songs, with spaces between. The app
-  // shows each player theirs under Your account.
-  "vars": { "REVIEWERS": "2334e7aa9f16cc7406a18b220685299934254053dd84bc2185ace9c597a51013" },
+  // Account numbers, with spaces between. The app shows each player theirs
+  // under Your account.
+  "vars": {
+    // Approve songs, and always have premium.
+    "REVIEWERS": "2334e7aa9f16cc7406a18b220685299934254053dd84bc2185ace9c597a51013",
+    // Have premium without paying, such as testers.
+    "PREMIUM_ACCOUNTS": ""
+  },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "ACCOUNTS", "class_name": "Account" }, { "name": "SHELF", "class_name": "Shelf" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Account"] }, { "tag": "v3", "new_sqlite_classes": ["Shelf"] }]
 }

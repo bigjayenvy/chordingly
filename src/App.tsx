@@ -10,6 +10,7 @@ import {
   type SongPreferences,
 } from './player/preferences'
 import { isPublished } from './published/api'
+import { PremiumPage } from './ui/Premium'
 import { usePublished } from './published/usePublished'
 import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
@@ -82,7 +83,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'players', 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'premium', 'players', 'unlock'].includes(route.screen)
   const recent = useRecent(atHome)
 
   const { refreshList, open } = published
@@ -153,6 +154,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'unlock') return <Unlock code={route.code} />
   if (opening) return <OpeningSong state={published.missing[opening]} onAgain={() => open(opening)} />
   if (route.screen === 'review') return <ReviewSongs />
+  if (route.screen === 'premium') return <PremiumPage />
   if (route.screen === 'players') return <PlayersSongs list={published.list} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
   if (route.screen === 'account') return <AccountScreen />

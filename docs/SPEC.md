@@ -155,7 +155,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 
 ## Phase 4: accounts and premium
 
-Built in three steps: accounts with sync, then publishing, then premium.
+Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Accounts and sync
 
@@ -177,9 +177,18 @@ Built in three steps: accounts with sync, then publishing, then premium.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.
 - **Reviewers** are listed by account number as `REVIEWERS` in `server/wrangler.jsonc`. The number is at the bottom of `Your account`.
 
+### Premium
+
+- **In premium:** sync, publishing a new song, and more than one set-list. Everything else is free, including leading and following a group.
+- **Free for everyone while testing.** `FREE_FOR_ALL` in `src/premium/limits.ts` is the one switch, for the app and the server. Turn it off only when people can pay. Until then, each part of premium carries a short note, and `Premium` lists what is in it.
+- **Nobody loses anything.** Set-lists made before are kept and can be played and changed. When premium ends, changes wait on the device, and everything in the account can still be fetched. A published song stays up, and its writer can still correct it or take it back.
+- **The server holds the limits** on sync and publishing by itself. Set-lists are only on the device, so the app holds that one.
+- **Without paying:** reviewers, and the accounts in `PREMIUM_ACCOUNTS` in `server/wrangler.jsonc`.
+- Hidden with accounts on the live site.
+
 ### Still to build
 
-- **Premium:** sync, publishing and more than one set-list. Following and leading a group stay free. Free for everyone while testing. Payments come with the move to chordingly.com.
+- **Payments,** with the move to chordingly.com: prices, a payment provider, terms and a privacy policy.
 
 ## Later phases, for context only
 

@@ -3,6 +3,8 @@ import { goToGoogle } from '../account/signIn'
 import { hasAccounts, useAccount } from '../account/useAccount'
 import { Problem, StepPage, TextField } from './AddSong'
 import { CopyButton, QrCode } from './QrCode'
+import { usePremium } from '../premium/usePremium'
+import { PartOfPremium } from './Premium'
 import { address, goTo } from './useRoute'
 
 /** Where a scanned code waits while the player signs in. This tab only. */
@@ -29,7 +31,11 @@ export function AccountScreen() {
       Signed in as <span className="email">{email || 'your Google account'}</span>.
     </>,
     <>
-      {state === 'new' && <SetUp />}
+      {state === 'new' && (
+        <PartOfPremium why="Sync keeps your songs and sets the same on every device. Without it, they stay safe on this one.">
+          <SetUp />
+        </PartOfPremium>
+      )}
       {state === 'locked' && <EnterCode />}
       {state === 'on' && <Synced />}
       {Boolean(account.toReview) && (
@@ -154,11 +160,18 @@ function EnterCode() {
 
 function Synced() {
   const { code = '', syncing, lastSync, syncNow } = useAccount()
+  const premium = usePremium()
   const [adding, setAdding] = useState(false)
   return (
     <>
       <section className="step">
-        <h2 className="heading">Sync is on</h2>
+        <h2 className="heading">{premium ? 'Sync is on' : 'Sync is paused'}</h2>
+        {!premium && (
+          <p className="body muted">
+            Sending changes is <a href={address({ screen: 'premium' })}>part of premium</a>. What you make here stays safe on this
+            device, and you can still get everything that's already in your account.
+          </p>
+        )}
         <p className="body muted" role="status">
           {syncing ? 'Syncing…' : lastSync ? `Last synced at ${clock(lastSync)}.` : "We'll sync when you have a signal."}
         </p>

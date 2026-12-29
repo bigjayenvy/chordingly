@@ -60,10 +60,12 @@ type Options = {
   records: Records
   send: (request: SyncRequest) => Promise<SyncAnswer>
   now?: () => number
+  /** Without premium, changes wait on this device. */
+  receiveOnly?: boolean
 }
 
 /** Returns whether anything on this device changed. Throws when it can't reach the server. */
-export async function sync({ vault, records, send, now = Date.now }: Options): Promise<boolean> {
+export async function sync({ vault, records, send, now = Date.now, receiveOnly = false }: Options): Promise<boolean> {
   let state = (await records.loadState()) ?? NEVER_SYNCED
   let changedHere = false
   // Always ends: each round sends or fetches something, unless nothing is left.
@@ -73,7 +75,7 @@ export async function sync({ vault, records, send, now = Date.now }: Options): P
     const changes: Change[] = []
     let length = 0
     for (const [name, { json, at, dirty, rev }] of Object.entries(state.known)) {
-      if (!dirty) continue
+      if (!dirty || receiveOnly) continue
       const id = await vault.id(name)
       const content: Content = { name, at, ...(json && { value: JSON.parse(json) as unknown }) }
       const data = await vault.lock(id, content)
