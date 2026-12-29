@@ -98,6 +98,20 @@ describe('chords over lyrics', () => {
     expect(kinds('Sparks are climbing\n\nto the sky')).toBe('ll')
   })
 
+  it('leaves out notes above the first heading', () => {
+    const notes = 'Title: Tiny Sun\nTuning: E A D G B ECapo:\nAcoustic Ballad Interpretation\n\n'
+    expect(sections(notes + SHEET)).toEqual(sections(SHEET))
+    expect(sections(`Tuning: E A D G B E\n${SHEET}`)).toEqual(sections(SHEET))
+    // They stay in the rows, so they can be put back.
+    expect(readPasted(notes + SHEET).rows[0]!.text).toContain('Tuning')
+    expect(readPasted(`Tuning: E A D G B E\n${SHEET}`).details.title).toBeUndefined()
+  })
+
+  it('keeps an opening without a heading when it has chords, or nothing else does', () => {
+    expect(sections(`G\nSparks\n${SHEET}`)[0]!.name).toBe('Song')
+    expect(sections('Sparks are\nclimbing\nto the sky\n\n[Chorus]\nEvery coal').length).toBe(2)
+  })
+
   it('treats markup as plain text', () => {
     expect(inline('G\n<img src=x onerror=alert(1)>')).toEqual(['[G]<img src=x onerror=alert(1)>'])
   })

@@ -107,6 +107,8 @@ const ALSO_A_WORD = /^[A-G]o$/
 
 /** Nearly every word is a chord. "Am I" and "A long time" are lyrics. */
 function isChordLine(text: string) {
+  // "Tuning: E A D G B E" names the strings.
+  if (/\btuning\b/i.test(text)) return false
   const words = [...text.matchAll(/\S+/g)].map((m) => m[0]).filter((w) => !DIVIDER.test(w) && !REPEAT.test(w))
   // Read as written: a lower-case "a" or "am" is a word.
   const names = words.map((w) => (isClear(w) ? w : w.replace(/^[[(|]+/, '').replace(/[\])|,;*.]+$/, '')))
@@ -219,7 +221,11 @@ function readFact(line: string, details: Pasted['details']): boolean {
 function takeTitle(rows: Row[], details: Pasted['details']) {
   const first = rows.findIndex((row) => row.kind !== 'lyrics')
   if (first < 1 || first > 2 || !rows[first]!.gap) return
-  const [title, artist] = rows.splice(0, first).map((row) => row.text.trim())
+  // "Tuning: standard" is a detail, not a title.
+  const names = rows.slice(0, first).filter((row) => !/^[^:]{1,24}:/.test(row.text.trim()))
+  if (!names.length) return
+  rows.splice(0, first, ...rows.slice(0, first).filter((row) => !names.includes(row)))
+  const [title, artist] = names.map((row) => row.text.trim())
   const [, name, by] = title!.match(/^(.+?)\s+chords(?:\s+by\s+(.+))?$/i) ?? []
   details.title = name ?? title
   details.originalArtist ??= by ?? artist?.replace(/^by\s+/i, '')
@@ -260,17 +266,31 @@ function joined(chords: Chord[], text: string): Line {
   return { lyric: text.slice(indent).trimEnd(), chords: chords.map((c) => ({ ...c, at: c.at - indent })) }
 }
 
+/** What we call lines that come before any heading. */
+export const NO_HEADING = 'Song'
+
+/**
+ * Lines above the first heading, with no chords, are notes about the song:
+ * the tuning, who wrote the chords. They aren't sung, so they aren't played.
+ */
+export const startsWithNotes = ([first, ...rest]: Section[]) =>
+  first !== undefined && first.name === NO_HEADING && first.lines.length > 0 && !hasChords(first) && rest.some(hasChords)
+
+const hasChords = ({ lines }: Section) => lines.some((line) => line.chords.length > 0)
+
+export const withoutNotes = (sections: Section[]) => (startsWithNotes(sections) ? sections.slice(1) : sections)
+
 export function toSections(rows: Row[]): Section[] {
   const sections: Section[] = []
   for (const block of toBlocks(rows)) {
     if (block.kind === 'section') sections.push({ name: block.name, lines: [] })
     else {
-      if (!sections.length) sections.push({ name: 'Song', lines: [] })
+      if (!sections.length) sections.push({ name: NO_HEADING, lines: [] })
       sections.at(-1)!.lines.push(block.line)
     }
   }
-  return sections
-    .map((section, i) =>
+  return withoutNotes(sections)
+    .map((section, i, sections) =>
       section.lines.length ? section : { ...section, lines: structuredClone(repeated(sections, i)?.lines ?? []) },
     )
     .filter((section) => section.lines.length > 0)

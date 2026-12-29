@@ -205,3 +205,50 @@ test('included songs cannot be edited or deleted', async ({ page }) => {
   await page.goto('/#/edit/amazing-grace/check')
   await expect(page.getByRole('heading', { name: 'Does this look right?' })).toHaveCount(0)
 })
+
+test('notes above the song are not played, unless you say so', async ({ page }) => {
+  await paste(page, 'Title: Mine\nTuning: E A D G B ECapo:\nAcoustic version\n\n[Intro]\nG D Em D\n[Verse]\nG\nSparks are')
+  await expect(page.getByText("so we won't play them")).toBeVisible()
+  await button(page, 'Looks right').click()
+  await button(page, 'Next').click()
+  await button(page, 'Faster').click()
+  await button(page, 'Use this tempo').click()
+  await button(page, 'Play').click()
+  await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Intro')
+  await page.goBack()
+  await button(page, 'Back').click()
+
+  await paste(page, 'Tuning: standard\nSparks are\n\n[Verse]\nG\nclimbing')
+  await button(page, 'Play them too').click()
+  await expect(page.getByText("so we won't play them")).toHaveCount(0)
+})
+
+test('a song saved with its notes starts at the first real section', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('chordingly')
+        open.onsuccess = () => {
+          const line = (lyric: string, name?: string) => ({ lyric, chords: name ? [{ name, at: 0 }] : [] })
+          const sections = [
+            { name: 'Song', lines: [line('Tuning: standard')] },
+            { name: 'Intro', lines: [line('', 'G')] },
+          ]
+          const base = { rights: 'private', capo: 0, bpm: 90, beatsPerBar: 4, barsPerLine: 4, pickupBeats: 0 }
+          const tx = open.result.transaction('songs', 'readwrite')
+          tx.objectStore('songs').put({ id: 'my-old', title: 'Old', ...base, sections }, 'my-old')
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await page.reload()
+  await page.getByRole('link', { name: 'Old' }).click()
+  await button(page, 'Play').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Intro')
+})

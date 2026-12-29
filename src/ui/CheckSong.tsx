@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Draft } from '../songs/draft'
-import { changeKind, isClear, moveChord, repeated, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
+import { changeKind, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage } from './AddSong'
 import { StackedLine } from './StackedLine'
@@ -132,7 +132,7 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
     }
     if (!cards.length) {
       cards.push({ lines: [] })
-      names.push({ name: '', lines: [] })
+      names.push({ name: NO_HEADING, lines: [] })
     }
     names.at(-1)!.lines.push(block.line)
     const first = (block.chords ?? block.lyrics)!
@@ -160,6 +160,13 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
         {isOpen && editor(selected)}
       </li>,
     )
+  }
+
+  const notes = startsWithNotes(names)
+  /** Gives the notes a heading of their own, which makes them part of the song. */
+  function playNotes() {
+    const heading: Row = { kind: 'section', text: 'Verse', chords: [], gap: true }
+    setRows([heading, ...(rows[0]!.kind === 'section' ? rows.slice(1) : rows)])
   }
 
   return (
@@ -196,6 +203,14 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
               </h2>
               {selected?.row === section.row && editor(selected)}
             </>
+          )}
+          {i === 0 && notes && (
+            <div className="notes">
+              <p className="body muted">These look like notes about the song, so we won't play them.</p>
+              <button type="button" className="link label" onClick={playNotes}>
+                Play them too
+              </button>
+            </div>
           )}
           {lines.length > 0 ? (
             <ul className="check-card sheet">{lines}</ul>

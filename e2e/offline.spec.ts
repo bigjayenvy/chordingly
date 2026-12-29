@@ -67,12 +67,13 @@ test('a new version waits for the next time the app is opened', async ({ page })
     const path = request.url === '/' ? '/index.html' : request.url!
     let body: Buffer | string = await readFile(`dist${path}`)
     if (path === '/sw.js' && version) body = String(body).replace(/'[0-9a-f]{12}'/, `'${version}'`)
-    if (path === '/index.html' && version) body = String(body).replace('<title>', `<title>${version} `)
+    if (path === '/index.html' && version) body = String(body).replace('<html', `<html data-version="${version}"`)
     response.setHeader('content-type', types[path.split('.').pop()!] ?? (path === '/index.html' ? 'text/html' : ''))
     response.end(body)
   })
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve))
   const site = `http://localhost:${(server.address() as AddressInfo).port}/`
+  const html = page.locator('html')
   try {
     await page.goto(site)
     await ready(page)
@@ -83,10 +84,10 @@ test('a new version waits for the next time the app is opened', async ({ page })
       await changed
     })
     // The open page was not reloaded, and can still get its own files.
-    await expect(page).toHaveTitle('Chordingly')
+    await expect(html).not.toHaveAttribute('data-version')
     expect(await page.evaluate(async () => (await caches.keys()).length)).toBe(2)
     await page.goto(site)
-    await expect(page).toHaveTitle('v2 Chordingly')
+    await expect(html).toHaveAttribute('data-version', 'v2')
   } finally {
     server.closeAllConnections()
     server.close()

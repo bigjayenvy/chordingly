@@ -9,6 +9,7 @@ import { ChordPopup } from './ChordPopup'
 import { PlayerControls } from './PlayerControls'
 import { SheetView } from './SheetView'
 import { useChordPopup } from './useChordPopup'
+import { useScreen } from './useScreen'
 
 const FADE_AFTER = 3000
 // Page-turn pedals send these keys.
@@ -29,6 +30,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
   const [visible, show] = useFadingControls(running)
 
   useWakeLock(running)
+  useScreen('Player')
 
   useEffect(() => {
     if (playNow) transport.play()
@@ -121,6 +123,10 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
           ))}
         </p>
       </header>
+      {/* Only when it stops: speaking over the song would get in the way. */}
+      <p role="status" className="visually-hidden">
+        {now.status === 'paused' ? `Paused at ${name}` : now.status === 'ended' ? "That's the song." : ''}
+      </p>
       {view === 'campfire' ? (
         <CampfireView
           timeline={timeline}
@@ -133,6 +139,11 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
         />
       ) : (
         <SheetView timeline={timeline} current={now.line} running={running} onLine={onLine} />
+      )}
+      {now.status === 'count-in' && (
+        <p className="countdown" aria-hidden="true" data-testid="countdown">
+          {timeline.beatsPerBar - now.beat}
+        </p>
       )}
       <PlayerControls
         ref={controls}

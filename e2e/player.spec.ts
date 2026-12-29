@@ -64,6 +64,30 @@ test('counts in, plays, and changes line on time', async ({ page }) => {
   await expect(button(page, 'Play again')).toBeVisible()
 })
 
+test('a big countdown runs on the beat, also on resume', async ({ page }) => {
+  await open(page)
+  const countdown = page.getByTestId('countdown')
+  // Tiny Sun is at 92 BPM, so a beat is 652 ms.
+  for (const number of ['4', '3', '2', '1']) {
+    await expect(countdown).toHaveText(number)
+    await page.clock.runFor(652)
+  }
+  await page.clock.runFor(50)
+  await expect(countdown).toHaveCount(0)
+  await expect(status(page)).toHaveAttribute('data-status', 'playing')
+
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await expect(countdown).toHaveText('4')
+  // A tap goes through it, and pauses.
+  await page.locator('.player-header').click()
+  await page.clock.runFor(50)
+  await expect(status(page)).toHaveAttribute('data-status', 'paused')
+  await expect(countdown).toHaveCount(0)
+})
+
 test('fades the controls after 3 seconds and brings them back with a tap that pauses', async ({ page }) => {
   await open(page)
   const controls = page.getByTestId('controls')

@@ -6,6 +6,7 @@ import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
 import { finishSteps, goTo, replaceWith, type AddStep, type EditStep } from './useRoute'
+import { useScreen } from './useScreen'
 
 type StepProps = { draft: Draft; onDraft: (draft: Draft) => void }
 type Props = StepProps & {
@@ -40,6 +41,7 @@ export function StepPage({ title, intro, back, children }: {
   back?: () => void
   children: ReactNode
 }) {
+  useScreen(title)
   return (
     <main className="page ready">
       <button type="button" className="link label back" onClick={back ?? (() => history.back())}>

@@ -37,6 +37,11 @@ fieldset {
   outline-offset: 3px;
 }
 
+/* Headings take the focus when a screen opens, but can't be used. */
+h1:focus-visible {
+  outline: none;
+}
+
 .page {
   display: grid;
   gap: var(--space-12);
@@ -291,7 +296,6 @@ fieldset {
 
 .check-line.open {
   border-color: var(--line);
-  background: var(--surface-raised);
 }
 
 /* The whole line can be tapped. This is the same thing for keyboards. */
@@ -351,6 +355,13 @@ fieldset {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
 }
 
 /* Song ready */
@@ -616,6 +627,32 @@ fieldset {
   background: var(--surface-raised);
 }
 
+/* The count-in, one number for each beat. Taps go through to the player. */
+.countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--chord);
+  font-family: var(--font-display);
+  /* As big as the screen allows, to be read from an arm's length. */
+  font-size: min(75vw, 75vh);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Dims the song behind the number. */
+.countdown::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ground);
+  opacity: 0.85;
+}
+
 /* Controls */
 
 .controls {
@@ -708,5 +745,29 @@ fieldset {
 
   .controls-sections {
     min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controls {
+    transition: none;
+  }
+}
+
+/* High-contrast modes replace our colours, and show borders we keep clear. */
+@media (forced-colors: active) {
+  .beat.on {
+    background: Highlight;
+  }
+
+  .sheet-line:not(.current),
+  .check-line:not(.open),
+  .section-button:not([aria-current]) {
+    border-color: Canvas;
+  }
+
+  .button.main,
+  .tap-circle {
+    border: 3px solid ButtonText;
   }
 }
