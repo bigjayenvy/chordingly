@@ -84,14 +84,14 @@ test('chords can be moved and deleted, and lines changed', async ({ page }) => {
   await button(page, 'Move left').click()
   // Now over the "e" that ends "are".
   await expect(page.locator('.segment', { has: button(page, 'GM7') })).toContainText('e')
-  await button(page, 'Delete').click()
+  await button(page, 'Remove').click()
   await expect(button(page, 'GM7')).toHaveCount(0)
 
   await page.getByText('coal').click()
   await page.getByRole('radio', { name: 'Section' }).check()
   await expect(page.getByRole('heading', { name: 'Every coal a tiny sun' })).toBeVisible()
   await page.getByRole('radio', { name: 'Lyrics' }).check()
-  await button(page, 'Remove line').click()
+  await button(page, 'Remove').click()
   await expect(page.getByText('coal')).toHaveCount(0)
 
   // Going back and on again keeps the fixes, as the text is the same.
@@ -105,7 +105,7 @@ test('a line can be changed with only a keyboard', async ({ page }) => {
   await button(page, 'G').focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('group', { name: 'Change this line' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Editing line' })).toBeVisible()
 })
 
 test('says what to do when something is missing', async ({ page }) => {
@@ -272,12 +272,12 @@ test('a line can be made longer or shorter', async ({ page }) => {
   await paste(page, '[Intro]\nG D Em D Dsus D\n[Verse]\nG D\nSparks are\nEm C\nclimbing')
   await button(page, 'Em').first().click()
   // Six chords, where a sung line has two, so it starts with twice the time.
-  await expect(page.getByText('Lasts 8 bars')).toBeVisible()
+  await expect(page.getByText('8 bars', { exact: true })).toBeVisible()
   await button(page, 'Shorter').click()
-  await expect(page.getByText('Lasts 7 bars')).toBeVisible()
+  await expect(page.getByText('7 bars', { exact: true })).toBeVisible()
   await button(page, 'Done').click()
   await page.locator('.check-line').nth(1).click()
-  await expect(page.getByText('Lasts 4 bars')).toBeVisible()
+  await expect(page.getByText('4 bars', { exact: true })).toBeVisible()
 })
 
 test('a title and artist fill in the composer and tempo, and send nothing else', async ({ page }) => {
@@ -509,4 +509,71 @@ test('a speed set while playing becomes the song\'s own, without stopping it', a
   await button(page, 'Looks right').click()
   await button(page, 'Next').click()
   await expect(page.locator('.tap-circle')).toContainText('72')
+})
+
+test('words, sections and new lines can be typed, and a line can be duplicated', async ({ page }) => {
+  await addSong(page)
+  await button(page, 'Edit song').click()
+  const line = page.locator('.check-line')
+  // Beside the chords, which open on their own.
+  const words = () => page.getByText('climbing').click()
+  await words()
+  await page.getByRole('textbox', { name: 'Words' }).fill('Small sparks are climbing')
+  await expect(page.locator('.segment', { has: button(page, 'D') })).toContainText('climbing')
+  await button(page, 'Duplicate').click()
+  await button(page, 'Done').click()
+  await expect(line).toHaveCount(2)
+
+  await line.last().getByText('Small').click()
+  await button(page, 'Add New Line').click()
+  await expect(page.getByRole('textbox', { name: 'Words' })).toBeFocused()
+  await page.keyboard.type('Go on')
+  await page.keyboard.press('Home')
+  await button(page, 'Add a chord at the cursor').click()
+  await expect(page.getByRole('textbox', { name: 'Chord' })).toBeFocused()
+  await page.keyboard.type('Am7')
+  await page.keyboard.press('Enter')
+  await expect(line).toHaveCount(3)
+  await expect(page.locator('.segment', { has: button(page, 'Am7') })).toContainText('Go')
+  // A new line that stays empty is gone again.
+  await line.last().getByText('Go').click()
+  await button(page, 'Add New Line').click()
+  await button(page, 'Close').click()
+  await expect(line).toHaveCount(3)
+
+  await page.getByRole('button', { name: 'Song', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Section name' }).fill('Last chorus')
+  await button(page, 'Duplicate section').click()
+  await button(page, 'Done').click()
+  await expect(page.getByRole('heading', { name: 'Last chorus' })).toHaveCount(2)
+  await expect(line).toHaveCount(6)
+})
+
+test('the steps can be jumped between, and one step back still leads out', async ({ page }) => {
+  await addSong(page)
+  const step = (name: string) => page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name })
+  await button(page, 'Edit song').click()
+  await button(page, 'D').click()
+  await page.getByRole('textbox', { name: 'Chord' }).fill('Em')
+  await step('Tempo').click()
+  await expect(page.getByRole('heading', { name: 'Tap along' })).toBeVisible()
+  await step('Song details').click()
+  await page.getByRole('combobox', { name: 'Key', exact: true }).selectOption('A')
+  await step('Chords & lyrics').click()
+  // The new key moved the chords, just as Next does.
+  await expect(button(page, 'F#m')).toBeVisible()
+  await step('Song details').click()
+  await page.getByLabel('Title').fill('')
+  await step('Tempo').click()
+  await button(page, 'Use this tempo').click()
+  await expect(page.getByText('Give the song a title first')).toBeVisible()
+  await step('Song details').click()
+  await page.getByLabel('Title').fill('Ours')
+  await button(page, 'Next').click()
+  await button(page, 'Use this tempo').click()
+  await expect(page.getByRole('heading', { name: 'Ours' })).toBeVisible()
+  // Not back into the steps, and not out of the app.
+  await page.goBack()
+  await expect(page.getByRole('navigation', { name: 'Steps' })).toHaveCount(0)
+  await expect(page.getByRole('searchbox').or(page.getByRole('heading', { name: 'Ours' }))).toBeVisible()
 })

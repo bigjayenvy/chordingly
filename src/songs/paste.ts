@@ -164,7 +164,7 @@ const REPEAT = /^\(?(?:x\d+|\d+x)\)?$/i
 const RULE = /^[\s\-=_*~]+$/
 
 /** Reads every word of a row as a chord, clear or not. */
-function readChords(text: string): Chord[] {
+export function readChords(text: string): Chord[] {
   const chords: Chord[] = []
   for (const { 0: word, index: at } of text.matchAll(/\S+/g)) {
     if (DIVIDER.test(word)) continue
@@ -412,8 +412,8 @@ export function toSections(rows: Row[]): Section[] {
   for (const block of toBlocks(rows)) {
     if (block.kind === 'section') {
       const { bpm } = rows[block.row]!
-      sections.push({ name: block.name, lines: [], ...(bpm && { bpm }) })
-    } else {
+      sections.push({ name: block.name || NO_HEADING, lines: [], ...(bpm && { bpm }) })
+    } else if (block.line.lyric || block.line.chords.length || block.line.tab) {
       if (!sections.length) sections.push({ name: NO_HEADING, lines: [] })
       sections.at(-1)!.lines.push(block.line)
     }

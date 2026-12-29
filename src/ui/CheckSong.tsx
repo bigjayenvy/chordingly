@@ -1,25 +1,33 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { usualBars } from '../player/timeline'
 import { readDraft, type Draft } from '../songs/draft'
-import { changeKind, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
+import { addChord, addLine, duplicate, removeRows, rowsOfLine, setChords, setWords } from '../songs/editRows'
+import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage } from './AddSong'
+import { Icon } from './Icon'
+import { LineEditor } from './LineEditor'
 import { StackedLine } from './StackedLine'
+import { Steps } from './Steps'
+import type { EditStep } from './useRoute'
 
-type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void }
-type Selected = { row: number; chord?: number }
-
-const KINDS: [RowKind, string][] = [
-  ['chords', 'Chords'],
-  ['lyrics', 'Lyrics'],
-  ['section', 'Section'],
-]
+type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void; onJump: (step: EditStep) => void }
+/** `focus` moves the cursor there, for new lines and for keyboards. */
+type Selected = { row: number; chord?: number; focus?: boolean }
 
 /** Shows what we read, and lets every chord and line be put right. */
-export function CheckSong({ draft, onDraft, onNext }: Props) {
+export function CheckSong({ draft, onDraft, onNext, onJump }: Props) {
   const { rows, skippedTabs } = draft
   const [selected, setSelected] = useState<Selected>()
   const [problem, setProblem] = useState('')
+  const wordsField = useRef<HTMLInputElement>(null)
+  // The line that was just closed gets the focus back.
+  const closed = useRef<number>(undefined)
+  useEffect(() => {
+    if (selected || closed.current === undefined) return
+    document.querySelector<HTMLElement>(`[data-row="${closed.current}"]`)?.focus({ preventScroll: true })
+    closed.current = undefined
+  }, [selected])
   const blocks = toBlocks(rows)
   const unclear = rows.flatMap((row) => row.chords).filter((chord) => !isClear(chord.name)).length
   const usual = usualBars(toSections(rows), draft.details.barsPerLine)
@@ -32,9 +40,6 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   }
   const setRow = (index: number, row: Row, keep?: Selected) =>
     setRows(rows.map((r, i) => (i === index ? row : r)), keep)
-  const removeRow = (index: number) =>
-    // The line below must not join up with the chords above the one that went.
-    setRows(rows.map((r, i) => (i === index + 1 ? { ...r, gap: true } : r)).filter((_, i) => i !== index))
 
   /** Reads it again with the tab, so what was changed here starts over too. */
   function useTab() {
@@ -43,33 +48,98 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
     onDraft(readDraft({ ...draft, playWith: 'tabs' }))
   }
 
-  const toggle = (next: Selected) =>
-    setSelected(selected?.row === next.row && selected.chord === next.chord ? undefined : next)
+  /** The rows without what was left empty, and what to edit next in them. */
+  function tidied(next?: Selected): { rows: Row[]; next?: Selected } {
+    const row = selected && rows[selected.row]
+    if (!row) return { rows, next }
+    const { row: index } = selected
+    const without = (from: number, to: number) => ({
+      rows: removeRows(rows, from, to),
+      next: next && (next.row >= to ? { ...next, row: next.row - (to - from) } : next.row < from ? next : undefined),
+    })
+    if (row.chords.some((chord) => !chord.name)) {
+      const chords = row.chords.filter((chord) => chord.name)
+      if (!chords.length) return without(index, index + 1)
+      return { rows: rows.map((r, i) => (i === index ? { ...row, chords } : r)), next: next?.row === index ? undefined : next }
+    }
+    if (row.kind === 'section' ? !row.text.trim() : !row.text.trim() && !row.chords.length) return without(index, index + 1)
+    return { rows, next }
+  }
+  const select = (wanted?: Selected) => {
+    const { rows, next } = tidied(wanted)
+    setRows(rows, next)
+  }
+  const close = () => {
+    closed.current = selected?.row
+    select()
+  }
 
-  function editor({ row: index, chord }: Selected) {
+  function editor(at: Selected) {
+    const { row: index, chord } = at
     const row = rows[index]!
-    const at = chord !== undefined ? row.chords[chord] : undefined
+    const block = blocks.find((b) => b.kind === 'line' && [b.chords, b.lyrics, b.tab].includes(index))
+    const line = block?.kind === 'line' ? block : undefined
+    const named = chord !== undefined ? row.chords[chord] : undefined
+    // One row of the pair can be all that is open, such as a chord above words.
+    const words = row.kind === 'lyrics' ? index : undefined
+    const whole = rowsOfLine(rows, index)
+    const change = (next: Row[]) => setRows(next, { ...at, focus: false })
+    const field = (name: string, value: string, onChange: (text: string) => void, look: string) => (
+      <input
+        key={`${name}-${index}-${chord}`}
+        ref={name === 'Words' ? wordsField : undefined}
+        className={`field sheet ${look}`}
+        aria-label={name}
+        value={value}
+        placeholder={name === 'Chord' ? 'Such as Am7' : name === 'Chords' ? 'Such as G D Em' : name}
+        autoFocus={at.focus}
+        spellCheck={false}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize={name.startsWith('Chord') ? 'characters' : 'off'}
+        enterKeyHint="done"
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => event.key === 'Enter' && close()}
+      />
+    )
+    const go = ({ rows, ...next }: { rows: Row[]; row: number; chord?: number }) => setRows(rows, { ...next, focus: true })
     return (
-      <div className="editor" role="group" aria-label={at ? `Change ${at.name || 'chord'}` : 'Change this line'}>
-        {at && (
+      <LineEditor
+        title={named ? 'Editing chord' : row.kind === 'section' ? 'Editing section' : 'Editing line'}
+        kind={row.kind}
+        onKind={row.kind === 'tab' ? undefined : (kind) => setRow(index, changeKind(row, kind), { row: index })}
+        {...(row.kind !== 'section' ? barsOf(index) : { onBars: () => {} })}
+        onDuplicate={() => go(duplicate(rows, index))}
+        onAdd={() => go(addLine(rows, index))}
+        onRemove={() => {
+          if (named) removeChord(index, chord!)
+          // Without its heading, a section joins the one before it.
+          else if (row.kind === 'section') setRows(removeRows(rows, index, index + 1))
+          else setRows(removeRows(rows, whole.from, whole.to))
+        }}
+        onClose={close}
+      >
+        {/* A chord needs its words in sight, to see where it goes. */}
+        {line && (line.line.tab || (line.line.lyric && line.line.chords.length > 0) || (named && line.line.chords.length > 1)) && (
+          <div className="line-preview sheet" onClick={(event) => onChord(event, line.chords)}>
+            {(!line.line.tab || line.line.lyric || line.line.chords.length > 0) && (
+              <StackedLine line={line.line} index={index} isClear={isClear} open={named && `${index}-${chord}`} />
+            )}
+            {line.line.tab && <pre className="check-tab small">{line.line.tab.stave}</pre>}
+          </div>
+        )}
+        {named ? (
           <>
-            <label className="body">
-              <span className="label">Chord</span>
-              <input
-                className="field body"
-                value={at.name}
-                spellCheck={false}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="characters"
-                onChange={(event) => {
-                  const chords = row.chords.map((c) => (c === at ? { ...c, name: event.target.value.trim() } : c))
-                  setRow(index, { ...row, chords }, { row: index, chord })
-                }}
-                onKeyDown={(event) => event.key === 'Enter' && close()}
-              />
-            </label>
-            <div className="controls-main">
+            {field(
+              'Chord',
+              named.name,
+              (name) => {
+                const chords = row.chords.map((c) => (c === named ? { ...c, name: name.trim() } : c))
+                change(rows.map((r, i) => (i === index ? { ...row, chords, text: chordText(chords) } : r)))
+              },
+              'is-chord',
+            )}
+            <div className="line-editor-moves">
               {([['Move left', -1], ['Move right', 1]] as const).map(([name, by]) => (
                 <button
                   key={name}
@@ -80,68 +150,56 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
                     setRows(moved.rows, { row: index, chord: moved.chord })
                   }}
                 >
-                  {name}
+                  <Icon name={by < 0 ? 'back' : 'forward'} /> {name}
                 </button>
               ))}
-              <button type="button" className="button label" onClick={() => removeChord(index, chord!)}>
-                Delete
-              </button>
             </div>
           </>
-        )}
-        {/* A tab is what it is. It can only be removed, or last longer. */}
-        {row.kind !== 'tab' && <fieldset className="theme-switch">
-          <legend className="label">This line is</legend>
-          {KINDS.map(([kind, name]) => (
-            <label key={kind} className="theme-option label">
-              <input
-                type="radio"
-                name="kind"
-                checked={row.kind === kind}
-                onChange={() => setRow(index, changeKind(row, kind), { row: index })}
-              />
-              {name}
-            </label>
-          ))}
-        </fieldset>}
-        {row.kind !== 'section' && <Bars {...barsOf(index)} />}
-        <div className="controls-main">
-          {!at && (
-            <button type="button" className="button label" onClick={() => removeRow(index)}>
-              Remove line
+        ) : row.kind === 'section' ? (
+          field('Section name', row.text, (text) => change(rows.map((r, i) => (i === index ? { ...row, text } : r))), '')
+        ) : row.kind === 'chords' ? (
+          field('Chords', row.text, (text) => change(setChords(rows, index, text)), 'is-chord')
+        ) : words !== undefined ? (
+          <>
+            {field('Words', row.text, (text) => change(setWords(rows, index, text)), '')}
+            <button
+              type="button"
+              className="link label back"
+              // Before the field loses its cursor.
+              onClick={() => go(addChord(rows, index, wordsField.current?.selectionStart ?? 0))}
+            >
+              <Icon name="plus" /> Add a chord at the cursor
             </button>
-          )}
-          <button type="button" className="button label" onClick={close}>
-            Done
-          </button>
-        </div>
-      </div>
+          </>
+        ) : null}
+      </LineEditor>
     )
   }
 
   /** The bars belong to the whole line, so they sit on its first row. */
   function barsOf(index: number) {
     const block = blocks.find((b) => b.kind === 'line' && (b.chords === index || b.lyrics === index || b.tab === index))
-    if (block?.kind !== 'line') return { bars: 1, onChange: () => {} }
+    if (block?.kind !== 'line') return { bars: 1, onBars: () => {} }
     const first = (block.tab ?? block.chords ?? block.lyrics)!
     return {
       bars: block.line.bars ?? usual(block.line),
-      onChange: (bars: number) => setRow(first, { ...rows[first]!, bars }, selected),
+      onBars: (bars: number) => setRow(first, { ...rows[first]!, bars }, { ...selected!, focus: false }),
     }
   }
 
   function removeChord(index: number, chord: number) {
     const row = rows[index]!
     const chords = row.chords.filter((_, i) => i !== chord)
-    if (chords.length) setRow(index, { ...row, chords })
-    else removeRow(index)
+    if (chords.length) setRow(index, { ...row, chords, text: chordText(chords) })
+    else setRows(removeRows(rows, index, index + 1))
   }
 
-  /** An emptied chord means it should go. */
-  function close() {
-    const name = selected?.chord !== undefined && rows[selected.row]?.chords[selected.chord]?.name
-    if (name === '') removeChord(selected!.row, selected!.chord!)
-    else setSelected(undefined)
+  /** Opens the chord that was pressed, if it was one. */
+  function onChord(event: MouseEvent, row?: number) {
+    const id = (event.target as Element).closest<HTMLElement>('[data-chord]')?.dataset.chord
+    if (!id || row === undefined) return false
+    select({ row, chord: Number(id.split('-')[1]), focus: event.detail === 0 })
+    return true
   }
 
   const cards: { section?: { row: number; name: string }; lines: ReactNode[] }[] = []
@@ -161,30 +219,36 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
     const isOpen = selected && [block.chords, block.lyrics, block.tab].includes(selected.row)
     const whole = { row: block.tab ?? block.lyrics ?? block.chords! }
     cards.at(-1)!.lines.push(
-      <li key={first}>
-        <div
-          className={isOpen ? 'check-line open' : 'check-line'}
-          onClick={(event) => {
-            const chord = (event.target as Element).closest<HTMLElement>('[data-chord]')?.dataset.chord
-            toggle(chord ? { row: block.chords!, chord: Number(chord.split('-')[1]) } : whole)
-          }}
-        >
-          {(!block.line.tab || block.line.lyric || block.line.chords.length > 0) && (
-            <StackedLine
-              line={block.line}
-              index={first}
-              isClear={isClear}
-              open={isOpen && selected.chord !== undefined ? `${selected.row}-${selected.chord}` : undefined}
-            />
-          )}
-          {block.line.tab && <pre className="check-tab small">{block.line.tab.stave}</pre>}
-          <button type="button" className="line-button label">
-            Change this line
-          </button>
-        </div>
-        {isOpen && editor(selected)}
-      </li>,
+      isOpen ? (
+        <li key={first} className="editing">
+          {editor(selected)}
+        </li>
+      ) : (
+        <li key={first}>
+          <div
+            className="check-line"
+            onClick={(event) => onChord(event, block.chords) || select({ ...whole, focus: event.detail === 0 })}
+          >
+            {(!block.line.tab || block.line.lyric || block.line.chords.length > 0) && (
+              <StackedLine line={block.line} index={first} isClear={isClear} />
+            )}
+            {block.line.tab && <pre className="check-tab small">{block.line.tab.stave}</pre>}
+            <button type="button" className="line-button label" data-row={whole.row}>
+              Change this line
+            </button>
+          </div>
+        </li>
+      ),
     )
+  }
+
+  /** Whether there is a song to go on with. */
+  function leave() {
+    const { rows } = tidied()
+    setRows(rows)
+    const good = toSections(rows).length > 0
+    if (!good) setProblem('There are no lines left to play. Go back and paste the song again.')
+    return good
   }
 
   const notes = startsWithNotes(names)
@@ -202,6 +266,7 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   return (
     <StepPage
       title="Does this look right?"
+      steps={<Steps at="check" onJump={(step) => leave() && onJump(step)} />}
       intro={
         <>
           <p role="status">
@@ -234,12 +299,13 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
                   type="button"
                   className="heading-button label"
                   aria-expanded={selected?.row === section.row}
-                  onClick={() => toggle({ row: section.row })}
+                  data-row={section.row}
+                  onClick={(event) => (selected?.row === section.row ? close() : select({ row: section.row, focus: event.detail === 0 }))}
                 >
                   {section.name}
                 </button>
               </h2>
-              {selected?.row === section.row && editor(selected)}
+              {selected?.row === section.row && <div className="check-card editing">{editor(selected)}</div>}
             </>
           )}
           {i === 0 && notes && (
@@ -269,33 +335,11 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
         type="button"
         className="button main label"
         onClick={() => {
-          if (toSections(rows).length) onNext()
-          else setProblem('There are no lines left to play. Go back and paste the song again.')
+          if (leave()) onNext()
         }}
       >
         Looks right
       </button>
     </StepPage>
-  )
-}
-
-const MOST_BARS = 32
-
-/** For a line that takes longer or shorter than the rest, such as an intro. */
-function Bars({ bars, onChange }: { bars: number; onChange: (bars: number) => void }) {
-  return (
-    <div role="group" aria-label="How long this line lasts">
-      <p className="label" role="status">
-        Lasts {bars} {bars === 1 ? 'bar' : 'bars'}
-      </p>
-      <div className="controls-main">
-        <button type="button" className="button label" onClick={() => onChange(Math.max(1, bars - 1))}>
-          Shorter
-        </button>
-        <button type="button" className="button label" onClick={() => onChange(Math.min(MOST_BARS, bars + 1))}>
-          Longer
-        </button>
-      </div>
-    </div>
   )
 }

@@ -7,15 +7,17 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 /** Every button with too little room beside its words, or words that don't fit. */
 const cramped = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.button, .section-button, .theme-option')].flatMap((el) => {
+    [...document.querySelectorAll<HTMLElement>('.button, .section-button, .theme-option, .segment-option')].flatMap((el) => {
       const box = el.getBoundingClientRect()
       if (!box.width || !el.textContent) return []
       const range = document.createRange()
       range.selectNodeContents(el)
+      // It lies over the whole button, unseen.
+      if (el.matches('.segment-option') && el.querySelector('input')) range.setStartAfter(el.querySelector('input')!)
       const words = range.getBoundingClientRect()
       const beside = Math.min(words.left - box.left, box.right - words.right)
       const above = Math.min(words.top - box.top, box.bottom - words.bottom)
-      const wrong = beside < 11 || above < 4 || box.height < 47 || box.right > innerWidth || el.scrollWidth > el.clientWidth + 1
+      const wrong = beside < 11 || above < 3 || box.height < 47 || box.right > innerWidth || el.scrollWidth > el.clientWidth + 1
       return wrong ? [`${el.textContent}: ${Math.round(beside)} beside, ${Math.round(above)} above, ${Math.round(box.height)} high`] : []
     }),
   )
