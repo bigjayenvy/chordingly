@@ -28,6 +28,7 @@ export const StackedLine = memo(function StackedLine({ line, index, isClear, ope
   }
   // A word with no chord takes no chord row, so a wrapped row without any
   // chords leaves no blank space above it.
+  if (line.tab && !sung && !line.chords.length) return <span className="tab-only">Guitar tab</span>
   return words.map((word, i) => (
     <Fragment key={i}>
       <span className="word">

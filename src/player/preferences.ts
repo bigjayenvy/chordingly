@@ -1,6 +1,8 @@
 import { clearSetting, readSetting, writeSetting } from '../storage/settings'
 
 export type View = 'campfire' | 'sheet'
+/** Songs with tab can also be shown as moving tab. */
+export type Shown = View | 'tabs'
 
 /** The player's own choice, or the default for this width. */
 export async function loadView(): Promise<View> {

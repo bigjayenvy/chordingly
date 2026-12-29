@@ -1,3 +1,4 @@
+import { isStave, isTabLine } from './tab'
 import type { Chord, Line, Rights, Section, Song } from './types'
 
 /**
@@ -41,9 +42,6 @@ const NOT_LYRICS = new Set(['tab', 'grid', 'abc', 'ly', 'svg', 'textblock'])
 export const SECTION_WORDS =
   /^(?:intro|verse|pre-?\s?chorus|chorus|refrain|bridge|solo|instrumental|interlude|break|outro|ending|coda|tag)(?:\s+(?:\d+|[ivx]+))?$/i
 
-// One string of a tab stave, such as e|---0---3---|
-export const TAB_STAVE = /^\s*[A-Ga-g][#b]?\s*[|:][^\s]*-{2,}.*$/
-
 /** Reads a heading such as [Verse 1], [Intro] or Chorus: and returns its name. */
 export function sectionHeading(line: string): string | undefined {
   const text = line.trim()
@@ -65,11 +63,22 @@ export function parseChordPro(text: string): ParseResult {
   let lastChorus: Section | undefined
   let skipping: string | undefined
   let skippedTabs = false
+  let stave: string[] = []
 
   function startSection(name: string, isChorus = /^chorus\b/i.test(name)) {
     section = { name, lines: [] }
     song.sections.push(section)
     if (isChorus) lastChorus = section
+  }
+
+  /** Strings that follow each other make one line of tab. */
+  function endStave() {
+    if (!stave.length) return
+    if (isStave(stave)) {
+      if (!section) startSection('Song')
+      section!.lines.push({ lyric: '', chords: [], tab: { stave: stave.join('\n') } })
+    } else skippedTabs = true
+    stave = []
   }
 
   function readMeta(name: string, value: string) {
@@ -115,6 +124,11 @@ export function parseChordPro(text: string): ParseResult {
 
   for (const raw of text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)) {
     const directive = readDirective(raw)
+    if (!directive && isTabLine(raw) && (!skipping || skipping === 'tab')) {
+      stave.push(raw.trimEnd())
+      continue
+    }
+    endStave()
 
     if (skipping) {
       if (directive?.name === `end_of_${skipping}`) skipping = undefined
@@ -130,7 +144,6 @@ export function parseChordPro(text: string): ParseResult {
         const kind = name.slice('start_of_'.length)
         if (NOT_LYRICS.has(kind)) {
           skipping = kind
-          if (kind === 'tab') skippedTabs = true
         } else {
           startSection(sectionLabel(value) || capitalise(kind), kind === 'chorus')
         }
@@ -159,11 +172,6 @@ export function parseChordPro(text: string): ParseResult {
 
     if (!raw.trim() || raw.startsWith('#')) continue
 
-    if (TAB_STAVE.test(raw)) {
-      skippedTabs = true
-      continue
-    }
-
     const heading = sectionHeading(raw)
     if (heading) {
       startSection(heading)
@@ -176,6 +184,7 @@ export function parseChordPro(text: string): ParseResult {
     section!.lines.push(line)
   }
 
+  endStave()
   song.originalArtist ??= artist
   song.sections = song.sections.filter((s) => s.lines.length > 0)
   return { song, skippedTabs }

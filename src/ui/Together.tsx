@@ -271,6 +271,7 @@ function FollowSong({ following, song: original, shared }: {
         timeline={timeline}
         now={now}
         view={shared.view}
+        transport={transport}
         controlsHeight={0}
         popupHeight={popupHeight}
         onLine={() => {}}

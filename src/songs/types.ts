@@ -6,11 +6,18 @@ export type Chord = {
   at: number
 }
 
+/**
+ * Guitar tab, just as it was written: its strings, and the chords above and
+ * words below when it has them. Their columns hold the timing.
+ */
+export type Tab = { stave: string; above?: string; below?: string }
+
 export type Line = {
   lyric: string
   chords: Chord[]
   /** Overrides the song's barsPerLine for this line. */
   bars?: number
+  tab?: Tab
 }
 
 export type Section = { name: string; lines: Line[] }

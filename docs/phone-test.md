@@ -30,6 +30,7 @@ Write down the phone, its system version and what happened.
 | 20 | Publish a song you wrote, and approve it from the owner's account | It shows under `Songs by players` on another phone only after you approve it |
 | 21 | Turn on `Pause when I stop`, play a song, and stop playing halfway | It pauses within a few seconds, at the place where you stopped |
 | 22 | Do the same outdoors, with people talking and some wind | It never pauses while you play. It may miss that you stopped |
+| 23 | Paste a song with guitar tab, turn the phone sideways and play it | The notes reach the line in time, and slide smoothly |
 
 On an iPhone, install the app before adding songs. The installed app doesn't share songs with Safari.
 

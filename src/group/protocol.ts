@@ -18,7 +18,7 @@ export type Shared =
   /** The leader is on a song that stays on their device, or at the end of a set. */
   | { stage: 'private' | 'end' }
   | ({ stage: 'waiting' | 'next' } & SongRef)
-  | ({ stage: 'song'; view: 'campfire' | 'sheet'; playback: Playback } & SongRef)
+  | ({ stage: 'song'; view: 'campfire' | 'sheet' | 'tabs'; playback: Playback } & SongRef)
 
 export type FromApp =
   | { type: 'lead'; secret: string; name: string }
@@ -55,7 +55,7 @@ export function cleanShared(raw: unknown): Shared | undefined {
   if (!isNumber(capo, 0, 24) || !isNumber(bpm, 1, 1000)) return undefined
   const song: SongRef = { songId, ...(key && { key }), capo, bpm }
   if (stage === 'waiting' || stage === 'next') return { stage, ...song }
-  if (stage !== 'song' || (view !== 'campfire' && view !== 'sheet')) return undefined
+  if (stage !== 'song' || (view !== 'campfire' && view !== 'sheet' && view !== 'tabs')) return undefined
   if (!playback || typeof playback !== 'object') return undefined
   const { status, beat, entry, time } = playback as Record<string, unknown>
   if (status !== 'ready' && status !== 'running' && status !== 'paused' && status !== 'ended') return undefined

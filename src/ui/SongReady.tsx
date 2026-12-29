@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { keyChoices } from '../chords/names'
+import { songKeys } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
@@ -27,7 +27,7 @@ type Props = {
 
 export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBack }: Props) {
   useScreen('Song ready')
-  const keys = keyChoices(song.key)
+  const keys = songKeys(song)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
   const [view, setView] = useState(saved.view)
   const [listening, setListening] = useState(saved.listen ?? false)

@@ -1,15 +1,16 @@
 import { parseChordName } from '../chords/names'
-import { parseChordPro, readDirective, SECTION_WORDS, sectionHeading, TAB_STAVE, type ParsedSong } from './chordpro'
+import { parseChordPro, readDirective, SECTION_WORDS, sectionHeading, type ParsedSong } from './chordpro'
+import { isStave, isTabLine } from './tab'
 import type { Chord, Line, Section } from './types'
 
 // Reads a song pasted from anywhere: chords over lyrics, or ChordPro. The
 // result is a list of rows, so a row we read wrongly can be changed by hand.
 
-export type RowKind = 'chords' | 'lyrics' | 'section'
+export type RowKind = 'chords' | 'lyrics' | 'section' | 'tab'
 
 export type Row = {
   kind: RowKind
-  /** The row as it was pasted. */
+  /** The row as it was pasted. For tab, all its strings. */
   text: string
   /** For a chords row, always in order of position. */
   chords: Chord[]
@@ -130,7 +131,14 @@ export function toRows(sections: Section[]): Row[] {
   const rows: Row[] = []
   for (const { name, lines } of sections) {
     rows.push(sectionRow(name))
-    for (const { lyric, chords, bars } of lines) {
+    for (const { lyric, chords, bars, tab } of lines) {
+      if (tab) {
+        const { above, below, stave } = tab
+        if (above) rows.push({ kind: 'chords', text: above, chords: readChords(above), gap: true })
+        rows.push({ kind: 'tab', text: stave, chords: [], gap: !above, ...(bars && { bars }) })
+        if (below) rows.push(lyricsRow(below, false))
+        continue
+      }
       if (chords.length) rows.push({ kind: 'chords', text: chordText(chords), chords, gap: true, ...(bars && { bars }) })
       if (lyric.trim()) rows.push({ ...lyricsRow(lyric, !chords.length), ...(bars && !chords.length && { bars }) })
     }
@@ -152,7 +160,6 @@ function chordText(chords: Chord[]) {
 const DIVIDER = /^(?:[|:/%.\-–—,]+)$/
 const REPEAT = /^\(?(?:x\d+|\d+x)\)?$/i
 const RULE = /^[\s\-=_*~]+$/
-const BARE_TAB = /^(?=.*--)(?=.*[\d|])[\s|\-\dhpbrx~/\\().]+$/
 
 /** Reads every word of a row as a chord, clear or not. */
 function readChords(text: string): Chord[] {
@@ -210,7 +217,27 @@ function readSheet(lines: string[], text: string): Pasted {
   // Some sites put a blank line between every two lines. Then it means nothing.
   const doubleSpaced = lines.length > 3 && !lines.some((l, i) => l.trim() && lines[i + 1]?.trim())
 
+  let stave: string[] = []
+  const endStave = () => {
+    if (isStave(stave)) {
+      rows.push({ kind: 'tab', text: stave.join('\n'), chords: [], gap })
+      gap = false
+      inHeader = false
+    } else if (stave.length) {
+      skippedTabs = true
+      gap = !doubleSpaced
+    }
+    stave = []
+  }
+
   for (const line of lines) {
+    if (isTabLine(line)) {
+      stave.push(line.trimEnd())
+      continue
+    }
+    // In double-spaced text, a blank line between two strings means nothing.
+    if (doubleSpaced && !line.trim()) continue
+    endStave()
     const directive = readDirective(line)
     if (directive) {
       if (directive.name.startsWith('start_of_') && !/_(tab|grid)$/.test(directive.name)) {
@@ -219,9 +246,7 @@ function readSheet(lines: string[], text: string): Pasted {
       }
       continue
     }
-    const isTab = TAB_STAVE.test(line) || BARE_TAB.test(line)
-    if (isTab) skippedTabs = true
-    if (isTab || !line.trim() || RULE.test(line)) {
+    if (!line.trim() || RULE.test(line)) {
       gap = !doubleSpaced
       continue
     }
@@ -247,6 +272,8 @@ function readSheet(lines: string[], text: string): Pasted {
     }
     gap = false
   }
+
+  endStave()
 
   if (!given.title) takeTitle(rows, given)
   return { rows, details: given, skippedTabs }
@@ -309,15 +336,27 @@ export function changeKind(row: Row, kind: RowKind): Row {
 /** What the rows make when read together. Numbers point into the rows. */
 export type Block =
   | { kind: 'section'; row: number; name: string }
-  | { kind: 'line'; chords?: number; lyrics?: number; line: Line }
+  | { kind: 'line'; chords?: number; lyrics?: number; tab?: number; line: Line }
 
 export function toBlocks(rows: Row[]): Block[] {
   const blocks: Block[] = []
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!
     const next = rows[i + 1]
+    const tabAt = row.kind === 'tab' ? i : row.kind === 'chords' && next?.kind === 'tab' && !next.gap ? i + 1 : undefined
     if (row.kind === 'section') {
       blocks.push({ kind: 'section', row: i, name: row.text.trim() })
+    } else if (tabAt !== undefined) {
+      const below = rows[tabAt + 1]
+      const hasWords = below?.kind === 'lyrics' && !below.gap
+      blocks.push({
+        kind: 'line',
+        ...(tabAt > i && { chords: i }),
+        tab: tabAt,
+        ...(hasWords && { lyrics: tabAt + 1 }),
+        line: withTab(rows[tabAt]!, tabAt > i ? row : undefined, hasWords ? below : undefined),
+      })
+      i = tabAt + (hasWords ? 1 : 0)
     } else if (row.kind === 'lyrics') {
       blocks.push({ kind: 'line', lyrics: i, line: { lyric: row.text.trim(), chords: [], ...withBars(row) } })
     } else if (next?.kind === 'lyrics' && !next.gap) {
@@ -328,6 +367,17 @@ export function toBlocks(rows: Row[]): Block[] {
     }
   }
   return blocks
+}
+
+/** Chords and words around a tab are kept in their columns, which hold their timing. */
+function withTab(tab: Row, chords?: Row, words?: Row): Line {
+  const above = chords && chordText(chords.chords)
+  const line = words ? joined(chords?.chords ?? [], words.text) : { lyric: '', chords: chords?.chords ?? [] }
+  return {
+    ...line,
+    ...withBars(...[tab, chords, words].filter((row) => row !== undefined)),
+    tab: { stave: tab.text, ...(above && { above }), ...(words && { below: words.text }) },
+  }
 }
 
 function withBars(...rows: Row[]) {
@@ -351,7 +401,7 @@ export const NO_HEADING = 'Song'
 export const startsWithNotes = ([first, ...rest]: Section[]) =>
   first !== undefined && first.name === NO_HEADING && first.lines.length > 0 && !hasChords(first) && rest.some(hasChords)
 
-const hasChords = ({ lines }: Section) => lines.some((line) => line.chords.length > 0)
+const hasChords = ({ lines }: Section) => lines.some((line) => line.chords.length > 0 || line.tab)
 
 export const withoutNotes = (sections: Section[]) => (startsWithNotes(sections) ? sections.slice(1) : sections)
 
@@ -385,7 +435,10 @@ export function moveChord(rows: Row[], rowIndex: number, chord: number, by: -1 |
   const lyric = next?.kind === 'lyrics' && !next.gap ? next.text.trimEnd() : undefined
   const chords = row.chords.map((c) => ({ ...c }))
   const moving = chords[chord]!
-  if (lyric === undefined) {
+  if (next?.kind === 'tab' && !next.gap) {
+    // Above a tab, any column is a place in time.
+    moving.at = Math.max(0, moving.at + by)
+  } else if (lyric === undefined) {
     const other = chords[chord + by]
     if (!other) return { rows, chord }
     ;[moving.at, other.at] = [other.at, moving.at]

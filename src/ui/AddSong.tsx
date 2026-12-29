@@ -80,7 +80,7 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
           if (!read.rows.length) {
             return setProblem(
               read.skippedTabs
-                ? "That's guitar tab, which we can't read yet. Paste the chords and words instead."
+                ? "We couldn't read that guitar tab. Paste a line for each string, one below the other."
                 : "We couldn't find a song in that. Paste the chords and words.",
             )
           }

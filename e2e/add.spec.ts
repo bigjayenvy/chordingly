@@ -113,7 +113,7 @@ test('says what to do when something is missing', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Paste a song in the box first.')
   await page.getByRole('textbox').fill('e|---0---3---|\nB|---1---0---|')
   await button(page, 'Next').click()
-  await expect(page.getByRole('alert')).toContainText("That's guitar tab")
+  await expect(page.getByRole('alert')).toContainText("We couldn't read that guitar tab")
   await page.getByRole('textbox').fill('G\n<b>Sparks</b> are\n')
   await button(page, 'Next').click()
   await expect(page.locator('.check-card')).toContainText('<b>Sparks</b>')

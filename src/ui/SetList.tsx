@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { keyChoices } from '../chords/names'
+import { songKeys } from '../chords/names'
 import type { Shared } from '../group/protocol'
 import { canPlayTogether, canShare, songRef, useGroup } from '../group/useGroup'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
@@ -297,7 +297,7 @@ export function SetSongPage({ sets, set, ready, index }: SetProps & { index: num
     const other = ready[to]
     if (other) sets.change(set.id, (old) => moveInSet(old, ready[index]!, other))
   }
-  const keys = keyChoices(song.key)
+  const keys = songKeys(song)
 
   return (
     <StepPage title={song.title} screen="Song in a set" intro={`Changes here are only for ${set.name}.`}>

@@ -16,6 +16,9 @@ type Props = {
   sections: { name: string }[]
   section: number
   view: View
+  /** Whether tab is showing. Missing when the song has none. */
+  tabs?: boolean
+  onTabs: (on: boolean) => void
   transport: Transport
   onTempo: (change: 'slower' | 'faster') => void
   onView: (view: View) => void
@@ -79,9 +82,16 @@ export function PlayerControls(props: Props) {
           >
             From the top
           </button>
-          <button className="link label" onClick={() => props.onView(otherView)}>
-            {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
-          </button>
+          {props.tabs !== undefined && (
+            <button className="link label" onClick={() => props.onTabs(!props.tabs)}>
+              {props.tabs ? 'Chords' : 'Tabs'}
+            </button>
+          )}
+          {!props.tabs && (
+            <button className="link label" onClick={() => props.onView(otherView)}>
+              {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
+            </button>
+          )}
           {props.listening && (
             <button className="link label" onClick={props.onStopListening}>
               Stop listening
