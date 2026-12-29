@@ -290,7 +290,7 @@ function Devices({ synced }: { synced: number }) {
         </button>
       </div>
       {adding && (
-        <div className="panel">
+        <div className="panel step">
           <p className="body muted">
             Scan this with the other device, then sign in there with the same Google account. Don't show it to anyone else, as it
             holds your recovery code.

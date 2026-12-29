@@ -1,0 +1,76 @@
+import { randomUUID } from 'node:crypto'
+import { googleSignsIn } from './google'
+import { expect, test, type Page } from './test'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+/** Every button with too little room beside its words, or words that don't fit. */
+const cramped = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.button, .section-button, .theme-option')].flatMap((el) => {
+      const box = el.getBoundingClientRect()
+      if (!box.width || !el.textContent) return []
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const words = range.getBoundingClientRect()
+      const beside = Math.min(words.left - box.left, box.right - words.right)
+      const above = Math.min(words.top - box.top, box.bottom - words.bottom)
+      const wrong = beside < 11 || above < 4 || box.height < 47 || box.right > innerWidth || el.scrollWidth > el.clientWidth + 1
+      return wrong ? [`${el.textContent}: ${Math.round(beside)} beside, ${Math.round(above)} above, ${Math.round(box.height)} high`] : []
+    }),
+  )
+
+test('every button has room around its words', async ({ page, context }) => {
+  test.slow()
+  const check = async (screen: string) => {
+    for (const width of [320, 390, 1000]) {
+      await page.setViewportSize({ width, height: 800 })
+      expect.soft(await cramped(page), `${screen} at ${width}`).toEqual([])
+    }
+  }
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('zzz')
+  await check('Home')
+  await page.goto('/#/add')
+  await button(page, 'Add from a link').click()
+  await check('paste')
+  await page.locator('textarea').last().fill('{title: Mine}\n{key: G}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  await button(page, 'Next').click()
+  await button(page, 'D').click()
+  await check('check')
+  await button(page, 'Looks right').click()
+  await check('details')
+  await button(page, 'Next').click()
+  await check('tempo')
+  await button(page, 'Use this tempo').click()
+  await check('song ready')
+  await button(page, 'Delete song').click()
+  await check('delete')
+  await page.getByRole('link', { name: 'Add to set' }).click()
+  await page.getByLabel('Name of the set').fill('Friday')
+  await check('add to set')
+  await button(page, 'Make a new set').click()
+  await expect(button(page, 'Start set')).toBeVisible()
+  await check('set')
+  await page.goto('/#/adjust/amazing-grace')
+  await expect(button(page, 'Done')).toBeVisible()
+  await check('edit key')
+  await page.goto('/#/play/amazing-grace')
+  await expect(button(page, 'Slower')).toBeVisible()
+  await check('player')
+  await page.goto('/#/together/amazing-grace')
+  await expect(button(page, 'Make a link')).toBeVisible()
+  await check('together')
+  await googleSignsIn(context, randomUUID())
+  await page.goto('/#/account')
+  await check('signed out')
+  await button(page, 'Continue with Google').click()
+  await button(page, 'Turn on sync').click()
+  await button(page, 'Pair Device').click()
+  await button(page, 'Edit Profile').click()
+  await page.locator('input[type=file]').setInputFiles('public/icon-192.png')
+  await expect(button(page, 'Remove photo')).toBeVisible()
+  await check('account')
+  await button(page, 'Sign out').click()
+  await check('sign out')
+})

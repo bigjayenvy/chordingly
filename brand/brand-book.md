@@ -49,7 +49,7 @@ The dark theme is the default. Use Daylight outdoors in the sun. Never show stat
 
 Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`. The one exception is the profile card on the account page, which fades from `ember` to the player's accent.
 
-Keep `space-4` at the sides of a phone screen. Player controls are at least `space-12` high, and other main buttons `space-16`.
+Keep `space-4` at the sides of a phone screen. Buttons are at least `space-12` high, with `space-6` beside the words, or `space-3` where several share a row. `Add a Song` on Home is `space-16` high, like the search box.
 
 ## The song-line pattern
 
