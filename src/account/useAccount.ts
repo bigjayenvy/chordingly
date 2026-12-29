@@ -28,6 +28,12 @@ export type Account = {
   syncing: boolean
   lastSync?: number
   problem: string
+  /** Says which account this is, without saying whose. */
+  number?: string
+  /** Only for those who approve songs. */
+  toReview?: number
+  /** Asks the server something about this account. Throws a Refused with its status. */
+  call: <T>(method: string, path: string, body?: unknown) => Promise<T>
   /** These throw when they fail. */
   setUp: () => Promise<void>
   enterCode: (text: string) => Promise<boolean>
@@ -44,6 +50,9 @@ export const AccountContext = createContext<Account>({
   email: '',
   syncing: false,
   problem: '',
+  call: async () => {
+    throw new Error('No account')
+  },
   setUp: nothing,
   enterCode: async () => false,
   startAgain: nothing,
@@ -74,8 +83,8 @@ async function ask<T>(method: string, path: string, token?: string, body?: unkno
   return (await response.json()) as T
 }
 
-type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem'>
-const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '' }
+type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview'>
+const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined }
 
 const UNREACHABLE = "We couldn't reach your account. Check your connection and try again."
 
@@ -121,7 +130,8 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     /** Looks at the account and at what this device holds, and shows where things stand. */
     async function look() {
       if (!kept) return
-      const { check } = await ask<AccountInfo>('GET', '', kept.token)
+      const { check, number, toReview } = await ask<AccountInfo>('GET', '', kept.token)
+      show({ number, toReview })
       const vault = kept.code ? await openVault(kept.code) : undefined
       if (check && vault && (await opens(vault, check))) {
         await startSync(check)
@@ -188,6 +198,12 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
 
     return {
       syncNow,
+      async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+        if (!kept) throw new Error('Not signed in')
+        const answer = await ask<T>(method, path, kept.token, body)
+        if (path.startsWith('/review/')) await look()
+        return answer
+      },
       syncSoon,
       async begin(proof: Proof | false | undefined) {
         if (!hasAccounts) return
@@ -273,7 +289,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
   }, [account, proof])
 
   return useMemo(() => {
-    const { setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
-    return { ...shown, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
+    const { call, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
+    return { ...shown, call, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
   }, [shown, account])
 }

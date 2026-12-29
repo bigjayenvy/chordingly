@@ -1,0 +1,398 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useAccount } from '../account/useAccount'
+import { report } from '../published/api'
+import type { Listed, Mine, ToReview } from '../published/protocol'
+import { searchSongs } from '../songs/search'
+import type { Song } from '../songs/types'
+import { Problem, StepPage, TextField } from './AddSong'
+import { SongList } from './SongList'
+import { StackedLine } from './StackedLine'
+import { address, goTo } from './useRoute'
+
+const TRY_AGAIN = "That didn't work. Check your connection and try again."
+
+/** Something from the account's server, and a way to ask for it again. */
+function useAnswer<T>(path: string, ready: boolean) {
+  const { call } = useAccount()
+  const [answer, setAnswer] = useState<T>()
+  const [failed, setFailed] = useState(false)
+  const again = useCallback(
+    () =>
+      call<T>('GET', path).then(
+        (next) => {
+          setAnswer(next)
+          setFailed(false)
+        },
+        () => setFailed(true),
+      ),
+    [call, path],
+  )
+  useEffect(() => {
+    if (ready) void again()
+  }, [ready, again])
+  return { answer, failed, again }
+}
+
+/** Offers one of the player's own songs to everyone. */
+export function PublishSong({ song }: { song: Song }) {
+  const { state, call } = useAccount()
+  const signedIn = state !== 'out' && state !== 'loading'
+  const { answer, failed, again } = useAnswer<{ songs: Mine[] }>('/published', signedIn)
+  const mine = answer?.songs.find((m) => m.source === song.id)
+  const [writer, setWriter] = useState(song.composer ?? '')
+  const [wrote, setWrote] = useState(false)
+  const [allows, setAllows] = useState(false)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [sure, setSure] = useState(false)
+
+  const page = (children: ReactNode) => (
+    <StepPage
+      title="Publish your song"
+      intro={`Show ${song.title} to everyone who uses Chordingly.`}
+      back={() => goTo({ screen: 'song', id: song.id })}
+    >
+      {children}
+    </StepPage>
+  )
+  if (state === 'loading') return page(<p className="body muted">One moment…</p>)
+  if (!signedIn) {
+    return page(
+      <>
+        <p className="body muted">You need an account for this, so you can change your song or take it back later.</p>
+        <a className="button main label" href={address({ screen: 'account' })}>
+          Go to your account
+        </a>
+      </>,
+    )
+  }
+  if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
+
+  const send = async (work: () => Promise<unknown>) => {
+    if (busy) return
+    setBusy(true)
+    setProblem('')
+    try {
+      await work()
+      await again()
+      setSure(false)
+    } catch (error) {
+      const status = (error as { status?: number }).status
+      setProblem(
+        status === 429
+          ? 'You have as many songs waiting as we can take. Try again when some are approved.'
+          : status === 422
+            ? "This song has something we can't publish, such as a very long line or an unclear chord. Edit it and try again."
+            : TRY_AGAIN,
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return page(
+    <>
+      <div role="status" className="publish-state">
+        {mine?.waiting && (
+          <>
+            <h2 className="heading">Waiting for approval</h2>
+            <p className="body muted">
+              {mine.id ? 'The version you published before stays up until then.' : 'Nobody else can see it yet.'}
+            </p>
+          </>
+        )}
+        {mine?.id && !mine.waiting && (
+          <>
+            <h2 className="heading">Your song is out there</h2>
+            <p className="body muted">
+              Everyone can find and play it. If you change it on your device, publish it again to change it for everyone.
+            </p>
+          </>
+        )}
+        {mine?.refused && (
+          <>
+            <h2 className="heading">We couldn't publish this one</h2>
+            <p className="body">{mine.refused}</p>
+          </>
+        )}
+      </div>
+      <form
+        className="step"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!writer.trim()) return setProblem('Add who wrote the song.')
+          if (!wrote || !allows) return setProblem('Tick both boxes first.')
+          const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections } = song
+          const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections }
+          const shown = { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
+          void send(() => call('POST', '/published', { source: song.id, song: shown, agreed: true }))
+        }}
+      >
+        <p className="body muted">
+          This is only for songs you wrote yourself. Please don't send songs by other people. Someone from Chordingly reads each
+          song before it's shown.
+        </p>
+        <TextField name="Written by" placeholder="Your name, or your band's" value={writer} onChange={setWriter} />
+        <Tick on={wrote} onChange={setWrote}>
+          I wrote the words and the music. If others wrote it with me, they agree.
+        </Tick>
+        <Tick on={allows} onChange={setAllows}>
+          Chordingly may show the words, chords and credits to everyone, and people may play it together. I can take it back at
+          any time.
+        </Tick>
+        <Problem>{problem}</Problem>
+        <button className="button main label" aria-disabled={busy}>
+          {mine ? 'Send this version' : 'Send for approval'}
+        </button>
+      </form>
+      {mine &&
+        (sure ? (
+          <div className="step" role="group" aria-label="Take it back">
+            <p className="body">Take this song back? It goes from Chordingly for everyone. It stays on your own devices.</p>
+            <div className="controls-main">
+              <button type="button" className="button label" autoFocus onClick={() => setSure(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="button label"
+                aria-disabled={busy}
+                onClick={() => void send(() => call('DELETE', `/published/${song.id}`))}
+              >
+                Take it back
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="link label back" onClick={() => setSure(true)}>
+            Take it back
+          </button>
+        ))}
+    </>,
+  )
+}
+
+function Tick({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
+  return (
+    <label className="tick body">
+      <input type="checkbox" checked={on} onChange={(event) => onChange(event.target.checked)} />
+      <span>{children}</span>
+    </label>
+  )
+}
+
+function Again({ onAgain }: { onAgain: () => unknown }) {
+  return (
+    <>
+      <Problem>{TRY_AGAIN}</Problem>
+      <button type="button" className="button label" onClick={() => void onAgain()}>
+        Try again
+      </button>
+    </>
+  )
+}
+
+/** For those who approve songs. The server lets nobody else in. */
+export function ReviewSongs() {
+  const { state, number, toReview, call } = useAccount()
+  const reviewer = toReview !== undefined
+  const { answer, failed, again } = useAnswer<ToReview>('/review', reviewer)
+  const decide = async (id: string, body: { version?: number; yes: boolean; reason?: string }) => {
+    try {
+      await call('POST', `/review/${id}`, body)
+    } finally {
+      // Also after a clash, to show the newer version.
+      await again()
+    }
+  }
+  const page = (children: ReactNode) => (
+    <StepPage title="Songs to approve" intro="Nobody sees these until you say yes." back={() => goTo({ screen: 'account' })}>
+      {children}
+    </StepPage>
+  )
+  // Who may review is only known once the server has answered.
+  if (state === 'loading' || (state !== 'out' && !number)) return page(<p className="body muted">One moment…</p>)
+  if (!reviewer) return page(<p className="body">This page is only for people who approve songs.</p>)
+  if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
+  const { waiting, reported } = answer
+  return page(
+    <>
+      {!waiting.length && !reported.length && <p className="heading">All done.</p>}
+      {reported.map(({ id, title, reasons }) => (
+        <section key={id} className="review step" aria-label={`Reports about ${title}`}>
+          <header>
+            <h2 className="heading">{title}</h2>
+            <p className="body muted">{reasons.length === 1 ? 'Reported once' : `Reported ${reasons.length} times`}</p>
+          </header>
+          <ul className="reasons body">
+            {reasons.map((reason, i) => (
+              <li key={i}>{reason}</li>
+            ))}
+          </ul>
+          <a className="link label back" href={address({ screen: 'song', id })}>
+            Open the song
+          </a>
+          <Decide yes="Keep it up" no="Take it down" onDecide={(yes, reason) => decide(id, { yes, reason })} />
+        </section>
+      ))}
+      {waiting.map(({ id, version, song, update }) => (
+        <section key={`${id} ${version}`} className="review step" aria-label={song.title}>
+          <header>
+            <h2 className="heading">{song.title}</h2>
+            <p className="body muted">Written by {song.composer}</p>
+            {song.originalArtist !== song.composer && <p className="body muted">Played by {song.originalArtist}</p>}
+            {update && <p className="body muted">A new version of a song that is already up.</p>}
+          </header>
+          <div className="review-words sheet" role="region" aria-label={`Words and chords of ${song.title}`} tabIndex={0}>
+            {song.sections.map((section, s) => (
+              <div key={s}>
+                <h3 className="label">{section.name}</h3>
+                {section.lines.map((line, i) => (
+                  <div key={i}>
+                    <StackedLine line={line} index={i} still />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <Decide yes="Publish" no="Don't publish" onDecide={(yes, reason) => decide(id, { version, yes, reason })} />
+        </section>
+      ))}
+    </>,
+  )
+}
+
+/** A no always comes with a reason, which the writer gets to read. */
+function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (yes: boolean, reason?: string) => Promise<void> }) {
+  const [saying, setSaying] = useState(false)
+  const [reason, setReason] = useState('')
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const decide = (yes: boolean) => {
+    if (busy) return
+    if (!yes && !reason.trim()) return setProblem('Say why, so the writer knows.')
+    setBusy(true)
+    onDecide(yes, yes ? undefined : reason.trim())
+      .catch((error: { status?: number }) =>
+        setProblem(error.status === 409 ? 'This song has just changed. Look at it again.' : TRY_AGAIN),
+      )
+      .finally(() => setBusy(false))
+  }
+  return (
+    <div className="step">
+      {saying && (
+        <TextField
+          name="Why not? The writer sees this."
+          placeholder="This song was written by someone else"
+          value={reason}
+          onChange={(next) => {
+            setProblem('')
+            setReason(next)
+          }}
+        />
+      )}
+      <Problem>{problem}</Problem>
+      <div className="controls-main">
+        <button type="button" className="button label" aria-disabled={busy} onClick={() => (saying ? decide(false) : setSaying(true))}>
+          {no}
+        </button>
+        {saying ? (
+          <button type="button" className="button label" onClick={() => setSaying(false)}>
+            Cancel
+          </button>
+        ) : (
+          <button type="button" className="button main label" aria-disabled={busy} onClick={() => decide(true)}>
+            {yes}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** On a song by another player. */
+export function ReportSong({ id }: { id: string }) {
+  const [asking, setAsking] = useState(false)
+  const [reason, setReason] = useState('')
+  const [problem, setProblem] = useState('')
+  const [sent, setSent] = useState(false)
+  if (sent) {
+    return (
+      <p role="status" className="body">
+        Thanks for telling us. We'll look at it.
+      </p>
+    )
+  }
+  if (!asking) {
+    return (
+      <button type="button" className="link label back" onClick={() => setAsking(true)}>
+        Report this song
+      </button>
+    )
+  }
+  return (
+    <form
+      className="step"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!reason.trim()) return setProblem("Tell us what's wrong with it.")
+        report(id, reason.trim()).then(
+          () => setSent(true),
+          () => setProblem(TRY_AGAIN),
+        )
+      }}
+    >
+      <TextField
+        name="What's wrong with this song?"
+        placeholder="It was written by someone else"
+        value={reason}
+        problem={problem}
+        onChange={(next) => {
+          setProblem('')
+          setReason(next)
+        }}
+      />
+      <button className="button label">Send report</button>
+    </form>
+  )
+}
+
+/** All songs by players, with a search of their own. */
+export function PlayersSongs({ list }: { list: Listed[] }) {
+  const [query, setQuery] = useState('')
+  const found = query.trim() ? searchSongs(list, query) : list
+  return (
+    <StepPage title="Songs by players" intro="Written by people who use Chordingly." back={() => goTo({ screen: 'home' })}>
+      <input
+        type="search"
+        className="search body"
+        placeholder="Search these songs"
+        aria-label="Search these songs"
+        autoComplete="off"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {found.length ? <SongList name={query.trim() ? 'Songs found' : 'Newest first'} songs={found} /> : <p className="body muted">No songs found.</p>}
+    </StepPage>
+  )
+}
+
+/** While a song by a player is on its way, or can't be shown. */
+export function OpeningSong({ state, onAgain }: { state?: 'gone' | 'unreachable'; onAgain: () => void }) {
+  return (
+    <StepPage
+      title={state === 'gone' ? "This song isn't here any more" : state ? "We couldn't get this song" : 'Opening…'}
+      screen="Song"
+      intro={state === 'gone' ? 'The writer may have taken it back.' : state ? 'Check your connection and try again.' : ''}
+      back={() => goTo({ screen: 'home' })}
+    >
+      {state === 'unreachable' && (
+        <button type="button" className="button label" onClick={onAgain}>
+          Try again
+        </button>
+      )}
+    </StepPage>
+  )
+}

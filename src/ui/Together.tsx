@@ -8,6 +8,7 @@ import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
 import { demoSong, librarySongs } from '../songs/library'
 import { describe } from '../songs/sets'
+import { fetchSong, isPublished } from '../published/api'
 import type { Song } from '../songs/types'
 import { readSetting, writeSetting } from '../storage/settings'
 import { StepPage, TextField } from './AddSong'
@@ -126,18 +127,36 @@ function LeaderName({ onDone }: { onDone: (name: string) => void }) {
 
 const shareable = [...librarySongs, demoSong]
 
+/** A song that may be shared. One by a player is fetched, as it may not be on this phone. */
+function useSharedSong(id = '') {
+  const included = shareable.find((song) => song.id === id)
+  const [fetched, setFetched] = useState<Song>()
+  useEffect(() => {
+    if (!isPublished(id)) return
+    let current = true
+    fetchSong(id).then(
+      (song) => current && song !== 'gone' && setFetched(song),
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [id])
+  return included ?? (fetched?.id === id ? fetched : undefined)
+}
+
 /** The leader's screen, on someone else's phone. It has no controls. */
 export function JoinGroup({ code }: { code: string }) {
   useScreen('Playing together')
   useWakeLock(true)
   const following = useFollow(code)
   const { state, name, shared } = following
+  const place = shared && 'songId' in shared ? shared : undefined
+  const song = useSharedSong(place?.songId)
 
   if (state === 'gone') return <Over title="That's it for now." text="This group has ended. Ask for a new link to join another." />
   if (state === 'full') return <Over title="This group is full." text="Try again when someone has left." />
 
-  const place = shared && 'songId' in shared ? shared : undefined
-  const song = shareable.find((s) => s.id === place?.songId)
   if (shared?.stage === 'song' && song && shared.playback.status !== 'ready') {
     // A new song, key or capo starts afresh. A new speed or place doesn't.
     return <FollowSong key={[song.id, shared.key, shared.capo].join()} {...{ following, song, shared }} />
@@ -154,6 +173,8 @@ export function JoinGroup({ code }: { code: string }) {
             <h1 className="title">{name} is playing a song of their own.</h1>
             <p className="body muted">It stays on their phone. The next shared song shows here by itself.</p>
           </>
+        ) : place && !song && isPublished(place.songId) ? (
+          <h1 className="title">Getting the song…</h1>
         ) : place && !song ? (
           <>
             <h1 className="title">This phone doesn't have that song yet.</h1>

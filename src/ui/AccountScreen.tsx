@@ -3,7 +3,7 @@ import { goToGoogle } from '../account/signIn'
 import { hasAccounts, useAccount } from '../account/useAccount'
 import { Problem, StepPage, TextField } from './AddSong'
 import { CopyButton, QrCode } from './QrCode'
-import { goTo } from './useRoute'
+import { address, goTo } from './useRoute'
 
 /** Where a scanned code waits while the player signs in. This tab only. */
 export const KEY_WAITING = 'key-waiting'
@@ -32,7 +32,13 @@ export function AccountScreen() {
       {state === 'new' && <SetUp />}
       {state === 'locked' && <EnterCode />}
       {state === 'on' && <Synced />}
+      {Boolean(account.toReview) && (
+        <a className="button label" href={address({ screen: 'review' })}>
+          Songs to approve: {account.toReview}
+        </a>
+      )}
       <Leave />
+      {account.number && <p className="small muted account-number">Account number: {account.number}</p>}
     </>,
   )
 }
@@ -214,7 +220,7 @@ function Leave() {
   if (asking === 'delete') {
     return (
       <Sure
-        question="Delete your account and everything synced to it? You can't undo this. Songs already on your devices stay there."
+        question="Delete your account, everything synced to it and the songs you published? You can't undo this. Songs already on your devices stay there."
         yes="Delete account"
         onYes={deleteAccount}
         onNo={() => setAsking('')}

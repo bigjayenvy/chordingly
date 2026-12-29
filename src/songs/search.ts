@@ -10,15 +10,17 @@ function simplify(text: string) {
     .trim()
 }
 
+type Titled = Pick<Song, 'title' | 'originalArtist' | 'composer'>
+
 /**
  * Songs whose title or credits hold every word of the search. Titles come
  * first, so a song called "Newton" beats one written by a Newton.
  */
-export function searchSongs(songs: Song[], query: string): Song[] {
+export function searchSongs<T extends Titled>(songs: T[], query: string): T[] {
   const wanted = simplify(query)
   if (!wanted) return []
   const words = wanted.split(' ')
-  const rank = (song: Song) => {
+  const rank = (song: T) => {
     const title = simplify(song.title)
     if (title.startsWith(wanted)) return 0
     if (words.every((w) => title.includes(w))) return 1

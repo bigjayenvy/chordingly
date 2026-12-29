@@ -1,22 +1,28 @@
-import type { ReactNode } from 'react'
 import logoOnDark from '../../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../../brand/logos/logo-on-light.svg'
 import { hasAccounts, useAccount } from '../account/useAccount'
 import { useGroup } from '../group/useGroup'
 import { searchSongs, webSearchUrl } from '../songs/search'
 import { songCount, type SetList } from '../songs/sets'
+import { listed, type Listed } from '../published/protocol'
 import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
+import { SongList } from './SongList'
 import { ThemeSwitch } from './ThemeSwitch'
 import { peopleFollowing } from './Together'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
+
+/** How many songs by players Home shows. */
+const NEWEST = 5
 
 type Props = {
   songs: Song[]
   library: Song[]
   recent: Song[]
   demo: Song
+  /** Songs by other players, newest first. */
+  published: Listed[]
   sets: SetList[]
   query: string
   onQuery: (query: string) => void
@@ -25,10 +31,10 @@ type Props = {
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, library, recent, demo, sets, query, onQuery, onDemo, theme, onTheme }: Props) {
+export function Home({ songs, library, recent, demo, published, sets, query, onQuery, onDemo, theme, onTheme }: Props) {
   useScreen()
   const searching = query.trim() !== ''
-  const found = searchSongs(songs, query)
+  const found = searchSongs([...songs.map(listed), ...published.filter((p) => !songs.some((s) => s.id === p.id))], query)
 
   return (
     <main className="page home">
@@ -88,9 +94,16 @@ export function Home({ songs, library, recent, demo, sets, query, onQuery, onDem
       {!searching && (
         <>
           <Sharing />
-          {recent.length > 0 && <SongList name="Recent" songs={recent} />}
+          {recent.length > 0 && <SongList name="Recent" songs={recent.map(listed)} />}
           {sets.length > 0 && <SetLists sets={sets} />}
-          <SongList name="Ready to play" songs={library} />
+          <SongList name="Ready to play" songs={library.map(listed)} />
+          {published.length > 0 && (
+            <SongList
+              name="Songs by players"
+              songs={published.slice(0, NEWEST)}
+              more={published.length > NEWEST ? { href: address({ screen: 'players' }), text: 'See all songs by players' } : undefined}
+            />
+          )}
           {sets.length === 0 && <SetLists sets={sets} />}
           {hasAccounts && <AccountLink />}
           <ThemeSwitch theme={theme} onChange={onTheme} />
@@ -106,7 +119,7 @@ export function Home({ songs, library, recent, demo, sets, query, onQuery, onDem
 }
 
 function AccountLink() {
-  const { state, problem } = useAccount()
+  const { state, problem, toReview } = useAccount()
   return (
     <section aria-label="Your account">
       <h2 className="heading">Your account</h2>
@@ -120,6 +133,11 @@ function AccountLink() {
       <a className="link label back" href={address({ screen: 'account' })}>
         {state === 'out' ? 'Sync your songs' : 'See your account'}
       </a>
+      {Boolean(toReview) && (
+        <a className="link label back" href={address({ screen: 'review' })}>
+          Songs to approve: {toReview}
+        </a>
+      )}
     </section>
   )
 }
@@ -161,34 +179,4 @@ function SetLists({ sets }: { sets: SetList[] }) {
       </a>
     </section>
   )
-}
-
-function SongList({ name, songs }: { name: string; songs: Song[] }): ReactNode {
-  return (
-    <section aria-label={name}>
-      <h2 className="heading">{name}</h2>
-      <ul className="songs">
-        {songs.map((song) => (
-          <li key={song.id}>
-            <a className="song" href={address({ screen: 'song', id: song.id })}>
-              <span className="label">{song.title}</span>
-              <span className="small muted song-credit">{shortCredit(song)}</span>
-              <span className="small muted song-chords">{chordCount(song)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** "John Newton (words), traditional tune" is just "John Newton" in a list. */
-function shortCredit({ composer, originalArtist }: Song) {
-  return (composer ?? originalArtist ?? '').split(' (')[0]
-}
-
-function chordCount({ sections }: Song) {
-  const names = sections.flatMap((s) => s.lines).flatMap((l) => l.chords.map((c) => c.name))
-  const count = new Set(names).size
-  return count === 1 ? '1 chord' : `${count} chords`
 }

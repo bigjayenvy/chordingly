@@ -8,12 +8,21 @@ import {
   type SyncAnswer,
   type SyncMessage,
 } from '../../src/account/protocol'
+import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
 import { whoSignedIn, type SignInEnv } from './google'
+import type { Shelf } from './shelf'
 
 // One Account for each person. It holds locked records it can't read, and not
 // the person's name or email.
 
-export type AccountEnv = SignInEnv & { ACCOUNTS: DurableObjectNamespace<Account> }
+export type AccountEnv = SignInEnv & {
+  ACCOUNTS: DurableObjectNamespace<Account>
+  SHELF: DurableObjectNamespace<Shelf>
+  /** The account numbers of those who approve songs, with spaces between. */
+  REVIEWERS: string
+  /** The same, for the tests. */
+  TEST_REVIEWERS?: string
+}
 
 const DAY = 24 * 60 * 60 * 1000
 const SIGNED_IN_FOR = 90 * DAY
@@ -28,8 +37,8 @@ const hex = (bytes: ArrayBuffer | Uint8Array) =>
   [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 const digest = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
 
-const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-const refuse = (status: number, error: string) => answer({ error }, status)
+export const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+export const refuse = (status: number, error: string) => answer({ error }, status)
 
 /** Everything under /account. */
 export async function handleAccount(request: Request, env: AccountEnv): Promise<Response> {
@@ -62,9 +71,42 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   const mine = account(env, userId)
   if (!(await mine.isSignedIn(session))) return refuse(401, 'Not signed in')
 
+  const reviewer = `${env.REVIEWERS} ${env.TEST_REVIEWERS ?? ''}`.split(' ').includes(userId)
+  const shelf = theShelf(env)
+  const [, source] = what.match(/^DELETE \/account\/published\/([\w-]{1,64})$/) ?? []
+  if (source) {
+    await shelf.takeBack(userId, source)
+    return answer({})
+  }
+  const [, id] = what.match(/^POST \/account\/review\/(pub-[0-9a-f-]{36})$/) ?? []
+  if (id && reviewer) {
+    const { version, yes, reason } = (await body()) ?? {}
+    const why = cleanText(reason, LONGEST_REASON)
+    if (typeof yes !== 'boolean' || (!yes && !why)) return refuse(400, 'Not understood')
+    if (version === undefined) await shelf.answerReports(id, yes, why)
+    else if (typeof version !== 'number') return refuse(400, 'Not understood')
+    else if (!(await shelf.decide(id, version, yes, why))) return refuse(409, 'Changed')
+    return answer({})
+  }
+
   switch (what) {
     case 'GET /account':
-      return answer(await mine.info())
+      return answer({
+        check: await mine.check(),
+        number: userId,
+        ...(reviewer && { toReview: await shelf.waitingCount() }),
+      } satisfies AccountInfo)
+    case 'GET /account/published':
+      return answer({ songs: await shelf.mine(userId) })
+    case 'POST /account/published': {
+      const { source, song, agreed } = (await body()) ?? {}
+      if (typeof source !== 'string' || !/^[\w-]{1,64}$/.test(source) || agreed !== true) return refuse(400, 'Not understood')
+      const clean = cleanSong(song, 'new')
+      if (!clean) return refuse(422, 'Not a whole song')
+      return (await shelf.submit(userId, source, clean)) ? answer({}) : refuse(429, 'Too many')
+    }
+    case 'GET /account/review':
+      return reviewer ? answer(await shelf.toReview()) : refuse(404, 'Not found')
     case 'PUT /account/check': {
       const { check } = (await body()) ?? {}
       if (typeof check !== 'string' || !check || check.length > 200) return refuse(400, 'Not understood')
@@ -84,12 +126,14 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       await mine.startAgain()
       return answer({})
     case 'DELETE /account':
+      await shelf.takeBack(userId)
       await mine.deleteAll()
       return answer({})
   }
   return refuse(404, 'Not found')
 }
 
+export const theShelf = (env: AccountEnv) => env.SHELF.get(env.SHELF.idFromName('published'))
 const account = (env: AccountEnv, userId: string) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName(userId))
 
 function readSync(raw: Record<string, unknown> | undefined): SyncMessage | undefined {
@@ -139,8 +183,8 @@ export class Account extends DurableObject<AccountEnv> {
     await this.ctx.storage.put('sessions', others)
   }
 
-  async info(): Promise<AccountInfo> {
-    return { check: await this.ctx.storage.get<string>('check') }
+  check() {
+    return this.ctx.storage.get<string>('check')
   }
 
   /** Only once, so two devices can't each lock with a key of their own. */

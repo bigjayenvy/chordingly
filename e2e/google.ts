@@ -1,10 +1,13 @@
-import { createPrivateKey, createSign, generateKeyPairSync } from 'node:crypto'
+import { createHash, createPrivateKey, createSign, generateKeyPairSync } from 'node:crypto'
 import type { BrowserContext } from '@playwright/test'
 
 // Stands in for Google. The key is made anew for each run, and the server is
 // told to trust it only while testing.
 
 export const CLIENT_ID = 'test-client'
+/** The person who approves songs in the tests. */
+export const REVIEWER = 'the-owner'
+export const accountNumber = (person: string) => createHash('sha256').update(`google:${person}`).digest('hex')
 
 /** Called by the Playwright config, before the server starts. */
 export function makeTestKey() {

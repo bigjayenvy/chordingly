@@ -1110,3 +1110,50 @@ button.song {
   user-select: all;
   -webkit-user-select: all;
 }
+
+.account-number {
+  overflow-wrap: anywhere;
+}
+
+/* Publishing */
+
+.publish-state:empty {
+  display: none;
+}
+
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+  cursor: pointer;
+}
+
+.tick input {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.review {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.review-words {
+  display: grid;
+  gap: var(--space-4);
+  max-height: 60vh;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: auto;
+}
+
+.reasons {
+  padding-inline-start: var(--space-6);
+  overflow-wrap: anywhere;
+}

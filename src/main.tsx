@@ -6,6 +6,7 @@ import { takeAnswer } from './account/signIn'
 import { App } from './App'
 import { GroupProvider } from './ui/GroupProvider'
 import { loadSets } from './storage/sets'
+import { loadPublished } from './storage/published'
 import { loadOwnSongs } from './storage/songs'
 import { applyTheme, loadTheme } from './theme/theme'
 
@@ -13,13 +14,13 @@ import { applyTheme, loadTheme } from './theme/theme'
 const proof = takeAnswer()
 
 // Read the saved theme before the first paint of the app, so it never flashes.
-const [theme, ownSongs, sets] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets()])
+const [theme, ownSongs, sets, published] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets(), loadPublished()])
 applyTheme(theme)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GroupProvider>
-      <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} proof={proof} />
+      <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} initialPublished={published} proof={proof} />
     </GroupProvider>
   </StrictMode>,
 )

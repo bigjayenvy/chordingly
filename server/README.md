@@ -1,10 +1,12 @@
 # Chordingly server
 
-It does two jobs, group play and accounts. See `docs/SPEC.md`, Phases 3 and 4.
+It does three jobs: group play, accounts and published songs. See `docs/SPEC.md`, Phases 3 and 4.
 
 **Group play** links the phones in a group. It passes on the leader's name and which song they are on, and where. It never sees words, chords or titles.
 
 **Accounts** keep each player's songs and sets, locked on their device with a key the server never gets. It stores no names or emails. Signing in is checked against Google's public keys, using the client id in `src/account/google.ts`.
+
+**Published songs** are ones that players wrote and chose to show to everyone. A reviewer approves each one first. To add a reviewer, put their account number, from the bottom of Your account, in `REVIEWERS` in `wrangler.jsonc`.
 
 ## On your computer
 

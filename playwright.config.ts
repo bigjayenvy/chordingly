@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { CLIENT_ID, makeTestKey } from './e2e/google'
+import { accountNumber, CLIENT_ID, makeTestKey, REVIEWER } from './e2e/google'
 
 makeTestKey()
 
@@ -27,6 +27,7 @@ export default defineConfig({
       CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
       TEST_CLIENT_ID: CLIENT_ID,
       TEST_KEYS: process.env.TEST_KEYS!,
+      TEST_REVIEWERS: accountNumber(REVIEWER),
     },
     reuseExistingServer: false,
   }],

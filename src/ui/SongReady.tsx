@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { keyChoices } from '../chords/names'
+import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { saveKey, saveView, type SongPreferences, type View } from '../player/preferences'
 import type { Song } from '../songs/types'
+import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
+import { ReportSong } from './Publish'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
@@ -88,12 +91,13 @@ export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
       <button className="button main label" onClick={onPlay}>
         Play
       </button>
-      {own && <OwnSong onEdit={() => own.onEdit(saved.bpm ?? song.bpm)} onDelete={own.onDelete} />}
+      {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm)} onDelete={own.onDelete} />}
+      {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>
   )
 }
 
-function OwnSong({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => Promise<void> }) {
+function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onDelete: () => Promise<void> }) {
   const [asking, setAsking] = useState(false)
   const [failed, setFailed] = useState(false)
   if (!asking) {
@@ -102,6 +106,11 @@ function OwnSong({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => Pro
         <button className="link label" onClick={onEdit}>
           Edit song
         </button>
+        {hasAccounts && (
+          <a className="link label" href={address({ screen: 'publish', id })}>
+            Publish song
+          </a>
+        )}
         <button className="link label" onClick={() => setAsking(true)}>
           Delete song
         </button>

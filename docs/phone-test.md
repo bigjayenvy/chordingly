@@ -27,6 +27,7 @@ Write down the phone, its system version and what happened.
 | 17 | Turn the other phone's signal off for 20 seconds, then on | It says so, and catches up by itself |
 | 18 | Turn on sync, add a song, then add a second device with the QR code | The song is on both, and an edit on one reaches the other |
 | 19 | Change a song in aeroplane mode, then turn the signal on | The change reaches the other device by itself |
+| 20 | Publish a song you wrote, and approve it from the owner's account | It shows under `Songs by players` on another phone only after you approve it |
 
 On an iPhone, install the app before adding songs. The installed app doesn't share songs with Safari.
 

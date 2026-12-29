@@ -71,7 +71,8 @@ test('paste, check, details, tempo, play, and it is still there next time', asyn
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 
   for (const request of requests) {
-    expect(request.startsWith(baseURL!)).toBe(true)
+    // Apart from asking for the list of songs by players.
+    expect(request.startsWith(baseURL!) || request === 'http://localhost:8787/songs', request).toBe(true)
     expect(request).not.toMatch(/sparks|climbing|campfire/i)
   }
 })
