@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { guessKey } from '../src/chords/guessKey'
 import { addTap, tappedBpm } from '../src/player/tapTempo'
-import { changeKind, isClear, moveChord, readPasted, toSections } from '../src/songs/paste'
+import { changeKind, isClear, moveChord, readPasted, toSections, withoutChordWords } from '../src/songs/paste'
 import { draftOf, toSong } from '../src/songs/draft'
 import { demoSong, librarySongs } from '../src/songs/library'
 import tinySun from '../songs/tiny-sun.cho?raw'
@@ -42,6 +42,44 @@ describe('chords over lyrics', () => {
       expect([line, kinds(line)]).toEqual([line, 'c'])
     for (const line of ['Am I the one', 'A long time ago', 'Am I', 'Go', 'Do', 'A fire', 'Bad Dad', 'Go Go Go', 'I am', 'Be'])
       expect([line, kinds(line)]).toEqual([line, 'l'])
+  })
+
+  describe('text with marks for bold and italic', () => {
+    const MARKED = '**[Chorus]**\n***E G#m7***\nLanterns drifting over the quiet water\n***C#m7 Bsus4 A***\nNobody hurries tonight'
+    it('puts the chords over the words, shared between them', () => {
+      expect(sections(MARKED)[0]!.name).toBe('Chorus')
+      expect(inline(MARKED)).toEqual([
+        '[E]Lanterns drifting [G#m7]over the quiet water',
+        '[C#m7]Nobody [Bsus4]hurries [A]tonight',
+      ])
+    })
+    it('does the same with a blank line between every two lines', () => {
+      expect(inline(MARKED.replaceAll('\n', '\n\n'))).toEqual(inline(MARKED))
+    })
+    it.each(['*G*      *D*', '__G      D__', '**G      D', 'G      D**'])('keeps the columns of %s', (chords) =>
+      expect(inline(`${chords}\nSparks are`)).toEqual(['[G]Sparks [D]are']),
+    )
+    it('leaves words and plain sheets alone', () => {
+      expect(inline('G D\nSparks are climbing to the sky')).toEqual(['[G]Sp[D]arks are climbing to the sky'])
+      expect(inline('G\nSparks* are 2 * 3 snake_case_word')).toEqual(['[G]Sparks* are 2 * 3 snake_case_word'])
+      expect(inline('G\n*Sparks* are')).toEqual(['[G]Sparks are'])
+      expect(kinds('## Chorus\nG\nSparks')).toBe('scl')
+    })
+    it('repairs a song that was saved wrongly, and leaves others as they are', () => {
+      const words = (lyric: string) => ({ lyric, chords: [] })
+      const wrong = [
+        { name: 'Intro', lines: [words('***E A***')] },
+        { name: 'Chorus', lines: [words('***E G#m7***'), words('Lanterns drifting over the quiet water'), words('Nobody hurries')] },
+      ]
+      const [intro, chorus] = withoutChordWords(wrong)
+      expect(intro!.lines).toEqual([{ lyric: '', chords: [{ name: 'E', at: 0 }, { name: 'A', at: 2 }] }])
+      expect(chorus!.lines).toEqual([
+        { lyric: 'Lanterns drifting over the quiet water', chords: [{ name: 'E', at: 0 }, { name: 'G#m7', at: 18 }] },
+        words('Nobody hurries'),
+      ])
+      expect(withoutChordWords(chorus ? [intro!, chorus] : [])).toEqual([intro, chorus])
+      expect(withoutChordWords(demoSong.sections)).toBe(demoSong.sections)
+    })
   })
 
   it('keeps an unclear chord and marks it', () => {

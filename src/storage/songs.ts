@@ -1,4 +1,4 @@
-import { withoutNotes } from '../songs/paste'
+import { withoutChordWords, withoutNotes } from '../songs/paste'
 import type { Song } from '../songs/types'
 import { withStore } from './db'
 
@@ -8,8 +8,9 @@ import { withStore } from './db'
 export async function loadOwnSongs(): Promise<Song[]> {
   try {
     const songs = await withStore<Song[]>('songs', 'readonly', (store) => store.getAll())
-    // Songs saved before we could tell notes from words still hold their notes.
-    return songs.map((song) => ({ ...song, sections: withoutNotes(song.sections) }))
+    // Songs saved before we could tell notes from words still hold their notes,
+    // and some hold chords that were taken for words.
+    return songs.map((song) => ({ ...song, sections: withoutNotes(withoutChordWords(song.sections)) }))
   } catch {
     return []
   }
