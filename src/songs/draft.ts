@@ -1,5 +1,6 @@
 import { guessKey } from '../chords/guessKey'
 import { keyChoices } from '../chords/names'
+import { movedRows } from './moveKey'
 import { readPasted, toRows, toSections, type Row } from './paste'
 import type { Song } from './types'
 
@@ -29,6 +30,8 @@ export type Draft = {
   bpm?: number
   /** The key a saved song's chords are in, to move them when its key is changed. */
   chordsKey?: string
+  /** The new key was a correction, so the chords stay as they are. */
+  keepChords?: boolean
   /** The bars per line came with the song or were chosen, so leave them alone. */
   barsKnown?: boolean
   /** The same for the time signature. */
@@ -82,6 +85,18 @@ export function draftOf(song: Song, bpm: number): Draft {
     barsKnown: true,
     timeKnown: true,
   }
+}
+
+/** The rows in the key that was chosen, when that is another one they can move to. */
+export const rowsInNewKey = ({ rows, chordsKey, details }: Draft): Row[] | undefined =>
+  chordsKey && details.key && chordsKey !== details.key ? movedRows(rows, chordsKey, details.key) : undefined
+
+/** Moves the chords to a newly chosen key, unless they should stay. */
+export function settled(draft: Draft): Draft {
+  const { chordsKey, keepChords, details } = draft
+  if (!chordsKey || chordsKey === details.key) return draft
+  const rows = (!keepChords && rowsInNewKey(draft)) || draft.rows
+  return { ...draft, rows, chordsKey: details.key || undefined, keepChords: undefined }
 }
 
 /** The song's sections by name, and how fast each is played if that was set. */

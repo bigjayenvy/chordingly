@@ -149,6 +149,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   /** From the player: the speed of the player's own song is part of the song. */
   async function changeTempo(playing: Song, bpm: number) {
     const changed = withTempo(playing, bpm)
+    // What was being edited has the old speed, so start from the song again.
+    setEdit(undefined)
     setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
     await clearTempo(changed.id)
     // Without room to save, it still counts until the app is closed.
@@ -178,6 +180,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'edit' && song && ownSongs.includes(song)) {
     return (
       <AddSong
+        key={song.id}
         step={route.step}
         editing={song.id}
         // After a reload the changes are gone, so start from the saved song.

@@ -4,19 +4,17 @@ import { readDraft, type Draft } from '../songs/draft'
 import { addChord, addLine, duplicate, removeRows, rowsOfLine, setChords, setWords } from '../songs/editRows'
 import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row } from '../songs/paste'
 import type { Section } from '../songs/types'
-import { Problem, StepPage } from './AddSong'
+import { Problem, StepPage, type SharedProps } from './AddSong'
 import { Icon } from './Icon'
 import { LineEditor } from './LineEditor'
 import { StackedLine } from './StackedLine'
-import { Steps } from './Steps'
-import type { EditStep } from './useRoute'
 
-type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void; onJump: (step: EditStep) => void }
+type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void } & SharedProps
 /** `focus` moves the cursor there, for new lines and for keyboards. */
 type Selected = { row: number; chord?: number; focus?: boolean }
 
 /** Shows what we read, and lets every chord and line be put right. */
-export function CheckSong({ draft, onDraft, onNext, onJump }: Props) {
+export function CheckSong({ draft, onDraft, onNext, steps, onDone }: Props) {
   const { rows, skippedTabs } = draft
   const [selected, setSelected] = useState<Selected>()
   const [problem, setProblem] = useState('')
@@ -247,7 +245,7 @@ export function CheckSong({ draft, onDraft, onNext, onJump }: Props) {
     const { rows } = tidied()
     setRows(rows)
     const good = toSections(rows).length > 0
-    if (!good) setProblem('There are no lines left to play. Go back and paste the song again.')
+    if (!good) setProblem(onDone ? 'There are no lines left to play. Add one, or undo your changes.' : 'There are no lines left to play. Go back and paste the song again.')
     return good
   }
 
@@ -265,8 +263,8 @@ export function CheckSong({ draft, onDraft, onNext, onJump }: Props) {
 
   return (
     <StepPage
-      title="Does this look right?"
-      steps={<Steps at="check" onJump={(step) => leave() && onJump(step)} />}
+      title={onDone ? 'Edit song' : 'Does this look right?'}
+      steps={steps}
       intro={
         <>
           <p role="status">
@@ -335,10 +333,10 @@ export function CheckSong({ draft, onDraft, onNext, onJump }: Props) {
         type="button"
         className="button main label"
         onClick={() => {
-          if (leave()) onNext()
+          if (leave()) (onDone ?? onNext)()
         }}
       >
-        Looks right
+        {onDone ? 'Done editing' : 'Looks right'}
       </button>
     </StepPage>
   )

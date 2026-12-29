@@ -415,7 +415,8 @@ export function toSections(rows: Row[]): Section[] {
       sections.push({ name: block.name || NO_HEADING, lines: [], ...(bpm && { bpm }) })
     } else if (block.line.lyric || block.line.chords.length || block.line.tab) {
       if (!sections.length) sections.push({ name: NO_HEADING, lines: [] })
-      sections.at(-1)!.lines.push(block.line)
+      // A chord that has no name yet isn't one.
+      sections.at(-1)!.lines.push({ ...block.line, chords: block.line.chords.filter((chord) => chord.name) })
     }
   }
   return withoutNotes(sections)

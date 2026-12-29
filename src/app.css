@@ -1165,6 +1165,18 @@ ul.check-card > .editing {
   background: var(--ground);
 }
 
+.autosave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.autosave .controls-main {
+  width: 100%;
+}
+
 .bar-dashes {
   display: flex;
   flex-wrap: wrap;

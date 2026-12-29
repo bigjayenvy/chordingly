@@ -35,6 +35,8 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM. `Different speeds for sections` gives a section its own BPM, such as a slow intro. Sections with the same name share it.
 5. Save on the device and open Song ready.
 
+**Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
+
 ### 3. Song ready
 Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it.
 - Hide a credit row when it is empty.
