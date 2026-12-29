@@ -1,3 +1,4 @@
+import type { Playback } from '../group/protocol'
 import { highlightAt, lineAt, type Timeline } from './timeline'
 
 export const BPM_STEP = 2
@@ -34,12 +35,37 @@ export class Transport {
   #time = 0
   /** Where the count-in hands over to the song. */
   #entry = 0
+  #onChange?: () => void
 
   /** `now` returns milliseconds from a clock that never goes backwards. */
   constructor(timeline: Timeline, bpm: number, now: () => number = () => performance.now()) {
     this.#timeline = timeline
     this.#bpm = clampBpm(bpm)
     this.#now = now
+  }
+
+  /** Calls back whenever the song is started, stopped, moved or changes speed. */
+  onChange(callback: () => void) {
+    this.#onChange = callback
+    return () => {
+      this.#onChange = undefined
+    }
+  }
+
+  /** Where the song is, for another device to follow. */
+  playback(): Playback {
+    this.#settle()
+    const time = this.#now()
+    return { status: this.#status, beat: this.#position(time), entry: this.#entry, time }
+  }
+
+  /** Copies another device's place and speed. */
+  follow({ status, beat, entry, time }: Playback, bpm: number) {
+    this.#bpm = clampBpm(bpm)
+    this.#status = status
+    this.#beat = beat
+    this.#entry = entry
+    this.#time = time
   }
 
   /** Starts or resumes, always after a count-in. */
@@ -55,6 +81,7 @@ export class Transport {
     // Pausing during the count-in goes back to the place it was leading to.
     this.#beat = Math.max(this.#position(), this.#entry)
     this.#status = 'paused'
+    this.#onChange?.()
   }
 
   toggle() {
@@ -73,6 +100,7 @@ export class Transport {
     } else {
       this.#beat = line.start
       this.#status = 'paused'
+      this.#onChange?.()
     }
   }
 
@@ -91,6 +119,7 @@ export class Transport {
       this.#time = now
     }
     this.#bpm = clampBpm(bpm)
+    this.#onChange?.()
   }
 
   slower() {
@@ -160,6 +189,7 @@ export class Transport {
     this.#beat = entry - COUNT_IN
     this.#time = this.#now()
     this.#status = 'running'
+    this.#onChange?.()
   }
 
   /**

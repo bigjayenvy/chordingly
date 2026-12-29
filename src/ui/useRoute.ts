@@ -7,10 +7,10 @@ export type EditStep = 'check' | 'details' | 'tempo'
 export type AddStep = 'paste' | EditStep
 /** Screens inside one set. `end` comes after its last song. */
 export type SetRoute = { screen: 'set'; setId: string } & (
-  | { step: 'list' | 'songs' | 'end' }
+  | { step: 'list' | 'songs' | 'together' | 'end' }
   | { step: 'song' | 'next' | 'play'; songId: string }
 )
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 function subscribe(changed: () => void) {
   window.addEventListener('hashchange', changed)
@@ -23,16 +23,18 @@ export function useRoute(): Route {
   if (adding) return { screen: 'add', step: step as AddStep }
   const [, edited, editStep] = hash.match(/^#\/edit\/([\w-]+)\/(check|details|tempo)$/) ?? []
   if (edited) return { screen: 'edit', id: edited, step: editStep as EditStep }
+  const [, code] = hash.match(/^#\/join\/(\w+)$/) ?? []
+  if (code) return { screen: 'join', code: code.toLowerCase() }
   if (hash === '#/new-set') return { screen: 'new-set' }
   const [, adds] = hash.match(/^#\/add-to-set\/([\w-]+)$/) ?? []
   if (adds) return { screen: 'add-to-set', id: adds }
-  const [, setId, setStep, songId] = hash.match(/^#\/set\/([\w-]+)(?:\/(songs|end|song|next|play)(?:\/([\w-]+))?)?$/) ?? []
+  const [, setId, setStep, songId] = hash.match(/^#\/set\/([\w-]+)(?:\/(songs|together|end|song|next|play)(?:\/([\w-]+))?)?$/) ?? []
   if (setId) {
     if (songId) return { screen: 'set', setId, step: setStep as 'song' | 'next' | 'play', songId }
-    return { screen: 'set', setId, step: setStep === 'songs' || setStep === 'end' ? setStep : 'list' }
+    return { screen: 'set', setId, step: setStep === 'songs' || setStep === 'together' || setStep === 'end' ? setStep : 'list' }
   }
-  const [, screen, id] = hash.match(/^#\/(song|play)\/([\w-]+)$/) ?? []
-  return id ? { screen: screen as 'song' | 'play', id } : { screen: 'home' }
+  const [, screen, id] = hash.match(/^#\/(song|play|together)\/([\w-]+)$/) ?? []
+  return id ? { screen: screen as 'song' | 'play' | 'together', id } : { screen: 'home' }
 }
 
 export function address(route: Route) {
@@ -40,6 +42,7 @@ export function address(route: Route) {
   if (route.screen === 'add') return route.step === 'paste' ? '#/add' : `#/add/${route.step}`
   if (route.screen === 'edit') return `#/edit/${route.id}/${route.step}`
   if (route.screen === 'new-set') return '#/new-set'
+  if (route.screen === 'join') return `#/join/${route.code}`
   if (route.screen === 'set') {
     const step = route.step === 'list' ? '' : `/${route.step}`
     return `#/set/${route.setId}${step}${'songId' in route ? `/${route.songId}` : ''}`

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { keyChoices } from '../chords/names'
+import { canPlayTogether, canShare } from '../group/useGroup'
 import { saveKey, saveView, type SongPreferences, type View } from '../player/preferences'
 import type { Song } from '../songs/types'
 import { Problem } from './AddSong'
@@ -74,9 +75,16 @@ export function SongReady({ song, saved, own, onPlay, onBack }: Props) {
           </dd>
         </div>
       </dl>
-      <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
-        Add to set
-      </a>
+      <div className="controls-main">
+        <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
+          Add to set
+        </a>
+        {canPlayTogether && canShare(song) && (
+          <a className="button label" href={address({ screen: 'together', id: song.id })}>
+            Play together
+          </a>
+        )}
+      </div>
       <button className="button main label" onClick={onPlay}>
         Play
       </button>

@@ -1,10 +1,10 @@
-# Chordingly build spec, Phases 1 and 2
+# Chordingly build spec, Phases 1 to 3
 
 ## Goal
 
 Someone at a campfire can open the site, choose or add a song, and play it from start to finish without touching the screen.
 
-**First audience:** campfire players. **Not built yet:** accounts, payments, group play, tabs, publishing, microphone listening. Hide any button for these rather than showing it disabled.
+**First audience:** campfire players. **Not built yet:** accounts, payments, tabs, publishing, microphone listening. Hide any button for these rather than showing it disabled.
 
 ## Stack
 
@@ -12,7 +12,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - IndexedDB for songs and settings
 - Installable web app that works offline (service worker)
 - Vitest for the parser and timing, Playwright for main journeys
-- Static hosting. There is no backend in Phase 1.
+- Static hosting. Only group play has a server.
 
 ## Screens
 
@@ -142,8 +142,18 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 - **Playing:** `Start set` plays the first song. Two seconds after a song ends, `Next up` shows the next one, its details and the note. `Play` or a pedal starts it. The screen stays awake. The last screen says `That's the set. Nice one.`
 - Sets stay on the device, like songs, and work offline. Deleting a song takes it out of every set.
 
+## Phase 3: group play
+
+- **Start:** `Play together` on a song or a set asks for the leader's name, then shows a QR code, a link and how many people follow. `Start for everyone` plays.
+- **Following:** the same song, key, line, view and speed at the same moment, with the original artist and composer. Followers have no controls, but can open chord shapes. `Leave` goes Home.
+- **Moments:** `You're in.` while waiting, `Sam paused the song.`, `Next up` between songs in a set, and a message when either side loses its signal. A follower's song carries on and catches up.
+- **Only songs we may share:** songs with `rights` of `private`, which is every song a user adds, are never mirrored. Followers see `Sam is playing a song of their own.` This needs legal advice before it changes.
+- **What is sent:** the leader's name, and the song's id, key, capo, tempo, view and position. Never words, chords or titles, as each phone already has the shared songs. The server refuses anything else.
+- **Timing:** every phone measures its clock against the server's. Screens change line within 100 ms of each other.
+- **Server:** one Cloudflare Durable Object for each group. It listens only to the leader, and forgets a group when it ends or after 12 hours.
+- Hidden until the app is built with `VITE_GROUP_URL`.
+
 ## Later phases, for context only
 
-3. **Group play:** a read-only live mirror of the leader's screen, joined by link or QR code, showing the original artist and composer. This sends lyrics to other people, so it needs legal advice before launch. Use the `rights` field to control which songs can be mirrored.
 4. **Accounts and premium:** sync, and publishing original songs with approval.
 5. **Licensed songs, tabs with lyrics below them, and listening for when the player stops.**

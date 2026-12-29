@@ -512,6 +512,83 @@ button.song {
   white-space: pre-line;
 }
 
+/* Playing together */
+
+.join-code {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+/* Dark on light in both themes, as many scanners need. */
+.join-code svg {
+  width: min(100%, calc(4 * var(--space-16)));
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  fill: var(--ground);
+}
+
+[data-theme='light'] .join-code svg {
+  background: var(--surface);
+  fill: var(--ink);
+}
+
+.join-link {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.together-count {
+  text-align: center;
+}
+
+.follow {
+  grid-template-rows: 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.follow-message {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.follow-message img {
+  height: var(--space-16);
+}
+
+.follow-status:empty {
+  display: none;
+}
+
+.following-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-inline: var(--space-4) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* Here the bar below takes its own room, so the song must end above it. */
+.following .stage {
+  overflow-y: clip;
+}
+
+.following .sheet-view {
+  padding-bottom: 40vh;
+}
+
+.player footer {
+  padding-block: var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
 /* Player */
 
 .player {

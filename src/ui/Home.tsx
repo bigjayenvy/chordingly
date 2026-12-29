@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import logoOnDark from '../../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../../brand/logos/logo-on-light.svg'
+import { useGroup } from '../group/useGroup'
 import { searchSongs, webSearchUrl } from '../songs/search'
 import { songCount, type SetList } from '../songs/sets'
 import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
 import { ThemeSwitch } from './ThemeSwitch'
+import { peopleFollowing } from './Together'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
@@ -84,6 +86,7 @@ export function Home({ songs, library, recent, demo, sets, query, onQuery, onDem
 
       {!searching && (
         <>
+          <Sharing />
           {recent.length > 0 && <SongList name="Recent" songs={recent} />}
           {sets.length > 0 && <SetLists sets={sets} />}
           <SongList name="Ready to play" songs={library} />
@@ -97,6 +100,21 @@ export function Home({ songs, library, recent, demo, sets, query, onQuery, onDem
         </>
       )}
     </main>
+  )
+}
+
+/** Shows only while the player leads a group. */
+function Sharing() {
+  const { session, stop } = useGroup()
+  if (!session) return null
+  return (
+    <section aria-label="Playing together">
+      <h2 className="heading">Playing together</h2>
+      <p className="body muted">{peopleFollowing(session.followers)}. Choose a song to play it for everyone.</p>
+      <button className="link label back" onClick={stop}>
+        Stop sharing
+      </button>
+    </section>
   )
 }
 

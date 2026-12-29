@@ -87,7 +87,7 @@ test('a song can be found, played and stopped with only a keyboard', async ({ pa
   test.skip(isMobile, 'needs a keyboard')
   const tabTo = async (name: string) => {
     const at = () => page.evaluate(() => document.activeElement?.textContent ?? '')
-    for (let i = 0; i < 40 && !(await at()).startsWith(name); i++) await page.keyboard.press('Tab')
+    for (let i = 0; i < 40 && !(name === 'Play' ? (await at()) === name : (await at()).startsWith(name)); i++) await page.keyboard.press('Tab')
     expect(await at()).toContain(name)
   }
   await page.goto('/')
