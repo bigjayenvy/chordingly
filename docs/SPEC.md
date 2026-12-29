@@ -165,7 +165,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 - **What is sent:** the leader's name, and the song's id, key, capo, tempo, view and position. Never words, chords or titles, as each phone already has the shared songs. The server refuses anything else.
 - **Timing:** every phone measures its clock against the server's. Screens change line within 100 ms of each other.
 - **Server:** one Cloudflare Durable Object for each group. It listens only to the leader, and forgets a group when it ends or after 12 hours.
-- Hidden until the app is built with `VITE_GROUP_URL`.
+- The live site knows the server's address. Any other build hides this until it has `VITE_GROUP_URL`.
 
 ## Phase 4: accounts and premium
 
