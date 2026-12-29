@@ -184,7 +184,7 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
 
   return (
     <main className="page ready">
-      <button className="link label back" onClick={() => goTo({ screen: 'home' })}>
+      <button className="link label back" onClick={() => goTo({ screen: 'sets' })}>
         Back
       </button>
       <header>
@@ -270,7 +270,7 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
               className="button label"
               onClick={() => {
                 sets.remove(set.id).then(
-                  () => replaceWith({ screen: 'home' }),
+                  () => replaceWith({ screen: 'sets' }),
                   () => setFailed(true),
                 )
               }}

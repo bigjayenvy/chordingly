@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, openIncluded, test, type Page } from './test'
 import { saved } from './saved'
 
 const FIRST = 'Sparks are climbing to the sky'
@@ -205,7 +205,7 @@ test('remembers a new speed for that song only', async ({ page }) => {
 
 test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Amazing Grace' }).click()
+  await openIncluded(page, 'Amazing Grace')
   await button(page, 'Play').click()
   await expect(status(page)).toHaveAttribute('data-status', 'count-in')
   await page.keyboard.press('PageDown')
@@ -216,7 +216,7 @@ test('Stop and the back button both lead back to the song, then Home', async ({ 
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
+  await expect(page.getByRole('searchbox')).toBeVisible()
 })
 
 for (const [name, width, height] of [

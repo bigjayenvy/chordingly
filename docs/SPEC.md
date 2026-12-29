@@ -22,11 +22,13 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Search field, placeholder: `Search a song`. It searches the included library and the user's own songs.
 - Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
-- First visit: a `Ready to play` list with the three library songs. After that, `Recent` comes first and `Ready to play` stays below it.
+- Menu at the top, on Home, Set-lists and Your account: `Set-lists`, `Your account`, and the other theme's name to switch to it.
+- Tapping the search box lists `Songs to start with`: the included songs and the three newest by players. Typing narrows a list below the box, up to eight songs. Enter opens the first.
+- `Recent`, once something was played. Nothing else, so Home stays short.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
-1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste/add the chords or tabs and lyrics here`. Accept chords-over-lyrics text and ChordPro.
+1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste/add the chords or tabs and lyrics here`. Accept chords-over-lyrics text and ChordPro. `Add from a link` fills the box from a link to a text file. It never reads web pages: it offers to open the page, to copy the song by hand.
 2. **Check:** show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. Allow a line to be changed between chords, lyrics and section.
 3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
 4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.
@@ -160,7 +162,8 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Accounts and sync
 
-- **Optional.** Everything else works without an account. Home links to `Your account`.
+- **Optional.** Everything else works without an account. The menu leads to `Your account`.
+- **Your account** shows a profile (name, photo, theme), sync with the recovery code hidden until asked for, the plan (Free or Premium), and lists of set-lists, own songs and songs played last. Only the player sees their name and photo. They sync locked, as a small square without the camera's own notes.
 - **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. Google's proof holds it too, so it passes through the server once and is never stored. The server knows a person by a scrambled number.
 - **Locked copies:** the owner chose this on 29 December 2026 as the one exception to songs never leaving the device. Songs, set-lists, and each song's tempo and key are locked on the device before they are sent (AES-GCM, with ids hidden by HMAC). The server can't read them.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.

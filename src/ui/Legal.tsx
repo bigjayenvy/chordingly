@@ -68,7 +68,7 @@ const PrivacyLink = () => <a href={address({ screen: 'privacy' })}>privacy polic
 export function LegalLinks() {
   if (!showLegal) return null
   return (
-    <p className="small muted credits">
+    <p>
       <a href={address({ screen: 'terms' })}>Terms of use</a> · <a href={address({ screen: 'privacy' })}>Privacy policy</a>
     </p>
   )

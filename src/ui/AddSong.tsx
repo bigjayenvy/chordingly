@@ -7,6 +7,8 @@ import { movedRows } from '../songs/moveKey'
 import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
+import { fileAddress, readLink } from '../songs/fromLink'
+import { Icon } from './Icon'
 import { SlowerFaster } from './SlowerFaster'
 import { finishSteps, goTo, replaceWith, type AddStep, type EditStep } from './useRoute'
 import { useLookup, type Lookup } from './useLookup'
@@ -85,6 +87,62 @@ E|-0---------------|-----------------|
    Nobody    hurries  tonight`,
 }
 
+const LINK_PROBLEMS = {
+  address: "That doesn't look like a link. It should start with https://.",
+  unreachable: "We couldn't find a file at that link. Check it, and that it's shared with everyone.",
+  long: "That file is too long to be a song.",
+  page: "That's a web page, and we can only read files. Open it, copy the song, and paste it in the box below.",
+}
+
+/** For a file someone shares. It fills the box, where it can still be changed. */
+function AddByLink({ onText }: { onText: (text: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [link, setLink] = useState('')
+  const [state, setState] = useState<'' | 'getting' | 'done' | keyof typeof LINK_PROBLEMS>('')
+  const page = state === 'page' && fileAddress(link)
+  const get = async () => {
+    if (state === 'getting') return
+    setState('getting')
+    const answer = await readLink(link)
+    if ('problem' in answer) return setState(answer.problem)
+    onText(answer.text)
+    setState('done')
+  }
+  if (!open) {
+    return (
+      <button type="button" className="link label back" onClick={() => setOpen(true)}>
+        <Icon name="link" /> Add from a link
+      </button>
+    )
+  }
+  return (
+    <div className="step by-link">
+      <TextField
+        name="Link to a song file"
+        placeholder="https://… a text or ChordPro file"
+        value={link}
+        problem={state && state !== 'getting' && state !== 'done' ? LINK_PROBLEMS[state] : undefined}
+        onChange={(next) => {
+          setState('')
+          setLink(next)
+        }}
+        onEnter={() => void get()}
+      />
+      {page && (
+        <a className="button label" href={page} target="_blank" rel="noopener noreferrer">
+          Open the page
+        </a>
+      )}
+      <button type="button" className="button label" disabled={state === 'getting' || !link.trim()} onClick={() => void get()}>
+        Get the song
+      </button>
+      <p role="status" className={state === 'getting' || state === 'done' ? 'body muted' : 'visually-hidden'}>
+        {state === 'getting' ? 'Getting the song…' : state === 'done' ? "Got it. It's in the box below." : ''}
+      </p>
+    </div>
+  )
+}
+
 /** What a song looks like when it is ready to paste. */
 function Example({ of }: { of: keyof typeof EXAMPLES }) {
   return (
@@ -153,6 +211,12 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
             : 'Paste the words with the chords above them.'}
         </p>
         <Example of={draft.playWith} />
+        <AddByLink
+          onText={(text) => {
+            setProblem('')
+            onDraft({ ...draft, text })
+          }}
+        />
         {/* Spell checking is off because some browsers send the text away for it. */}
         <textarea
           className="field sheet paste"
@@ -294,12 +358,14 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
   )
 }
 
-export function TextField({ name, placeholder, value, problem, onChange }: {
+export function TextField({ name, placeholder, value, problem, onChange, onEnter }: {
   name: string
   placeholder: string
   value: string
   problem?: string
   onChange: (value: string) => void
+  /** Instead of sending the form it is in. */
+  onEnter?: () => void
 }) {
   return (
     <div>
@@ -318,7 +384,8 @@ export function TextField({ name, placeholder, value, problem, onChange }: {
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
             event.preventDefault()
-            event.currentTarget.form?.requestSubmit()
+            if (onEnter) onEnter()
+            else event.currentTarget.form?.requestSubmit()
           }}
         />
       </label>

@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import type { Browser } from '@playwright/test'
 import { googleSignsIn, idToken, REVIEWER } from './google'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, found, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
@@ -125,7 +125,7 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await writer.goto('/')
   await writer.reload()
   await writer.getByRole('searchbox').fill(title)
-  await writer.getByRole('link', { name: title }).last().click()
+  await found(writer).last().click()
   await expect(writer.getByText('This is your song')).toBeVisible()
   await link(writer, 'Open your copy').click()
   await expect(writer.getByText('Your song is out there')).toBeVisible()
@@ -216,7 +216,7 @@ test('a published song can be played together, put in a set, and reported', asyn
   await friend.context().close()
 
   await find(page, title)
-  await page.getByRole('link', { name: title }).click()
+  await found(page).click()
   await button(page, 'Report this song').click()
   await button(page, 'Send report').click()
   await expect(page.getByText("Tell us what's wrong with it.")).toBeVisible()
@@ -350,7 +350,7 @@ for (const theme of ['Campfire', 'Daylight']) {
     }
     const dress = async (page: Page) => {
       await page.goto('/')
-      await page.getByRole('radio', { name: theme }).check()
+      await chooseTheme(page, theme)
     }
     const title = newTitle()
     const writer = await signedIn(browser, randomUUID())

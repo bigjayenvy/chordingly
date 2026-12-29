@@ -1,37 +1,67 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { goToGoogle } from '../account/signIn'
 import { hasAccounts, useAccount } from '../account/useAccount'
-import { Problem, StepPage, TextField } from './AddSong'
+import type { Profile } from '../account/useProfile'
+import { FREE_FOR_ALL } from '../premium/limits'
+import { listed } from '../published/protocol'
+import type { SetList } from '../songs/sets'
+import type { Song } from '../songs/types'
+import type { Theme } from '../theme/theme'
+import { Problem, TextField } from './AddSong'
+import { Icon, type IconName } from './Icon'
+import { ProfileCard } from './ProfileCard'
+import { SetLinks } from './SetsPage'
+import { SongLinks } from './SongList'
+import { TopBar } from './TopBar'
+import { useScreen } from './useScreen'
 import { CopyButton, QrCode } from './QrCode'
 import { usePremium } from '../premium/usePremium'
 import { AgreeBySigningIn } from './Legal'
 import { PartOfPremium } from './Premium'
-import { address, goTo } from './useRoute'
+import { address } from './useRoute'
 
 /** Where a scanned code waits while the player signs in. This tab only. */
 export const KEY_WAITING = 'key-waiting'
 
 const TRY_AGAIN = "That didn't work. Check your connection and try again."
 
-export function AccountScreen() {
-  const account = useAccount()
-  const { state, email, problem } = account
-  const page = (intro: ReactNode, children: ReactNode) => (
-    <StepPage title="Your account" intro={intro} back={() => goTo({ screen: 'home' })}>
+type Props = {
+  profile: Profile
+  onProfile: (next: Profile) => Promise<void>
+  theme: Theme
+  onTheme: (theme: Theme) => void
+  sets: SetList[]
+  /** The player's own. */
+  songs: Song[]
+  recent: Song[]
+}
+
+export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs, recent }: Props) {
+  useScreen('Your account')
+  const { state, email, problem, syncing, lastSync, toReview, number } = useAccount()
+  const signedIn = state !== 'loading' && state !== 'out'
+  const premium = usePremium()
+
+  return (
+    <main className="page ready">
+      <TopBar at="account" theme={theme} onTheme={onTheme} />
+      <h1 className="title">Your account</h1>
       <Problem>{problem}</Problem>
-      {children}
-    </StepPage>
-  )
-  if (!hasAccounts) return page("Accounts aren't ready yet.", null)
-  if (state === 'loading') return page('One moment…', null)
-  if (state === 'out') {
-    return page('Keep your songs and sets the same on every device.', <SignIn />)
-  }
-  return page(
-    <>
-      Signed in as <span className="email">{email || 'your Google account'}</span>.
-    </>,
-    <>
+      <ProfileCard profile={profile} onProfile={onProfile} theme={theme} onTheme={onTheme}>
+        {signedIn && (
+          <p className="small muted">
+            Signed in as <span className="email">{email || 'your Google account'}</span>
+          </p>
+        )}
+        {state === 'on' && (
+          <p className="small muted" role="status">
+            {!premium ? 'Sync is paused' : syncing ? 'Syncing…' : lastSync ? `Last synced at ${clock(lastSync)}` : "We'll sync when you have a signal"}
+          </p>
+        )}
+        {hasAccounts && state === 'out' && <p className="small muted">Not signed in</p>}
+      </ProfileCard>
+
+      {hasAccounts && state === 'out' && <SignIn />}
       {state === 'new' && (
         <PartOfPremium why="Sync keeps your songs and sets the same on every device. Without it, they stay safe on this one.">
           <SetUp />
@@ -39,20 +69,74 @@ export function AccountScreen() {
       )}
       {state === 'locked' && <EnterCode />}
       {state === 'on' && <Synced />}
-      {Boolean(account.toReview) && (
+      {Boolean(toReview) && (
         <a className="button label" href={address({ screen: 'review' })}>
-          Songs to approve: {account.toReview}
+          Songs to approve: {toReview}
         </a>
       )}
-      <Leave />
-      {account.number && <p className="small muted account-number">Account number: {account.number}</p>}
-    </>,
+      {signedIn && <Plan />}
+
+      <Few name="Your set-lists" icon="set" all={sets} none="No set-lists yet.">
+        {(some) => <SetLinks sets={some} />}
+      </Few>
+      <Few name="Your songs" icon="song" all={songs} none="Songs you add show here.">
+        {(some) => <SongLinks songs={some.map(listed)} />}
+      </Few>
+      <Few name="Played last" icon="clock" all={recent} none="Songs you play show here.">
+        {(some) => <SongLinks songs={some.map(listed)} />}
+      </Few>
+
+      {signedIn && <Leave />}
+      {signedIn && number && <p className="small muted account-number">Account number: {number}</p>}
+    </main>
+  )
+}
+
+/** What someone pays for. While everything is free for all, nobody does. */
+function Plan() {
+  const has = usePremium()
+  return (
+    <section className="card">
+      <h2 className="heading">Your plan: {has && !FREE_FOR_ALL ? 'Premium' : 'Free'}</h2>
+      {has && FREE_FOR_ALL && <p className="body muted">Everything in premium is free while we test Chordingly.</p>}
+      <a className="link label back" href={address({ screen: 'premium' })}>
+        See what's in premium
+      </a>
+    </section>
+  )
+}
+
+const FEW = 3
+
+/** The first of a list, and the rest when asked. */
+function Few<T>({ name, icon, all, none, children }: {
+  name: string
+  icon: IconName
+  all: T[]
+  none: string
+  children: (some: T[]) => ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="card" aria-label={name}>
+      <h2 className="heading with-icon">
+        <Icon name={icon} /> {name}
+        {all.length > 0 && ` (${all.length})`}
+      </h2>
+      {all.length ? children(open ? all : all.slice(0, FEW)) : <p className="body muted">{none}</p>}
+      {all.length > FEW && (
+        <button type="button" className="link label back" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Show fewer' : `Show all ${all.length}`}
+        </button>
+      )}
+    </section>
   )
 }
 
 function SignIn() {
   return (
-    <div className="step">
+    <section className="card" aria-label="Sign in">
+      <p className="body">Keep your songs and sets the same on every device.</p>
       <p className="body muted">
         Your songs are locked on your device before they are sent, so nobody else can read them. That includes us.
       </p>
@@ -61,7 +145,7 @@ function SignIn() {
       </button>
       <AgreeBySigningIn />
       <p className="body muted">You don't need an account to play, add songs or make sets.</p>
-    </div>
+    </section>
   )
 }
 
@@ -84,7 +168,7 @@ function SetUp() {
   const { setUp } = useAccount()
   const { busy, run, problem } = useWork()
   return (
-    <section className="step">
+    <section className="card">
       <h2 className="heading">Turn on sync</h2>
       <p className="body muted">
         You'll get a recovery code. It's the only key to your songs, so keep it somewhere safe. We can't look it up for you.
@@ -116,7 +200,7 @@ function EnterCode() {
   useEffect(() => enterWaiting(), [])
 
   return (
-    <section className="step">
+    <section className="card">
       <h2 className="heading">Unlock your songs</h2>
       <p className="body muted">
         On a device that already syncs, open Your account and choose Add a device. Scan the code with this one, or type your
@@ -161,55 +245,56 @@ function EnterCode() {
 }
 
 function Synced() {
-  const { code = '', syncing, lastSync, syncNow } = useAccount()
+  const { code = '', syncNow } = useAccount()
   const premium = usePremium()
   const [adding, setAdding] = useState(false)
+  const [shown, setShown] = useState(false)
   return (
-    <>
-      <section className="step">
-        <h2 className="heading">{premium ? 'Sync is on' : 'Sync is paused'}</h2>
-        {!premium && (
-          <p className="body muted">
-            Sending changes is <a href={address({ screen: 'premium' })}>part of premium</a>. What you make here stays safe on this
-            device, and you can still get everything that's already in your account.
-          </p>
-        )}
-        <p className="body muted" role="status">
-          {syncing ? 'Syncing…' : lastSync ? `Last synced at ${clock(lastSync)}.` : "We'll sync when you have a signal."}
-        </p>
-        <button type="button" className="button label" onClick={syncNow}>
-          Sync now
-        </button>
-      </section>
-      <section className="step">
-        <h2 className="heading">Your recovery code</h2>
+    <section className="card">
+      <h2 className="heading with-icon">
+        <Icon name="sync" /> {premium ? 'Sync is on' : 'Sync is paused'}
+      </h2>
+      {!premium && (
         <p className="body muted">
-          Write it down or save it somewhere safe. If you lose this code and all your devices, your synced songs can't be
-          opened again.
+          Sending changes is <a href={address({ screen: 'premium' })}>part of premium</a>. What you make here stays safe on this
+          device, and you can still get everything that's already in your account.
         </p>
-        <p className="sheet recovery-code">{code}</p>
+      )}
+      <button type="button" className="button label" onClick={syncNow}>
+        <Icon name="sync" /> Sync now
+      </button>
+      <h3 className="label with-icon">
+        <Icon name="lock" /> Your recovery code
+      </h3>
+      <p className="body muted">
+        Write it down or save it somewhere safe. If you lose this code and all your devices, your synced songs can't be opened
+        again.
+      </p>
+      {shown && <p className="sheet recovery-code">{code}</p>}
+      <div className="controls-main">
+        <button type="button" className="button label" onClick={() => setShown(!shown)}>
+          {shown ? 'Hide code' : 'Show code'}
+        </button>
         <CopyButton text={code}>Copy code</CopyButton>
-      </section>
-      <section className="step">
-        <h2 className="heading">Add a device</h2>
-        {adding ? (
-          <>
-            <p className="body muted">
-              Scan this with the other device, then sign in there with the same Google account. Don't show it to anyone else,
-              as it holds your recovery code.
-            </p>
-            <QrCode link={`${location.origin}/#/unlock/${code}`} label="QR code to add a device" />
-            <button type="button" className="button label" onClick={() => setAdding(false)}>
-              Hide the code
-            </button>
-          </>
-        ) : (
-          <button type="button" className="button label" onClick={() => setAdding(true)}>
-            Add a device
+      </div>
+      <h3 className="label">Your other devices</h3>
+      {adding ? (
+        <>
+          <p className="body muted">
+            Scan this with the other device, then sign in there with the same Google account. Don't show it to anyone else, as it
+            holds your recovery code.
+          </p>
+          <QrCode link={`${location.origin}/#/unlock/${code}`} label="QR code to add a device" />
+          <button type="button" className="button label" onClick={() => setAdding(false)}>
+            Hide the code
           </button>
-        )}
-      </section>
-    </>
+        </>
+      ) : (
+        <button type="button" className="button label" onClick={() => setAdding(true)}>
+          <Icon name="plus" /> Add a device
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -245,10 +330,10 @@ function Leave() {
   return (
     <div className="controls-links">
       <button type="button" className="link label" onClick={() => setAsking('out')}>
-        Sign out
+        <Icon name="leave" /> Sign out
       </button>
       <button type="button" className="link label" onClick={() => setAsking('delete')}>
-        Delete account
+        <Icon name="delete" /> Delete account
       </button>
     </div>
   )

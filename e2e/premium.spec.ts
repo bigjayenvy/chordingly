@@ -46,7 +46,7 @@ test('with the limits on, the first set is free and older ones are kept', async 
   await page.goto('/')
   await makeSet(page, 'Two')
   await limitsOn(page)
-  await page.goto('/')
+  await page.goto('/#/sets')
   await page.reload()
   for (const name of ['One', 'Two']) await expect(page.getByRole('link', { name })).toBeVisible()
   await page.goto('/#/add-to-set/amazing-grace')

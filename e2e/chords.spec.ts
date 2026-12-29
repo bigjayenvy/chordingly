@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, openIncluded, test, type Page } from './test'
 
 const popup = (page: Page) => page.getByTestId('chord-popup')
 const player = (page: Page) => page.locator('.player')
@@ -129,7 +129,7 @@ test.describe('mouse and keyboard', () => {
 
 test('Song ready shows the details, and a new key moves every chord and is remembered', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Amazing Grace' }).click()
+  await openIncluded(page, 'Amazing Grace')
   await expect(page.locator('.rows dt')).toHaveText([
     'Key',
     'Capo',

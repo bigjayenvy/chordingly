@@ -1,12 +1,12 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, test, type Page } from './test'
 
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
 
 for (const theme of ['Campfire', 'Daylight']) {
   test(`the terms and the privacy policy can be read in ${theme}`, async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('radio', { name: theme }).check()
+    await chooseTheme(page, theme)
     for (const [name, heading] of [['Terms of use', 'Songs you publish'], ['Privacy policy', 'What we receive, and why']] as const) {
       await link(page, name).click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)

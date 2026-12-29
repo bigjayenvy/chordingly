@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, openIncluded, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const SHEET = '{title: Mine}\n{tempo: 100}\n{sov: Verse 1}\n[G]Sparks are [Dmm]climbing\n{soc}\n[C]Sing it low\n{eoc}'
@@ -17,7 +17,7 @@ for (const theme of ['dark', 'light']) {
       // Nothing half faded while we look.
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto('/')
-      await page.getByRole('radio', { name: theme === 'dark' ? 'Campfire' : 'Daylight' }).check()
+      await chooseTheme(page, theme === 'dark' ? 'Campfire' : 'Daylight')
     })
 
     test('Home', async ({ page }) => {
@@ -71,7 +71,7 @@ test('player controls are at least 48px high', async ({ page }) => {
 test('each screen has its own title and takes the focus, without naming the song', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle('Chordingly')
-  await page.getByRole('link', { name: 'Amazing Grace' }).click()
+  await openIncluded(page, 'Amazing Grace')
   await expect(page).toHaveTitle('Song ready - Chordingly')
   await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeFocused()
   await button(page, 'Play').click()

@@ -9,13 +9,13 @@ test('starts dark, switches to Daylight and remembers it', async ({ page }) => {
   await expect(html).toHaveAttribute('data-theme', 'dark')
   await expect(html).toHaveCSS('background-color', 'rgb(14, 31, 29)')
 
-  await page.getByRole('radio', { name: 'Daylight' }).check()
+  await page.getByRole('button', { name: 'Daylight' }).click()
   await expect(html).toHaveCSS('background-color', 'rgb(241, 246, 241)')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f1f6f1')
 
   await expect.poll(() => saved(page, 'theme')).toBe('light')
   await page.reload()
-  await expect(page.getByRole('radio', { name: 'Daylight' })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Campfire' })).toBeVisible()
   await expect(html).toHaveAttribute('data-theme', 'light')
 })
 
@@ -45,6 +45,10 @@ test('loads all three brand fonts from our own site', async ({ page, baseURL }) 
 test('fits a small phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
-  await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
+  for (const [name, heading] of [['Set-lists', 'Set-lists'], ['Your account', 'Your account']] as const) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await page.getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import pick from '../../brand/logos/pick-ember.svg'
 import { transposeSong } from '../chords/names'
+import { loadProfile } from '../account/useProfile'
 import { NAME_LENGTH, type Shared, type SongRef } from '../group/protocol'
 import { useFollow, type Following } from '../group/useFollow'
 import { joinLink, useGroup } from '../group/useGroup'
@@ -90,8 +91,9 @@ function LeaderName({ onDone }: { onDone: (name: string) => void }) {
   const [name, setName] = useState('')
   const [problem, setProblem] = useState('')
   useEffect(() => {
-    void readSetting('name').then((saved) => {
-      if (typeof saved === 'string') setName((typed) => typed || saved)
+    void Promise.all([readSetting('name'), loadProfile()]).then(([saved, profile]) => {
+      const known = typeof saved === 'string' ? saved : profile.name
+      if (known) setName((typed) => typed || known.slice(0, NAME_LENGTH))
     })
   }, [])
   return (

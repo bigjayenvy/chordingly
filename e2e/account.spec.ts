@@ -2,13 +2,19 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import type { Browser } from '@playwright/test'
 import { googleSignsIn, idToken } from './google'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, test, type Page } from './test'
 
 // Real devices, the real server and real locking. Only Google is played by us.
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
-const code = (page: Page) => page.locator('.recovery-code').textContent() as Promise<string>
+const code = async (page: Page) => {
+  await button(page, 'Show code').click()
+  const text = (await page.locator('.recovery-code').textContent())!
+  await button(page, 'Hide code').click()
+  return text
+}
+const own = (page: Page, title: string) => page.getByRole('region', { name: 'Your songs' }).getByRole('link', { name: title })
 const synced = (page: Page) => expect(page.getByText(/^Last synced at/)).toBeVisible()
 
 async function device(browser: Browser, person: string) {
@@ -67,15 +73,13 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   await other.getByLabel('Recovery code').fill(key.toLowerCase())
   await button(other, 'Unlock').click()
   await synced(other)
-  await button(other, 'Back').click()
   // Shown without a reload.
-  await expect(other.getByRole('link', { name: 'Mine' }).first()).toBeVisible()
+  await expect(own(other, 'Mine')).toBeVisible()
   await other.getByRole('link', { name: 'Friday' }).click()
   await expect(other.locator('.set-songs a .label')).toHaveText(['Mine'])
 
   await syncNow(page)
-  await page.goto('/')
-  await expect(page.getByRole('link', { name: 'From the other' }).first()).toBeVisible()
+  await expect(own(page, 'From the other')).toBeVisible()
 
   // Deleting reaches the other device too.
   await other.goto('/')
@@ -86,7 +90,6 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   await expect(other.getByText('From the other')).toHaveCount(0)
   await syncNow(other)
   await syncNow(page)
-  await page.goto('/')
   await expect(page.getByText('From the other')).toHaveCount(0)
 
   // Nothing left this device that says what is in it, or how to open it.
@@ -95,6 +98,37 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   expect(all).not.toMatch(/Mine|Friday|Sparks|climbing|From the other|example\.com/)
   expect(all).not.toContain(key)
   expect(all).not.toContain(key.replaceAll('-', ''))
+  await other.context().close()
+})
+
+test('a name and photo show on every device, and leave it only locked', async ({ page, context, browser }) => {
+  const person = randomUUID()
+  const sent: string[] = []
+  page.on('request', (r) => r.url().includes('/account/') && sent.push(r.postData() ?? ''))
+  await googleSignsIn(context, person)
+  await signIn(page)
+  await button(page, 'Edit profile').click()
+  await page.getByLabel('Your name').fill('Kahel')
+  await page.locator('input[type=file]').setInputFiles({ name: 'me.txt', mimeType: 'text/plain', buffer: Buffer.from('no picture') })
+  await expect(page.getByText("We can't read that picture.")).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles('public/icon-192.png')
+  await expect(page.getByRole('img', { name: 'Your photo' })).toHaveAttribute('src', /^data:image\/jpeg/)
+  await button(page, 'Save profile').click()
+  await expect(page.locator('p').filter({ hasText: /^Kahel$/ })).toBeVisible()
+  await button(page, 'Turn on sync').click()
+  await synced(page)
+  await expect(page.locator('.recovery-code')).toHaveCount(0)
+  const key = await code(page)
+
+  const other = await device(browser, person)
+  await signIn(other)
+  await other.getByLabel('Recovery code').fill(key)
+  await button(other, 'Unlock').click()
+  await expect(other.getByText('Kahel', { exact: true })).toBeVisible()
+  await expect(other.getByRole('img', { name: 'Your photo' })).toBeVisible()
+  await expect(other.getByRole('heading', { name: 'Your plan: Free' })).toBeVisible()
+  expect(sent.join()).toContain('changes')
+  expect(sent.join()).not.toMatch(/Kahel|data:image/)
   await other.context().close()
 })
 
@@ -114,8 +148,7 @@ test('a scanned code unlocks a device, also when signing in comes after', async 
   expect(other.url()).not.toContain('unlock')
   await button(other, 'Continue with Google').click()
   await synced(other)
-  await button(other, 'Back').click()
-  await expect(other.getByRole('link', { name: 'Mine' }).first()).toBeVisible()
+  await expect(own(other, 'Mine')).toBeVisible()
   await other.context().close()
 })
 
@@ -214,10 +247,13 @@ for (const theme of ['Campfire', 'Daylight']) {
       expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)}`)), screen).toEqual([])
     }
     await page.goto('/')
-    await page.getByRole('radio', { name: theme }).check()
+    await chooseTheme(page, theme)
     await page.goto('/#/account')
     await expect(button(page, 'Continue with Google')).toBeVisible()
+    await button(page, 'Edit profile').click()
     await check('signed out')
+    await page.locator('input[type=file]').setInputFiles('public/icon-192.png')
+    await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible()
     await googleSignsIn(context, randomUUID())
     await signIn(page)
     await expect(button(page, 'Turn on sync')).toBeVisible()

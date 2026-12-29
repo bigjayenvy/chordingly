@@ -16,6 +16,8 @@ import { PremiumPage } from './ui/Premium'
 import { transposeSong } from './chords/names'
 import { AdjustSong } from './ui/AdjustSong'
 import { useNewVersion } from './ui/useNewVersion'
+import { useProfile } from './account/useProfile'
+import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
 import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
@@ -88,8 +90,10 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'premium', 'terms', 'privacy', 'players', 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'review', 'premium', 'terms', 'privacy', 'players', 'unlock'].includes(route.screen)
   const recent = useRecent(atHome)
+  const accountRecent = useRecent(route.screen === 'account')
+  const { profile, save } = useProfile(synced)
   const { session } = useGroup()
   useNewVersion(atHome && !query && !draft.text && !session)
 
@@ -173,7 +177,20 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'premium') return <PremiumPage />
   if (route.screen === 'players') return <PlayersSongs list={published.list} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
-  if (route.screen === 'account') return <AccountScreen />
+  if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
+  if (route.screen === 'account') {
+    return (
+      <AccountScreen
+        profile={profile}
+        onProfile={save}
+        theme={theme}
+        onTheme={changeTheme}
+        sets={sets.all}
+        songs={[...ownSongs].sort(byTitle)}
+        recent={(accountRecent ?? []).flatMap((id) => songs.find((s) => s.id === id) ?? [])}
+      />
+    )
+  }
   if (route.screen === 'join') return <JoinGroup key={route.code} code={route.code} />
   if (route.screen === 'new-set') return <NewSet sets={sets} />
   if (route.screen === 'add-to-set' && song) return <AddToSet sets={sets} song={song} />
@@ -207,11 +224,10 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   return (
     <Home
       songs={songs}
-      library={librarySongs.concat([...ownSongs].sort(byTitle))}
+      library={librarySongs}
       recent={recent.flatMap((id) => songs.find((s) => s.id === id) ?? [])}
       demo={demoSong}
       published={published.list}
-      sets={sets.all}
       query={query}
       onQuery={setQuery}
       onDemo={() => setStarted(demoSong.id)}

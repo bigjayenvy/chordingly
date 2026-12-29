@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Browser } from '@playwright/test'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, test, type Page } from './test'
 
 // Two or more devices on the real group server. These run in real time.
 
@@ -221,13 +221,13 @@ for (const theme of ['Campfire', 'Daylight']) {
       expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)}`)), screen).toEqual([])
     }
     await page.goto('/')
-    await page.getByRole('radio', { name: theme }).check()
+    await chooseTheme(page, theme)
     await page.goto('/#/song/tiny-sun')
     const address = await makeLink(page)
     await check(page, 'together')
     const friend = await (await browser.newContext()).newPage()
     await friend.goto('/')
-    await friend.getByRole('radio', { name: theme }).check()
+    await chooseTheme(friend, theme)
     await friend.goto(address)
     await expect(heading(friend)).toHaveText("You're in.")
     await check(friend, 'waiting')

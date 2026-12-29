@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, found, test, type Page } from './test'
 
 const SHEET = `Tiny Sun
 
@@ -66,7 +66,7 @@ test('paste, check, details, tempo, play, and it is still there next time', asyn
 
   await page.reload()
   await page.getByRole('searchbox').fill('campfire')
-  await page.getByRole('link', { name: 'My Campfire Song' }).click()
+  await found(page).click()
   await button(page, 'Play').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 
@@ -180,7 +180,11 @@ test('a saved song can be edited, without touching a song being added', async ({
   await expect(button(page, 'Em').first()).toBeVisible()
   await page.goBack()
   await button(page, 'Back').click()
-  await expect(page.getByRole('region', { name: 'Ready to play' }).getByText('Ours')).toHaveCount(1)
+  await page.getByRole('searchbox').fill('Ours')
+  await expect(found(page)).toHaveCount(1)
+  // The list goes away with a tap anywhere else.
+  await page.getByText('Play chords accordingly').click()
+  await expect(found(page)).toHaveCount(0)
   await page.getByRole('link', { name: 'Add a Song' }).click()
   await expect(page.getByRole('textbox')).toHaveValue('')
 })
@@ -192,9 +196,9 @@ test('a saved song can be deleted, after asking', async ({ page }) => {
   await button(page, 'Keep it').click()
   await button(page, 'Delete song').click()
   await button(page, 'Delete').click()
-  await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
+  await expect(page.getByRole('searchbox')).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
+  await expect(page.getByRole('searchbox')).toBeVisible()
   await expect(page.getByText('Mine')).toHaveCount(0)
 })
 
@@ -258,7 +262,8 @@ test('a song saved with its notes starts at the first real section', async ({ pa
       }),
   )
   await page.reload()
-  await page.getByRole('link', { name: 'Old' }).click()
+  await page.getByRole('searchbox').fill('Old')
+  await found(page).filter({ hasText: /^Old$/ }).click()
   await button(page, 'Play').click()
   await expect(page.getByTestId('section')).toHaveText('Intro')
 })
@@ -372,4 +377,37 @@ test('changing the key of a saved song moves its chords, unless it was a mistake
   }
   expect(await change('A', true)).toEqual(['A', 'E'])
   expect(await change('D', false)).toEqual(['A', 'E'])
+})
+
+test('a link to a song file fills the box, and a web page is never read', async ({ page }) => {
+  const cors = { 'access-control-allow-origin': '*' }
+  let asked = 0
+  await page.route('https://files.example.com/**', (route) => {
+    asked++
+    const at = route.request().url()
+    if (at.endsWith('.cho')) return route.fulfill({ body: '{title: Shared}\n[G]Sparks are [D]climbing', contentType: 'text/plain', headers: cors })
+    if (at.endsWith('gone')) return route.fulfill({ status: 404, headers: cors })
+    return route.fulfill({ body: '<!doctype html><p>G D</p>', contentType: 'text/html', headers: cors })
+  })
+  await page.goto('/#/add')
+  await button(page, 'Add from a link').click()
+  const link = page.getByLabel('Link to a song file')
+  const get = button(page, 'Get the song')
+  await link.fill('nonsense')
+  await get.click()
+  await expect(page.getByText("That doesn't look like a link.")).toBeVisible()
+  expect(asked).toBe(0)
+  await link.fill('https://files.example.com/gone')
+  await get.click()
+  await expect(page.getByText("We couldn't find a file at that link.")).toBeVisible()
+  await link.fill('https://files.example.com/song')
+  await get.click()
+  await expect(page.getByText("That's a web page, and we can only read files.")).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the page' })).toHaveAttribute('href', 'https://files.example.com/song')
+  await link.fill('files.example.com/song.cho')
+  await link.press('Enter')
+  await expect(page.getByText("Got it. It's in the box below.")).toBeVisible()
+  await button(page, 'Next').click()
+  await button(page, 'Looks right').click()
+  await expect(page.getByLabel('Title')).toHaveValue('Shared')
 })
