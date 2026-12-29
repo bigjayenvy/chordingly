@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 
 const SHEET = `Tiny Sun
 
@@ -272,4 +272,42 @@ test('a line can be made longer or shorter', async ({ page }) => {
   await button(page, 'Done').click()
   await page.locator('.check-line').nth(1).click()
   await expect(page.getByText('Lasts 4 bars')).toBeVisible()
+})
+
+test('a title and artist fill in the composer and tempo, and send nothing else', async ({ page }) => {
+  const sent: string[] = []
+  await page.route(/https:\/\/(music|acoustic)brainz\.org\//, (route) => {
+    const url = decodeURIComponent(route.request().url())
+    sent.push(url)
+    const json = url.includes('acousticbrainz')
+      ? { a: { 0: { rhythm: { bpm: 184 } } } }
+      : url.includes('/recording/a')
+        ? { relations: [{ work: { relations: [{ type: 'composer', artist: { name: 'Kit Coal' } }] } }] }
+        : { recordings: [{ id: 'a', title: 'Tiny Sun', length: 30_000 }] }
+    return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } })
+  })
+  await paste(page)
+  await button(page, 'Looks right').click()
+  await expect(page.getByPlaceholder('Artist or band name who originally played this song')).toBeVisible()
+  await page.getByLabel('Originally played by').fill('The Embers')
+  await expect(page.getByLabel('Composed by')).toHaveValue('Kit Coal')
+  await expect(page.getByText('the tempo (92 BPM)')).toBeVisible()
+  await button(page, 'Next').click()
+  await expect(page.locator('.tap-circle')).toContainText('92')
+  await expect(page.getByText('We found this tempo for you.')).toBeVisible()
+  expect(sent).toHaveLength(3)
+  expect(sent.join()).not.toMatch(/sparks|climbing|coal a|GM7/i)
+})
+
+test('a lookup that fails leaves the form as it was', async ({ page }) => {
+  let asked = 0
+  page.on('request', (r) => (asked += Number(r.url().includes('brainz'))))
+  await paste(page)
+  await button(page, 'Looks right').click()
+  await page.getByLabel('Originally played by').fill('The Embers')
+  await expect(page.getByText("We couldn't look this song up.")).toBeVisible()
+  await button(page, 'Try again').click()
+  await expect.poll(() => asked).toBe(2)
+  await expect(page.getByText("We couldn't look this song up.")).toBeVisible()
+  await expect(page.getByLabel('Composed by')).toHaveValue('')
 })

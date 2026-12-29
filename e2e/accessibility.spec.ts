@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const SHEET = '{title: Mine}\n{tempo: 100}\n{sov: Verse 1}\n[G]Sparks are [Dmm]climbing\n{soc}\n[C]Sing it low\n{eoc}'

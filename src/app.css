@@ -264,6 +264,19 @@ h1:focus-visible {
   border-color: var(--alert);
 }
 
+.one-line {
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+}
+
+/* Browsers that can't size a field to its hint get room for two lines. */
+@supports not (field-sizing: content) {
+  .one-line {
+    height: calc(var(--space-16) + var(--space-2));
+  }
+}
+
 .paste {
   height: 45vh;
   min-height: calc(3 * var(--space-16));
@@ -361,6 +374,10 @@ h1:focus-visible {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.lookup:empty {
+  display: none;
 }
 
 .notes {
@@ -779,6 +796,12 @@ h1:focus-visible {
 .controls[inert] {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The countdown has the screen to itself from the first number. */
+.player[data-status='count-in'] .controls {
+  visibility: hidden;
+  transition: none;
 }
 
 .controls-message {
