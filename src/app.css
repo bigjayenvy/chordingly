@@ -9,6 +9,8 @@
   color-scheme: dark;
   background: var(--ground);
   color: var(--ink);
+  /* A quiet border, for cards that are easy to see without it. */
+  --edge: color-mix(in srgb, var(--line) 45%, var(--surface));
   /* Stop phones enlarging text when turned sideways. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -240,6 +242,23 @@ h1:focus-visible {
   appearance: none;
 }
 
+.search-box form {
+  position: relative;
+}
+
+.search-box form .icon {
+  position: absolute;
+  top: calc(50% - var(--space-3));
+  left: var(--space-4);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search-box .search {
+  padding-inline: var(--space-12) var(--space-4);
+  text-overflow: ellipsis;
+}
+
 .search::placeholder {
   color: var(--ink-muted);
   opacity: 1;
@@ -267,6 +286,10 @@ h1:focus-visible {
   justify-content: space-between;
   gap: var(--space-1);
   width: 100%;
+  padding: var(--space-1);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .top-bar > * {
@@ -286,8 +309,126 @@ h1:focus-visible {
   cursor: pointer;
 }
 
-.top-bar [aria-current] {
+.top-bar [aria-current],
+.theme-option[aria-current] {
   background: var(--surface-raised);
+}
+
+.with-badge {
+  position: relative;
+  display: flex;
+}
+
+.badge {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-4);
+  min-width: 1.4em;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+  color: var(--ground);
+}
+
+/* A song with its own buttons */
+
+.song-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  padding: var(--space-2) var(--space-1) var(--space-3) var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.song-card > a:first-child {
+  display: grid;
+  grid-row: 1 / span 2;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.song-card > a:first-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.song-card > a:first-child:focus-visible {
+  outline: none;
+}
+
+.song-card > a:first-child:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.icon-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.about {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  padding-right: var(--space-3);
+  text-align: end;
+}
+
+.choices.start {
+  justify-content: flex-start;
+}
+
+.choices a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.part {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+}
+
+.part-head > a {
+  padding-block: var(--space-3);
+  text-decoration: none;
+}
+
+.demo {
+  gap: var(--space-3);
 }
 
 /* The list below the search box */
@@ -327,14 +468,255 @@ h1:focus-visible {
   background: var(--surface-raised);
 }
 
-/* Your account */
+/* Your account. The player's own colour is mixed in, never so much that words get hard to read. */
 
-.card {
+.page.account {
+  max-width: 72ch;
+  gap: var(--space-6);
+  padding-top: max(var(--space-3), env(safe-area-inset-top));
+}
+
+[data-accent='pine'] {
+  --accent: var(--accent-pine);
+}
+
+[data-accent='amber'] {
+  --accent: var(--accent-amber);
+}
+
+[data-accent='coral'] {
+  --accent: var(--accent-coral);
+}
+
+[data-accent='blue'] {
+  --accent: var(--accent-blue);
+}
+
+[data-accent='violet'] {
+  --accent: var(--accent-violet);
+}
+
+.account-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--edge);
+}
+
+.account-bar .button {
+  justify-self: end;
+  min-height: var(--space-12);
+  background: var(--surface);
+}
+
+.panel,
+.profile {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.panel {
+  padding: var(--space-2) var(--space-4);
+}
+
+.panel.step,
+.panel.sync {
   display: grid;
   gap: var(--space-4);
   padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+}
+
+.profile {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--edge));
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--ember) 16%, var(--surface)),
+    var(--surface) 45%,
+    color-mix(in srgb, var(--accent) 20%, var(--surface))
+  );
+}
+
+.profile > .problem:not(:empty),
+.profile-edit {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+}
+
+.profile-top > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.photo-box {
+  position: relative;
+  flex: none;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-16) + var(--space-6));
+  height: calc(var(--space-16) + var(--space-6));
+  border: 3px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  object-fit: cover;
+}
+
+.photo .icon {
+  width: var(--space-12);
+  height: var(--space-12);
+  stroke-width: 1;
+}
+
+.photo-change {
+  position: absolute;
+  right: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border: var(--space-1) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised) padding-box;
+  cursor: pointer;
+}
+
+.photo-change input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo-change:focus-within {
+  outline: 3px solid var(--focus);
+}
+
+/* A dot beside the words. */
+.good::before {
+  content: '';
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--good);
+}
+
+.status {
+  width: fit-content;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.profile-look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.accents {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+}
+
+.accents legend {
+  float: left;
+  margin-right: var(--space-2);
+  padding: 0;
+}
+
+/* The box is larger than the colour, so it is easy to tap. */
+.accent {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-12);
+  cursor: pointer;
+}
+
+.accent::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-3) 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.accent input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.accent .icon {
+  position: relative;
+  width: var(--space-4);
+  height: var(--space-4);
+  visibility: hidden;
+}
+
+.accent[data-accent='pine'] .icon {
+  color: var(--on-pine);
+}
+
+.accent:not([data-accent='pine']) .icon {
+  color: var(--on-ember);
+}
+
+.accent:has(:checked) .icon {
+  visibility: visible;
+}
+
+.accent:has(:checked)::before {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+}
+
+.accent:has(:focus-visible)::before {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.theme-choice {
+  display: flex;
+  align-items: center;
+}
+
+.theme-choice select {
+  min-height: var(--space-12);
+  padding-inline: var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.theme-choice option {
+  background: var(--surface);
 }
 
 .with-icon {
@@ -343,44 +725,189 @@ h1:focus-visible {
   gap: var(--space-2);
 }
 
-.profile-top {
+.with-icon .icon:last-child {
+  margin-left: auto;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fact .button {
+  flex: none;
+}
+
+.fact > div {
+  flex: 1;
+  min-width: 40%;
+}
+
+.fact .icon {
+  color: var(--ink-muted);
+}
+
+.fact:not(.divided) > .icon {
+  color: var(--good);
+}
+
+.divided {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--edge);
+}
+
+.fact .button,
+.secret .button {
+  min-height: var(--space-12);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.secret .button {
+  flex: none;
+}
+
+.accented {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+}
+
+.accented .icon {
+  color: inherit;
+}
+
+.secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.secret .recovery-code {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+@media (max-width: 430px) {
+  .secret .copy .icon {
+    display: none;
+  }
+}
+
+.secret .link {
+  min-height: var(--space-12);
+  padding-inline: 0;
+  text-decoration: none;
+}
+
+.part-head .link {
+  min-height: var(--space-12);
+  padding-inline: 0;
+  text-decoration: none;
+}
+
+.devices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 2.2), 1fr));
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  min-height: calc(var(--space-16) + var(--space-4));
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.device .icon {
+  color: var(--ink-muted);
+}
+
+.device.add {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  cursor: pointer;
+}
+
+.row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+  color: var(--ink);
+  text-decoration: none;
 }
 
-.profile-top > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.row > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: end;
 }
 
-.photo {
+.row .icon {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.panel > * + .row,
+.panel > * + details {
+  border-top: 1px solid var(--edge);
+}
+
+summary.row {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary.row::-webkit-details-marker {
+  display: none;
+}
+
+details[open] summary .icon {
+  rotate: 90deg;
+}
+
+details > p {
+  padding-bottom: var(--space-3);
+}
+
+.leave {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: calc(var(--space-16) + var(--space-6));
-  height: calc(var(--space-16) + var(--space-6));
-  border: 2px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  object-fit: cover;
+  gap: var(--space-2);
 }
 
-.file {
-  position: relative;
-  cursor: pointer;
+.leave .button {
+  min-height: var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
-.file input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.file:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+.leave .delete {
+  justify-self: center;
+  min-height: var(--space-12);
+  color: var(--alert);
+  text-decoration: none;
 }
 
 /* Add a song */

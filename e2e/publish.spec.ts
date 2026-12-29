@@ -16,7 +16,7 @@ async function signedIn(browser: Browser, person: string) {
   const page = await context.newPage()
   await page.goto('/#/account')
   await button(page, 'Continue with Google').click()
-  await expect(page.getByText('Signed in as')).toBeVisible()
+  await expect(page.locator('.email')).toBeVisible()
   return page
 }
 async function addSong(page: Page, title: string) {

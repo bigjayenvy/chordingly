@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Icon } from './Icon'
 
 /** Made on this device. No service sees the link. */
 export function QrCode({ link, label }: { link: string; label: string }) {
@@ -28,12 +29,12 @@ export function QrCode({ link, label }: { link: string; label: string }) {
   )
 }
 
-export function CopyButton({ text, children }: { text: string; children: string }) {
+export function CopyButton({ text, icon, children }: { text: string; /** For a small button beside others. */ icon?: boolean; children: string }) {
   const [done, setDone] = useState<boolean>()
   return (
     <button
       type="button"
-      className="button label"
+      className="button label copy"
       onClick={() =>
         navigator.clipboard.writeText(text).then(
           () => setDone(true),
@@ -41,8 +42,9 @@ export function CopyButton({ text, children }: { text: string; children: string 
         )
       }
     >
+      {icon && <Icon name="copy" />}
       <span role="status">
-        {done === undefined ? children : done ? 'Copied' : "Couldn't copy. Hold the text above instead."}
+        {done === undefined ? children : done ? 'Copied' : icon ? "Couldn't copy" : "Couldn't copy. Hold the text above instead."}
       </span>
     </button>
   )

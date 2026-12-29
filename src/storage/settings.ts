@@ -26,3 +26,23 @@ export async function writeSetting(key: string, value: unknown): Promise<void> {
     // The choice still applies until the page is closed.
   }
 }
+
+/** Every setting whose name starts like this, by the rest of its name. */
+export async function readSettings(start: string): Promise<Record<string, unknown>> {
+  const found: Record<string, unknown> = {}
+  try {
+    await withStore('settings', 'readonly', (store) => {
+      const request = store.openCursor(IDBKeyRange.bound(start, `${start}\uffff`))
+      request.onsuccess = () => {
+        const cursor = request.result
+        if (!cursor) return
+        found[String(cursor.key).slice(start.length)] = cursor.value
+        cursor.continue()
+      }
+      return request
+    })
+  } catch {
+    // The same as having none.
+  }
+  return found
+}

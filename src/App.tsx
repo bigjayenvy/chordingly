@@ -6,6 +6,7 @@ import {
   loadPreferences,
   loadRecent,
   removeRecent,
+  type Played,
   saveTempo,
   type SongPreferences,
 } from './player/preferences'
@@ -16,6 +17,9 @@ import { PremiumPage } from './ui/Premium'
 import { transposeSong } from './chords/names'
 import { AdjustSong } from './ui/AdjustSong'
 import { useNewVersion } from './ui/useNewVersion'
+import { saveStar } from './songs/stars'
+import { useStars } from './ui/SongCards'
+import { SongsPage } from './ui/SongsPage'
 import { useProfile } from './account/useProfile'
 import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
@@ -38,7 +42,7 @@ import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
 import { useSets } from './ui/useSets'
-import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
+import { address, goTo, replaceWith, useRoute, type Route, type SongsList } from './ui/useRoute'
 
 type AppProps = {
   initialTheme: Theme
@@ -90,9 +94,9 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'review', 'premium', 'terms', 'privacy', 'players', 'unlock'].includes(route.screen)
-  const recent = useRecent(atHome)
-  const accountRecent = useRecent(route.screen === 'account')
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'terms', 'privacy', 'players', 'unlock'].includes(route.screen)
+  const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
+  const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
   const { session } = useGroup()
   useNewVersion(atHome && !query && !draft.text && !session)
@@ -142,7 +146,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
 
   async function deleteSong(id: string) {
     await deleteOwnSong(id)
-    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id)])
+    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id), saveStar(id, false)])
     replaceWith({ screen: 'home' })
     setOwnSongs((own) => own.filter((s) => s.id !== id))
     sets.dropSong(id)
@@ -152,6 +156,12 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     setTheme(next)
     applyTheme(next)
     void saveTheme(next)
+  }
+
+  const lists: Record<SongsList, Song[]> = {
+    recent: (played ?? []).flatMap(({ id }) => songs.find((s) => s.id === id) ?? []),
+    starred: songs.filter((s) => stars.stars?.has(s.id)).sort(byTitle),
+    own: [...ownSongs].sort(byTitle),
   }
 
   if (route.screen === 'edit' && song && ownSongs.includes(song)) {
@@ -178,16 +188,32 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'players') return <PlayersSongs list={published.list} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
   if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
+  if (route.screen === 'songs') {
+    if (!played || !stars.stars) return null
+    return (
+      <SongsPage
+        list={route.list}
+        songs={lists[route.list]}
+        played={played}
+        stars={stars}
+        onPlay={setStarted}
+        sets={sets.all.length}
+        theme={theme}
+        onTheme={changeTheme}
+      />
+    )
+  }
   if (route.screen === 'account') {
+    if (!played) return null
     return (
       <AccountScreen
         profile={profile}
         onProfile={save}
         theme={theme}
         onTheme={changeTheme}
-        sets={sets.all}
-        songs={[...ownSongs].sort(byTitle)}
-        recent={(accountRecent ?? []).flatMap((id) => songs.find((s) => s.id === id) ?? [])}
+        sets={sets.all.length}
+        songs={{ recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
+        synced={synced}
       />
     )
   }
@@ -220,17 +246,20 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'add') {
     return <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} onSaved={() => setDraft(EMPTY_DRAFT)} />
   }
-  if (!recent) return null
+  if (!played) return null
   return (
     <Home
       songs={songs}
       library={librarySongs}
-      recent={recent.flatMap((id) => songs.find((s) => s.id === id) ?? [])}
+      recent={lists.recent.slice(0, ON_HOME)}
+      played={played}
+      stars={stars}
+      sets={sets.all.length}
       demo={demoSong}
       published={published.list}
       query={query}
       onQuery={setQuery}
-      onDemo={() => setStarted(demoSong.id)}
+      onPlay={setStarted}
       theme={theme}
       onTheme={changeTheme}
     />
@@ -246,11 +275,14 @@ function Unlock({ code }: { code: string }) {
   return null
 }
 
+/** Songs under Recent on Home. The rest are a tap away. */
+const ON_HOME = 5
+
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)
 
 /** Reads the recent songs each time Home is about to show. */
 function useRecent(show: boolean) {
-  const [recent, setRecent] = useState<string[]>()
+  const [recent, setRecent] = useState<Played[]>()
   useEffect(() => {
     if (!show) return setRecent(undefined)
     let current = true

@@ -25,7 +25,7 @@ Write down the phone, its system version and what happened.
 | 15 | Start the set and play it through | `Next up` appears by itself after each song, and the screen never sleeps |
 | 16 | `Play together`, and scan the code with another phone | The other phone shows `You're in.`, then the same line at the same moment |
 | 17 | Turn the other phone's signal off for 20 seconds, then on | It says so, and catches up by itself |
-| 18 | Turn on sync, add a song, then add a second device with the QR code | The song is on both, and an edit on one reaches the other |
+| 18 | Turn on sync, add a song, then pair a second device with the QR code | The song is on both, and an edit on one reaches the other |
 | 19 | Change a song in aeroplane mode, then turn the signal on | The change reaches the other device by itself |
 | 20 | Publish a song you wrote, and approve it from the owner's account | It can be found in the search box on another phone only after you approve it |
 | 21 | Turn on `Pause when I stop`, play a song, and stop playing halfway | It pauses within a few seconds, at the place where you stopped |

@@ -3,11 +3,14 @@ import logoOnLight from '../../brand/logos/logo-on-light.svg'
 import { useAccount } from '../account/useAccount'
 import { useGroup } from '../group/useGroup'
 import { listed, type Listed } from '../published/protocol'
+import type { Played } from '../player/preferences'
+import { chordNamesOf } from '../songs/search'
 import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
+import { Icon } from './Icon'
 import { LegalLinks } from './Legal'
 import { SearchSongs } from './SearchSongs'
-import { SongList } from './SongList'
+import { SongCards, type Stars } from './SongCards'
 import { peopleFollowing } from './Together'
 import { TopBar } from './TopBar'
 import { address } from './useRoute'
@@ -20,21 +23,26 @@ type Props = {
   songs: Song[]
   library: Song[]
   recent: Song[]
+  played: Played[]
+  stars: Stars
+  /** How many set-lists there are. */
+  sets: number
   demo: Song
   /** Songs by other players, newest first. */
   published: Listed[]
   query: string
   onQuery: (query: string) => void
-  onDemo: () => void
+  /** A song is started from here, not only looked at. */
+  onPlay: (id: string) => void
   theme: Theme
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, library, recent, demo, published, query, onQuery, onDemo, theme, onTheme }: Props) {
+export function Home({ songs, library, recent, demo, published, query, onQuery, onPlay, played, stars, sets, theme, onTheme }: Props) {
   useScreen()
   return (
     <main className="page home">
-      <TopBar at="home" theme={theme} onTheme={onTheme} />
+      <TopBar at="home" sets={sets} theme={theme} onTheme={onTheme} />
       <header>
         <h1 className="logo">
           <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
@@ -43,7 +51,7 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
       </header>
 
       <SearchSongs
-        songs={[...songs.map(listed), ...published.filter((p) => !songs.some((s) => s.id === p.id))]}
+        songs={[...songs.map((s) => ({ ...listed(s), chordNames: chordNamesOf(s) })), ...published.filter((p) => !songs.some((s) => s.id === p.id))]}
         suggested={[...library.map(listed), ...published.slice(0, NEWEST)]}
         morePlayers={published.length > NEWEST}
         query={query}
@@ -52,19 +60,29 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
 
       <div className="actions">
         <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
-          Add a Song
+          <Icon name="plus" /> Add a Song
         </a>
         <p className="small muted">
           <i>*Paste songs from the web or add your original composition</i>
         </p>
-        <a className="link label" href={address({ screen: 'play', id: demo.id })} onClick={onDemo}>
-          Try the demo
+        <a className="link label demo" href={address({ screen: 'play', id: demo.id })} onClick={() => onPlay(demo.id)}>
+          <span>Try the demo</span> <Icon name="playLine" />
         </a>
       </div>
 
       <Sharing />
       <ToReview />
-      {recent.length > 0 && <SongList name="Recent" songs={recent.map(listed)} />}
+      {recent.length > 0 && (
+        <section className="part" aria-label="Recent">
+          <div className="part-head">
+            <h2 className="heading">Recent</h2>
+            <a className="label muted" href={address({ screen: 'songs', list: 'recent' })}>
+              View all
+            </a>
+          </div>
+          <SongCards songs={recent} played={played} stars={stars} onPlay={onPlay} />
+        </section>
+      )}
       <footer className="small muted credits">
         {/* GetSongBPM asks for this link in return for its data. */}
         <p>

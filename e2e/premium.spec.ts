@@ -78,7 +78,7 @@ test('when premium ends, sync pauses and nothing is lost', async ({ page, contex
   await page.goto('/#/account')
   await button(page, 'Continue with Google').click()
   await button(page, 'Turn on sync').click()
-  await expect(page.getByText(/^Last synced at/)).toBeVisible()
+  await expect(page.getByText(/^Connected · Synced at/)).toBeVisible()
   await page.route('http://localhost:8787/account', async (route) => {
     if (route.request().method() !== 'GET') return route.continue()
     // The page may be left while we ask.
@@ -96,7 +96,7 @@ test('when premium ends, sync pauses and nothing is lost', async ({ page, contex
   await page.goto('/#/account')
   await expect(page.getByRole('heading', { name: 'Sync is paused' })).toBeVisible()
   await check(page, 'paused')
-  await button(page, 'Sync now').click()
+  await button(page, 'Sync Now').click()
   await expect.poll(() => sent.length).toBeGreaterThan(1)
   expect(Math.max(...sent)).toBe(0)
   await page.goto('/')

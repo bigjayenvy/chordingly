@@ -17,7 +17,8 @@ These are saved in your browser, and we don't receive them unless you use sync o
 - Songs by other players that you opened, so they play offline
 - Your settings, such as the theme, the view and the songs you played last
 - The name you use when you lead a group
-- The name and photo in your profile, which only you see
+- The name, photo and colour in your profile, which only you see
+- The songs you starred
 - If you have an account, your email address, your sign-in and your recovery code
 
 Clearing your browser's data for Chordingly deletes all of this from that device.
@@ -42,7 +43,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 
 **Your account.** We use the sign-in proof once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number, so we can recognise you next time.
 
-**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
+**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
 
 **Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { demoSong, librarySongs } from '../src/songs/library'
-import { searchSongs, webSearchUrl } from '../src/songs/search'
+import { chordNamesOf, searchSongs, webSearchUrl } from '../src/songs/search'
 
 const songs = [...librarySongs, demoSong]
 const titles = (query: string, list = songs) => searchSongs(list, query).map((s) => s.title)
@@ -37,4 +37,10 @@ it('does not search lyrics', () => {
 
 it('builds a safe web address', () => {
   expect(webSearchUrl(' You & Me? ')).toBe('https://www.google.com/search?q=You+%26+Me%3F+chords')
+})
+
+it('finds songs by their chords, after titles and names', () => {
+  const known = songs.map((s) => ({ ...s, chordNames: chordNamesOf(s) }))
+  expect(searchSongs(known, 'g, c d').map((s) => s.title)).toContain('Amazing Grace')
+  expect(searchSongs(known, 'G F#m7b5')).toEqual([])
 })

@@ -19,12 +19,12 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 
 ### 1. Home
 - Logo, then the line: `Play chords accordingly`
-- Search field, placeholder: `Search a song`. It searches the included library and the user's own songs.
+- Search field, placeholder: `Search a song, artist, or chords…`. It searches the included library, the user's own songs and songs by players. Chords only find songs on this device.
 - Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
 - Menu at the top, on Home, Set-lists and Your account: `Set-lists`, `Your account`, and the other theme's name to switch to it.
 - Tapping the search box lists `Songs to start with`: the included songs and the three newest by players. Typing narrows a list below the box, up to eight songs. Enter opens the first.
-- `Recent`, once something was played. Nothing else, so Home stays short.
+- `Recent`, once something was played: up to five songs, each with its chords, key, how long ago, a button to play it at once, and a star. `View all` leads to a page with `Recent`, `Starred` and `Your songs`.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
@@ -163,7 +163,8 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Accounts and sync
 
 - **Optional.** Everything else works without an account. The menu leads to `Your account`.
-- **Your account** shows a profile (name, photo, theme), sync with the recovery code hidden until asked for, the plan (Free or Premium), and lists of set-lists, own songs and songs played last. Only the player sees their name and photo. They sync locked, as a small square without the camera's own notes.
+- **Your account** shows a profile (photo, name, accent colour, theme), sync with the recovery code hidden until asked for, the player's devices, their music, the plan and the storage used. The accent colours only this page. `Sync over Wi-Fi only` shows only in browsers that can tell, which leaves out Safari.
+- **Devices** are a list the devices keep themselves, synced locked: the kind of device and when it last synced. Signing out takes a device off, and so do 90 days without a sync. Only the player sees their name and photo. They sync locked, as a small square without the camera's own notes.
 - **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. Google's proof holds it too, so it passes through the server once and is never stored. The server knows a person by a scrambled number.
 - **Locked copies:** the owner chose this on 29 December 2026 as the one exception to songs never leaving the device. Songs, set-lists, and each song's tempo and key are locked on the device before they are sent (AES-GCM, with ids hidden by HMAC). The server can't read them.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. A new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.

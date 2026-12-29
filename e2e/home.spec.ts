@@ -1,4 +1,5 @@
-import { expect, openIncluded, test } from './test'
+import { saved } from './saved'
+import { expect, found, openIncluded, test } from './test'
 
 // Other tests publish songs at the same time, which would show up here.
 test.beforeEach(({ page }) =>
@@ -37,7 +38,7 @@ test('Recent comes first after playing, newest at the top', async ({ page }) => 
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Recent'])
   }
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Recent' }).locator('.song .label')).toHaveText([
+  await expect(page.getByRole('region', { name: 'Recent' }).locator('.song-card .label')).toHaveText([
     'Amazing Grace',
     'Red River Valley',
   ])
@@ -55,23 +56,22 @@ test('the demo starts Tiny Sun in one tap, and Stop returns Home', async ({ page
 
 test('search finds songs as you type and keeps the search when you come back', async ({ page }) => {
   await page.goto('/')
-  const search = page.getByRole('searchbox', { name: 'Search a song' })
+  const search = page.getByRole('searchbox', { name: 'Search a song, artist or chords' })
   await search.pressSequentially('burn')
   await expect(search).toBeFocused()
-  const found = page.getByRole('region', { name: 'Songs found' }).getByRole('link')
-  await expect(found).toHaveText([/^Auld Lang Syne/])
+  await expect(found(page)).toHaveText([/^Auld Lang Syne/])
   await page.getByRole('link', { name: 'Auld Lang Syne' }).click()
   await page.goBack()
   await expect(search).toHaveValue('burn')
   // The list follows what is typed, and the keyboard walks through it.
   await search.fill('a')
-  await expect(found).toHaveCount(3)
+  await expect(found(page)).toHaveCount(3)
   await search.press('ArrowDown')
-  await expect(found.first()).toBeFocused()
+  await expect(found(page).first()).toBeFocused()
   await page.keyboard.press('ArrowUp')
   await expect(search).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(found).toHaveCount(0)
+  await expect(found(page)).toHaveCount(0)
   await search.fill('red river')
   await search.press('Enter')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Red River Valley')
@@ -96,4 +96,35 @@ test('a song we do not have offers to add it or search the web', async ({ page, 
   const web = await opened
   await web.waitForURL('https://www.google.com/search?q=Goat+on+the+Ferry+chords')
   await expect(page.getByRole('searchbox')).toHaveValue('Goat on the Ferry')
+})
+
+test('a song under Recent can be played or starred at once, and found by its chords', async ({ page }) => {
+  await page.goto('/')
+  await openIncluded(page, 'Amazing Grace')
+  await page.getByRole('link', { name: 'Edit key and tempo' }).click()
+  await page.getByRole('combobox', { name: 'Key' }).selectOption('A')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+  await page.goto('/#/')
+  const card = page.locator('.song-card')
+  await expect(card).toContainText('3 chords')
+  await expect(card).toContainText('Key of A • just now')
+
+  const star = page.getByRole('button', { name: 'Star Amazing Grace' })
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('link', { name: 'View all' }).click()
+  await page.getByRole('link', { name: 'Starred' }).click()
+  await expect(card).toHaveCount(1)
+  await expect.poll(() => saved(page, 'star:amazing-grace')).toBe(true)
+  await page.reload()
+  await expect(card).toHaveCount(1)
+  await page.getByRole('link', { name: 'Play Amazing Grace now' }).click()
+  await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+
+  await page.goto('/#/')
+  await page.getByRole('searchbox').fill('g c d')
+  await expect(found(page).first()).toBeVisible()
+  await expect(found(page).filter({ hasText: 'Amazing Grace' })).toHaveCount(1)
 })

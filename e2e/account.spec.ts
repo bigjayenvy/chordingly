@@ -9,13 +9,18 @@ import { chooseTheme, expect, test, type Page } from './test'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
 const code = async (page: Page) => {
-  await button(page, 'Show code').click()
+  await button(page, 'View').click()
   const text = (await page.locator('.recovery-code').textContent())!
-  await button(page, 'Hide code').click()
+  await button(page, 'Hide').click()
   return text
 }
-const own = (page: Page, title: string) => page.getByRole('region', { name: 'Your songs' }).getByRole('link', { name: title })
-const synced = (page: Page) => expect(page.getByText(/^Last synced at/)).toBeVisible()
+/** Opens the player's own songs, without a reload. */
+async function toOwnSongs(page: Page) {
+  await page.goto('/#/songs/own')
+  await expect(page.getByRole('heading', { name: 'Your songs' })).toBeVisible()
+}
+const own = (page: Page, title: string) => page.locator('.song-card').getByText(title, { exact: true })
+const synced = (page: Page) => expect(page.getByText(/^Connected · Synced at/)).toBeVisible()
 
 async function device(browser: Browser, person: string) {
   const context = await browser.newContext()
@@ -25,7 +30,7 @@ async function device(browser: Browser, person: string) {
 async function signIn(page: Page) {
   await page.goto('/#/account')
   await button(page, 'Continue with Google').click()
-  await expect(page.getByText('Signed in as')).toBeVisible()
+  await expect(page.locator('.email')).toBeVisible()
 }
 async function addSong(page: Page, title: string, words = 'Sparks are') {
   await page.goto('/#/add')
@@ -37,7 +42,7 @@ async function syncNow(page: Page) {
   await page.goto('/#/account')
   // Its time only shows minutes, so watch the request.
   const done = page.waitForResponse((r) => r.url().endsWith('/account/sync') && r.ok())
-  await button(page, 'Sync now').click()
+  await button(page, 'Sync Now').click()
   await done
   await synced(page)
 }
@@ -74,22 +79,26 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   await button(other, 'Unlock').click()
   await synced(other)
   // Shown without a reload.
+  await toOwnSongs(other)
   await expect(own(other, 'Mine')).toBeVisible()
+  await link(other, 'Set-lists').click()
   await other.getByRole('link', { name: 'Friday' }).click()
   await expect(other.locator('.set-songs a .label')).toHaveText(['Mine'])
 
   await syncNow(page)
+  await toOwnSongs(page)
   await expect(own(page, 'From the other')).toBeVisible()
 
   // Deleting reaches the other device too.
   await other.goto('/')
-  await other.getByRole('link', { name: 'From the other' }).last().click()
+  await other.getByRole('link', { name: /^From the other/ }).click()
   await button(other, 'Delete song').click()
   await button(other, 'Delete').click()
   await expect(other.getByRole('searchbox')).toBeVisible()
   await expect(other.getByText('From the other')).toHaveCount(0)
   await syncNow(other)
   await syncNow(page)
+  await toOwnSongs(page)
   await expect(page.getByText('From the other')).toHaveCount(0)
 
   // Nothing left this device that says what is in it, or how to open it.
@@ -107,29 +116,55 @@ test('a name and photo show on every device, and leave it only locked', async ({
   page.on('request', (r) => r.url().includes('/account/') && sent.push(r.postData() ?? ''))
   await googleSignsIn(context, person)
   await signIn(page)
-  await button(page, 'Edit profile').click()
+  await button(page, 'Edit Profile').click()
   await page.getByLabel('Your name').fill('Kahel')
   await page.locator('input[type=file]').setInputFiles({ name: 'me.txt', mimeType: 'text/plain', buffer: Buffer.from('no picture') })
   await expect(page.getByText("We can't read that picture.")).toBeVisible()
   await page.locator('input[type=file]').setInputFiles('public/icon-192.png')
   await expect(page.getByRole('img', { name: 'Your photo' })).toHaveAttribute('src', /^data:image\/jpeg/)
   await button(page, 'Save profile').click()
-  await expect(page.locator('p').filter({ hasText: /^Kahel$/ })).toBeVisible()
+  await expect(page.locator('.profile-name')).toHaveText('Kahel')
   await button(page, 'Turn on sync').click()
   await synced(page)
-  await expect(page.locator('.recovery-code')).toHaveCount(0)
+  await expect(page.locator('.recovery-code')).toHaveText('•••• •••• ••••')
   const key = await code(page)
 
   const other = await device(browser, person)
   await signIn(other)
   await other.getByLabel('Recovery code').fill(key)
   await button(other, 'Unlock').click()
-  await expect(other.getByText('Kahel', { exact: true })).toBeVisible()
+  await expect(other.locator('.profile-name')).toHaveText('Kahel')
   await expect(other.getByRole('img', { name: 'Your photo' })).toBeVisible()
-  await expect(other.getByRole('heading', { name: 'Your plan: Free' })).toBeVisible()
+  await expect(link(other, 'Plan Free')).toBeVisible()
+  // Each device sees the other, until it signs out.
+  await expect(other.locator('.device').getByText(/^Last synced/)).toHaveCount(1)
+  await syncNow(page)
+  await expect(page.getByRole('heading', { name: 'Your Devices (2)' })).toBeVisible()
+  await button(other, 'Sign out').click()
+  await button(other, 'Sign out').click()
+  await expect(button(other, 'Continue with Google')).toBeVisible()
+  await syncNow(page)
+  await expect(page.getByRole('heading', { name: 'Your Devices (1)' })).toBeVisible()
   expect(sent.join()).toContain('changes')
-  expect(sent.join()).not.toMatch(/Kahel|data:image/)
+  expect(sent.join()).not.toMatch(/Kahel|data:image|iPhone|Android|Windows|Computer/)
   await other.context().close()
+})
+
+test('syncing can wait for Wi-Fi, where the browser can tell', async ({ page, context }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { type: 'cellular' } }))
+  await googleSignsIn(context, randomUUID())
+  await signIn(page)
+  await button(page, 'Turn on sync').click()
+  await synced(page)
+  await page.getByRole('switch', { name: 'Sync over Wi-Fi only' }).check()
+  let sent = 0
+  page.on('request', (r) => r.url().endsWith('/account/sync') && sent++)
+  await addSong(page, 'Later')
+  await page.waitForTimeout(2_500)
+  expect(sent).toBe(0)
+  // Asking for it still works.
+  await syncNow(page)
+  expect(sent).toBeGreaterThan(0)
 })
 
 test('a scanned code unlocks a device, also when signing in comes after', async ({ page, context, browser }) => {
@@ -139,8 +174,8 @@ test('a scanned code unlocks a device, also when signing in comes after', async 
   await signIn(page)
   await button(page, 'Turn on sync').click()
   await synced(page)
-  await button(page, 'Add a device').click()
-  await expect(page.getByRole('img', { name: 'QR code to add a device' })).toBeVisible()
+  await button(page, 'Pair Device').click()
+  await expect(page.getByRole('img', { name: 'QR code to pair a device' })).toBeVisible()
 
   const other = await device(browser, person)
   await other.goto(`/#/unlock/${await code(page)}`)
@@ -148,6 +183,7 @@ test('a scanned code unlocks a device, also when signing in comes after', async 
   expect(other.url()).not.toContain('unlock')
   await button(other, 'Continue with Google').click()
   await synced(other)
+  await toOwnSongs(other)
   await expect(own(other, 'Mine')).toBeVisible()
   await other.context().close()
 })
@@ -250,7 +286,7 @@ for (const theme of ['Campfire', 'Daylight']) {
     await chooseTheme(page, theme)
     await page.goto('/#/account')
     await expect(button(page, 'Continue with Google')).toBeVisible()
-    await button(page, 'Edit profile').click()
+    await button(page, 'Edit Profile').click()
     await check('signed out')
     await page.locator('input[type=file]').setInputFiles('public/icon-192.png')
     await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible()
@@ -260,7 +296,7 @@ for (const theme of ['Campfire', 'Daylight']) {
     await check('new')
     await button(page, 'Turn on sync').click()
     await synced(page)
-    await button(page, 'Add a device').click()
+    await button(page, 'Pair Device').click()
     await check('on')
     await button(page, 'Sign out').click()
     await button(page, 'Sign out').click()

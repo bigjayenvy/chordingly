@@ -23,6 +23,21 @@ const PATHS = {
   clock: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 8v4.500l3 2',
   leave: 'M10 5H5v14h5M10 12h10M16.500 8.500 20 12l-3.500 3.500',
   link: 'M10 14a4 4 0 0 0 6 .500l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.500l-3 3a4 4 0 0 0 5.700 5.700L12 17',
+  person: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.200 18.800C7 16.800 9.200 15.500 12 15.500s5 1.300 5.800 3.300',
+  playLine: 'M8 5.500v13l10.500-6.500z',
+  star: 'M12 4l2.500 5.100 5.600.800-4 4 .900 5.600-5-2.700-5 2.700.900-5.600-4-4 5.600-.800z',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.200 16.200 21 21',
+  back: 'M15 5l-7 7 7 7',
+  forward: 'M9 5l7 7-7 7',
+  cloud: 'M7 18.500a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1.200A4.600 4.600 0 0 1 17 18.500z',
+  shield: 'M12 3.500l7 2.500v5.500c0 4.300-3 7.500-7 9-4-1.500-7-4.700-7-9V6z',
+  done: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.200l2.800 2.800L16 9.500',
+  check: 'M6 12.500l4 4 8-9',
+  eye: 'M3 12c2-4 5.300-6 9-6s7 2 9 6c-2 4-5.300 6-9 6s-7-2-9-6zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+  copy: 'M9 9h10v10H9zM5 15V5h10',
+  phone: 'M8 3.500h8v17H8zM11 17.500h2',
+  tablet: 'M5 3.500h14v17H5zM11 17.500h2',
+  laptop: 'M5 6h14v10H5zM2.500 19h19',
   edit: 'M5 19l1-4L16 5l3 3L9 18z',
   publish: 'M12 16V5M7.500 9.500 12 5l4.500 4.500M5 19h14',
   delete: 'M5 7h14M9.500 7V5h5v2M7 7l1 12h8l1-12',
@@ -30,9 +45,9 @@ const PATHS = {
 }
 export type IconName = keyof typeof PATHS
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, filled = name === 'play' }: { name: IconName; filled?: boolean }) {
   return (
-    <svg className={name === 'play' ? 'icon filled' : 'icon'} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg className={filled ? 'icon filled' : 'icon'} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d={PATHS[name]} />
     </svg>
   )

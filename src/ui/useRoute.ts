@@ -10,7 +10,10 @@ export type SetRoute = { screen: 'set'; setId: string } & (
   | { step: 'list' | 'songs' | 'together' | 'end' }
   | { step: 'song' | 'next' | 'play'; songId: string }
 )
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'players' } | { screen: 'publish'; id: string } | { screen: 'adjust'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+/** The lists of songs that have a page. */
+export type SongsList = 'recent' | 'starred' | 'own'
+
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'players' } | { screen: 'publish'; id: string } | { screen: 'adjust'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 function subscribe(changed: () => void) {
   window.addEventListener('hashchange', changed)
@@ -27,6 +30,8 @@ export function useRoute(): Route {
   if (code) return { screen: 'join', code: code.toLowerCase() }
   if (hash === '#/account') return { screen: 'account' }
   if (hash === '#/sets') return { screen: 'sets' }
+  const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
+  if (list) return { screen: 'songs', list: list as SongsList }
   if (hash === '#/review') return { screen: 'review' }
   if (hash === '#/premium') return { screen: 'premium' }
   if (hash === '#/terms') return { screen: 'terms' }
@@ -51,6 +56,7 @@ export function address(route: Route) {
   if (route.screen === 'add') return route.step === 'paste' ? '#/add' : `#/add/${route.step}`
   if (route.screen === 'edit') return `#/edit/${route.id}/${route.step}`
   if (route.screen === 'new-set') return '#/new-set'
+  if (route.screen === 'songs') return `#/songs/${route.list}`
   if (route.screen === 'sets' || route.screen === 'terms' || route.screen === 'privacy') return `#/${route.screen}`
   if (route.screen === 'account' || route.screen === 'review' || route.screen === 'premium' || route.screen === 'players') return `#/${route.screen}`
   if (route.screen === 'unlock') return `#/unlock/${route.code}`

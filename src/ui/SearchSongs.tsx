@@ -1,12 +1,15 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import type { Listed } from '../published/protocol'
 import { searchSongs, webSearchUrl } from '../songs/search'
+import { Icon } from './Icon'
 import { shortCredit } from './SongList'
 import { address } from './useRoute'
 
+type Findable = Listed & { chordNames?: string[] }
+
 type Props = {
   /** Every song that can be found. */
-  songs: Listed[]
+  songs: Findable[]
   /** Something to start with, before anything is typed. */
   suggested: Listed[]
   /** Whether there are more songs by players than those suggested. */
@@ -57,11 +60,12 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery }: P
           if (first) location.hash = address({ screen: 'song', id: first.id })
         }}
       >
+        <Icon name="search" />
         <input
           type="search"
           className="search body"
-          placeholder="Search a song"
-          aria-label="Search a song"
+          placeholder="Search a song, artist, or chords…"
+          aria-label="Search a song, artist or chords"
           enterKeyHint="search"
           autoComplete="off"
           value={query}

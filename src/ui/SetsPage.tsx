@@ -24,7 +24,7 @@ export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: The
   useScreen('Set-lists')
   return (
     <main className="page ready">
-      <TopBar at="sets" theme={theme} onTheme={onTheme} />
+      <TopBar at="lists" sets={sets.length} theme={theme} onTheme={onTheme} />
       <header>
         <h1 className="title">Set-lists</h1>
         <p className="body muted">Put the songs for a night in order, and play them one after another.</p>
