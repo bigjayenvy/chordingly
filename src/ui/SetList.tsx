@@ -104,6 +104,12 @@ export function AddToSet({ sets, song }: { sets: Sets; song: Song }) {
   )
 }
 
+/** By id, as a set can hold songs that aren't on this device yet. */
+function moveInSet(set: SetList, song: ReadySong, to: ReadySong): SetList {
+  const place = (item: ReadySong) => set.songs.findIndex((s) => s.songId === item.song.id)
+  return { ...set, songs: moveSong(set.songs, place(song), place(to)) }
+}
+
 const has = (set: SetList, songId: string) => set.songs.some((s) => s.songId === songId)
 const withSong = (set: SetList, songId: string): SetList =>
   has(set, songId) ? set : { ...set, songs: [...set.songs, { songId }] }
@@ -149,8 +155,9 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
 
   function move(from: number, to: number) {
     const song = ready[from]
-    if (!song || to < 0 || to >= ready.length) return
-    sets.change(set.id, (old) => ({ ...old, songs: moveSong(old.songs, from, to) }))
+    const other = ready[to]
+    if (!song || !other) return
+    sets.change(set.id, (old) => moveInSet(old, song, other))
     setTold(`${song.song.title} is now number ${to + 1}.`)
   }
   const drag = useDragOrder(move)
@@ -274,7 +281,10 @@ export function SetSongPage({ sets, set, ready, index }: SetProps & { index: num
       songs: old.songs.map((s) => (s.songId === song.id ? { ...s, ...by } : s)),
     }))
   const setBpm = (next: number) => change({ bpm: Math.min(MAX_BPM, Math.max(MIN_BPM, next)) })
-  const move = (to: number) => sets.change(set.id, (old) => ({ ...old, songs: moveSong(old.songs, index, to) }))
+  const move = (to: number) => {
+    const other = ready[to]
+    if (other) sets.change(set.id, (old) => moveInSet(old, ready[index]!, other))
+  }
   const keys = keyChoices(song.key)
 
   return (

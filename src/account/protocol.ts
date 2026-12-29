@@ -21,6 +21,10 @@ export type SyncAnswer = {
 export type AccountInfo = {
   /** Something only the right key can open. Missing until sync is set up. */
   check?: string
+  /** This account's number. It says nothing about who the person is. */
+  number: string
+  /** Only for reviewers: how many songs and reports wait for them. */
+  toReview?: number
 }
 
 export const MOST_CHANGES = 50

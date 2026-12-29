@@ -4,7 +4,7 @@
 
 Someone at a campfire can open the site, choose or add a song, and play it from start to finish without touching the screen.
 
-**First audience:** campfire players. **Not built yet:** payments, tabs, publishing, microphone listening. Hide any button for these rather than showing it disabled.
+**First audience:** campfire players. **Not built yet:** payments, tabs, microphone listening. Hide any button for these rather than showing it disabled.
 
 ## Stack
 
@@ -119,7 +119,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 3. After a five-minute song, the highlight is within 100 ms of where the tempo says it should be.
 4. The phone stays awake for a whole song on current iPhone and Android browsers that support it.
 5. After one visit, the library and saved songs open and play in aeroplane mode.
-6. No network request ever contains lyrics or chords that anyone but the player can read.
+6. No network request ever contains lyrics or chords that anyone but the player can read, except a song they publish themselves.
 7. Three guitarists each finish a song without touching the screen.
 
 ## Build steps
@@ -167,9 +167,18 @@ Built in three steps: accounts with sync, then publishing, then premium.
 - **Signing out** keeps the songs on the device. **Deleting the account** deletes everything on the server.
 - Hidden until `VITE_GROUP_URL` is set and `src/account/google.ts` has a client id. That file also keeps accounts off the live site until the owner has tested them.
 
+### Publishing original songs
+
+- **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick that they wrote it and that Chordingly may show it to everyone. Needs an account.
+- **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw.
+- **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
+- **Finding:** `Songs by players` on Home shows the newest five, and search finds them all. They can be played, put in a set and played together. An opened one also works offline.
+- **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
+- **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.
+- **Reviewers** are listed by account number as `REVIEWERS` in `server/wrangler.jsonc`. The number is at the bottom of `Your account`.
+
 ### Still to build
 
-- **Publishing:** a player submits their own original song, and the owner approves it before anyone sees it.
 - **Premium:** sync, publishing and more than one set-list. Following and leading a group stay free. Free for everyone while testing. Payments come with the move to chordingly.com.
 
 ## Later phases, for context only

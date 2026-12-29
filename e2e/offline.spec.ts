@@ -28,7 +28,8 @@ test('after one visit, library and saved songs open and play offline', async ({ 
   // A new tab, as if the app were opened again in aeroplane mode.
   const again = await context.newPage()
   const failed: string[] = []
-  again.on('requestfailed', (r) => failed.push(r.url()))
+  // The list of songs by players can't be reached, which is fine.
+  again.on('requestfailed', (r) => r.url().endsWith(':8787/songs') || failed.push(r.url()))
   for (const name of ['Amazing Grace', 'Mine']) {
     await again.goto('/')
     await expect(again.getByRole('img', { name: 'Chordingly' })).toBeVisible()

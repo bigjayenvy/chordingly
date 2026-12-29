@@ -1,0 +1,140 @@
+import { DurableObject } from 'cloudflare:workers'
+import { LONGEST_REASON, listed, type Listed, type Mine, type ToReview } from '../../src/published/protocol'
+import type { Song } from '../../src/songs/types'
+
+// The songs players chose to show to everyone. A song is seen by nobody but
+// the reviewers until one of them approves it, and a changed song keeps its
+// old version up until the new one is approved.
+
+const MOST_FOR_ONE = 50
+const MOST_WAITING_FOR_ONE = 10
+const MOST_REPORTS = 20
+const MOST_LISTED = 1000
+
+type Row = {
+  id: string
+  owner: string
+  source: string
+  song: string | null
+  waiting: string | null
+  version: number
+  refused: string | null
+  listed: string | null
+  shown_at: number
+}
+
+export class Shelf extends DurableObject {
+  #sql = this.ctx.storage.sql
+
+  constructor(ctx: DurableObjectState, env: unknown) {
+    super(ctx, env as never)
+    this.#sql.exec(`CREATE TABLE IF NOT EXISTS songs (
+      id TEXT PRIMARY KEY, owner TEXT NOT NULL, source TEXT NOT NULL, song TEXT, waiting TEXT,
+      version INTEGER NOT NULL, refused TEXT, listed TEXT, shown_at INTEGER NOT NULL DEFAULT 0, UNIQUE (owner, source))`)
+    this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
+  }
+
+  #rows = (where: string, ...values: (string | number)[]) =>
+    this.#sql.exec<Row>(`SELECT * FROM songs WHERE ${where}`, ...values).toArray()
+
+  list(): Listed[] {
+    return this.#sql
+      .exec<{ listed: string }>('SELECT listed FROM songs WHERE song IS NOT NULL ORDER BY shown_at DESC LIMIT ?', MOST_LISTED)
+      .toArray()
+      .map((row) => JSON.parse(row.listed) as Listed)
+  }
+
+  /** As text, since it is only passed on. */
+  read(id: string): string | null {
+    return this.#rows('id = ?', id)[0]?.song ?? null
+  }
+
+  report(id: string, reason: string) {
+    if (!this.read(id)) return
+    const { count } = this.#sql.exec<{ count: number }>('SELECT COUNT(*) AS count FROM reports WHERE song = ?', id).one()
+    if (count >= MOST_REPORTS) return
+    this.#sql.exec('INSERT INTO reports (song, reason, at) VALUES (?, ?, ?)', id, reason.slice(0, LONGEST_REASON), Date.now())
+  }
+
+  mine(owner: string): Mine[] {
+    return this.#rows('owner = ?', owner).map((row) => ({
+      source: row.source,
+      id: row.song ? row.id : undefined,
+      waiting: row.waiting !== null,
+      refused: row.refused ?? undefined,
+    }))
+  }
+
+  /** The song's id for everyone, or undefined when this player has sent too many. */
+  submit(owner: string, source: string, song: Song): string | undefined {
+    const theirs = this.#rows('owner = ?', owner)
+    const old = theirs.find((row) => row.source === source)
+    const waiting = theirs.filter((row) => row.waiting && row !== old).length
+    if ((!old && theirs.length >= MOST_FOR_ONE) || waiting >= MOST_WAITING_FOR_ONE) return undefined
+    const id = old?.id ?? `pub-${crypto.randomUUID()}`
+    const text = JSON.stringify({ ...song, id })
+    // Always a new number, so an approval can't land on a version nobody read.
+    const version = Math.max(Date.now(), (old?.version ?? 0) + 1)
+    if (old) this.#sql.exec('UPDATE songs SET waiting = ?, version = ?, refused = NULL WHERE id = ?', text, version, id)
+    else {
+      this.#sql.exec('INSERT INTO songs (id, owner, source, waiting, version) VALUES (?, ?, ?, ?, ?)', id, owner, source, text, version)
+    }
+    return id
+  }
+
+  /** The player changed their mind. Nothing is kept. */
+  takeBack(owner: string, source?: string) {
+    for (const row of this.#rows('owner = ?', owner)) if (source === undefined || row.source === source) this.#remove(row.id)
+  }
+
+  #remove(id: string) {
+    this.#sql.exec('DELETE FROM songs WHERE id = ?', id)
+    this.#sql.exec('DELETE FROM reports WHERE song = ?', id)
+  }
+
+  waitingCount(): number {
+    const sql = `SELECT (SELECT COUNT(*) FROM songs WHERE waiting IS NOT NULL) + (SELECT COUNT(DISTINCT song) FROM reports) AS count`
+    return this.#sql.exec<{ count: number }>(sql).one().count
+  }
+
+  toReview(): ToReview {
+    const reported = this.#sql
+      .exec<{ song: string; reasons: string }>('SELECT song, json_group_array(reason) AS reasons FROM reports GROUP BY song LIMIT 50')
+      .toArray()
+    return {
+      waiting: this.#rows('waiting IS NOT NULL ORDER BY version LIMIT 20').map((row) => ({
+        id: row.id,
+        version: row.version,
+        song: JSON.parse(row.waiting!) as Song,
+        update: row.song !== null,
+      })),
+      reported: reported.flatMap(({ song, reasons }) => {
+        const row = this.#rows('id = ?', song)[0]
+        return row?.song ? [{ id: song, title: (JSON.parse(row.song) as Song).title, reasons: JSON.parse(reasons) as string[] }] : []
+      }),
+    }
+  }
+
+  /** False when the player sent a newer version, or took the song back. */
+  decide(id: string, version: number, yes: boolean, reason: string): boolean {
+    const row = this.#rows('id = ? AND version = ? AND waiting IS NOT NULL', id, version)[0]
+    if (!row) return false
+    if (yes) {
+      this.#sql.exec(
+        'UPDATE songs SET song = waiting, waiting = NULL, refused = NULL, listed = ?, shown_at = ? WHERE id = ?',
+        JSON.stringify(listed(JSON.parse(row.waiting!) as Song)),
+        row.shown_at || Date.now(),
+        id,
+      )
+    } else {
+      this.#sql.exec('UPDATE songs SET waiting = NULL, refused = ? WHERE id = ?', reason, id)
+    }
+    return true
+  }
+
+  /** After a report: leaves the song up, or takes it down and says why. */
+  answerReports(id: string, keep: boolean, reason: string) {
+    if (!keep) this.#sql.exec('UPDATE songs SET song = NULL, listed = NULL, refused = ? WHERE id = ?', reason, id)
+    this.#sql.exec('DELETE FROM reports WHERE song = ?', id)
+  }
+}

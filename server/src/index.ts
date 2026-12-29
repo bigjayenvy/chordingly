@@ -1,9 +1,11 @@
 import { CODE } from '../../src/group/protocol'
+import { handleSongs } from './songs'
 import { handleAccount, type AccountEnv } from './account'
 import type { Room } from './room'
 
 export { Account } from './account'
 export { Room } from './room'
+export { Shelf } from './shelf'
 
 type Env = AccountEnv & { ROOMS: DurableObjectNamespace<Room> }
 
@@ -22,7 +24,7 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request)
     }
 
-    if (/^\/account(\/|$)/.test(pathname)) {
+    if (/^\/(account|songs)(\/|$)/.test(pathname)) {
       if (!ours) return new Response('Not allowed', { status: 403 })
       const response =
         request.method === 'OPTIONS'
@@ -34,7 +36,9 @@ export default {
                 'Access-Control-Max-Age': '86400',
               },
             })
-          : await handleAccount(request, env)
+          : pathname.startsWith('/songs')
+            ? await handleSongs(request, env)
+            : await handleAccount(request, env)
       response.headers.set('Access-Control-Allow-Origin', site)
       response.headers.set('Vary', 'Origin')
       return response

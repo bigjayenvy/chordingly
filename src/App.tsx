@@ -9,7 +9,10 @@ import {
   saveTempo,
   type SongPreferences,
 } from './player/preferences'
-import { AccountContext, useAccountState } from './account/useAccount'
+import { isPublished } from './published/api'
+import { usePublished } from './published/usePublished'
+import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
+import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
 import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
@@ -33,6 +36,7 @@ type AppProps = {
   initialTheme: Theme
   initialSongs: Song[]
   initialSets: SetList[]
+  initialPublished: Song[]
   /** What Google said, just after signing in. */
   proof: Proof | false | undefined
 }
@@ -51,10 +55,11 @@ export function App({ proof, ...props }: AppProps) {
   )
 }
 
-function Screens({ initialTheme, initialSongs, initialSets, synced }: Omit<AppProps, 'proof'> & { synced: number }) {
+function Screens({ initialTheme, initialSongs, initialSets, initialPublished, synced }: Omit<AppProps, 'proof'> & { synced: number }) {
   const [theme, setTheme] = useState(initialTheme)
   const [ownSongs, setOwnSongs] = useState(initialSongs)
   const sets = useSets(initialSets)
+  const published = usePublished(initialPublished)
   const showSynced = useEffectEvent(() => {
     void loadOwnSongs().then(setOwnSongs)
     void sets.reload()
@@ -71,11 +76,30 @@ function Screens({ initialTheme, initialSongs, initialSets, synced }: Omit<AppPr
   // player may start by itself. After a reload it waits for Play.
   const [started, setStarted] = useState<string>()
   const route = useRoute()
-  const songs = [...ownSongs, ...librarySongs, demoSong]
+  const songs = [...ownSongs, ...librarySongs, demoSong, ...published.songs]
   const song = 'id' in route ? songs.find((s) => s.id === route.id) : undefined
   const set = route.screen === 'set' ? sets.all.find((s) => s.id === route.setId) : undefined
+  // A song by a player that isn't on this device yet.
+  const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const recent = useRecent(!song && !set && route.screen !== 'add' && route.screen !== 'new-set' && route.screen !== 'join' && route.screen !== 'account')
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'players', 'unlock'].includes(route.screen)
+  const recent = useRecent(atHome)
+
+  const { refreshList, open } = published
+  useEffect(() => {
+    if (atHome || route.screen === 'players') refreshList()
+  }, [atHome, route.screen, refreshList])
+  // Its newest version, but never while it is being played.
+  const looking = route.screen === 'song' ? route.id : opening
+  useEffect(() => {
+    if (looking) open(looking)
+  }, [looking, open])
+  // Sets made on another device may hold songs this one doesn't have yet.
+  const inSets = sets.all.flatMap((s) => s.songs).map((s) => s.songId).filter(isPublished).join(' ')
+  const openMissing = useEffectEvent(() => {
+    for (const id of new Set(inSets.split(' '))) if (id && !published.songs.some((s) => s.id === id)) open(id)
+  })
+  useEffect(() => openMissing(), [inSets])
 
   // A new screen starts at its top.
   useEffect(() => {
@@ -124,9 +148,13 @@ function Screens({ initialTheme, initialSongs, initialSets, synced }: Omit<AppPr
     )
   }
   if (route.screen === 'set' && set) {
-    return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong)} />
+    return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong, published.songs)} />
   }
   if (route.screen === 'unlock') return <Unlock code={route.code} />
+  if (opening) return <OpeningSong state={published.missing[opening]} onAgain={() => open(opening)} />
+  if (route.screen === 'review') return <ReviewSongs />
+  if (route.screen === 'players') return <PlayersSongs list={published.list} />
+  if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
   if (route.screen === 'account') return <AccountScreen />
   if (route.screen === 'join') return <JoinGroup key={route.code} code={route.code} />
   if (route.screen === 'new-set') return <NewSet sets={sets} />
@@ -161,6 +189,7 @@ function Screens({ initialTheme, initialSongs, initialSets, synced }: Omit<AppPr
       library={librarySongs.concat([...ownSongs].sort(byTitle))}
       recent={recent.flatMap((id) => songs.find((s) => s.id === id) ?? [])}
       demo={demoSong}
+      published={published.list}
       sets={sets.all}
       query={query}
       onQuery={setQuery}

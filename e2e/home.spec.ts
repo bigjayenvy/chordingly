@@ -1,5 +1,12 @@
 import { expect, test } from './test'
 
+// Other tests publish songs at the same time, which would show up here.
+test.beforeEach(({ page }) =>
+  page.route('http://localhost:8787/songs', (route) =>
+    route.fulfill({ json: { songs: [] }, headers: { 'access-control-allow-origin': '*' } }),
+  ),
+)
+
 test('a first visit offers the library, and Amazing Grace starts in two taps', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Play chords accordingly')).toBeVisible()
