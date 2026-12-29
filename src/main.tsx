@@ -2,11 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../brand/tokens.css'
 import './app.css'
+import { takeAnswer } from './account/signIn'
 import { App } from './App'
 import { GroupProvider } from './ui/GroupProvider'
 import { loadSets } from './storage/sets'
 import { loadOwnSongs } from './storage/songs'
 import { applyTheme, loadTheme } from './theme/theme'
+
+// Before anything looks at the address.
+const proof = takeAnswer()
 
 // Read the saved theme before the first paint of the app, so it never flashes.
 const [theme, ownSongs, sets] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets()])
@@ -15,7 +19,7 @@ applyTheme(theme)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GroupProvider>
-      <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} />
+      <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} proof={proof} />
     </GroupProvider>
   </StrictMode>,
 )

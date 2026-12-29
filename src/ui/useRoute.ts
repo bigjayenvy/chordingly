@@ -10,7 +10,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
   | { step: 'list' | 'songs' | 'together' | 'end' }
   | { step: 'song' | 'next' | 'play'; songId: string }
 )
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 function subscribe(changed: () => void) {
   window.addEventListener('hashchange', changed)
@@ -25,6 +25,9 @@ export function useRoute(): Route {
   if (edited) return { screen: 'edit', id: edited, step: editStep as EditStep }
   const [, code] = hash.match(/^#\/join\/(\w+)$/) ?? []
   if (code) return { screen: 'join', code: code.toLowerCase() }
+  if (hash === '#/account') return { screen: 'account' }
+  const [, key] = hash.match(/^#\/unlock\/([\w-]+)$/) ?? []
+  if (key) return { screen: 'unlock', code: key }
   if (hash === '#/new-set') return { screen: 'new-set' }
   const [, adds] = hash.match(/^#\/add-to-set\/([\w-]+)$/) ?? []
   if (adds) return { screen: 'add-to-set', id: adds }
@@ -42,6 +45,8 @@ export function address(route: Route) {
   if (route.screen === 'add') return route.step === 'paste' ? '#/add' : `#/add/${route.step}`
   if (route.screen === 'edit') return `#/edit/${route.id}/${route.step}`
   if (route.screen === 'new-set') return '#/new-set'
+  if (route.screen === 'account') return '#/account'
+  if (route.screen === 'unlock') return `#/unlock/${route.code}`
   if (route.screen === 'join') return `#/join/${route.code}`
   if (route.screen === 'set') {
     const step = route.step === 'list' ? '' : `/${route.step}`

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import logoOnDark from '../../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../../brand/logos/logo-on-light.svg'
+import { hasAccounts, useAccount } from '../account/useAccount'
 import { useGroup } from '../group/useGroup'
 import { searchSongs, webSearchUrl } from '../songs/search'
 import { songCount, type SetList } from '../songs/sets'
@@ -91,6 +92,7 @@ export function Home({ songs, library, recent, demo, sets, query, onQuery, onDem
           {sets.length > 0 && <SetLists sets={sets} />}
           <SongList name="Ready to play" songs={library} />
           {sets.length === 0 && <SetLists sets={sets} />}
+          {hasAccounts && <AccountLink />}
           <ThemeSwitch theme={theme} onChange={onTheme} />
           {/* GetSongBPM asks for this link in return for its data. */}
           <p className="small muted credits">
@@ -100,6 +102,25 @@ export function Home({ songs, library, recent, demo, sets, query, onQuery, onDem
         </>
       )}
     </main>
+  )
+}
+
+function AccountLink() {
+  const { state, problem } = useAccount()
+  return (
+    <section aria-label="Your account">
+      <h2 className="heading">Your account</h2>
+      <p className="body muted">
+        {state === 'out' || state === 'loading'
+          ? 'Keep your songs and sets the same on every device.'
+          : state === 'on'
+            ? problem || 'Your songs and sets sync by themselves.'
+            : "Sync isn't on yet on this device."}
+      </p>
+      <a className="link label back" href={address({ screen: 'account' })}>
+        {state === 'out' ? 'Sync your songs' : 'See your account'}
+      </a>
+    </section>
   )
 }
 

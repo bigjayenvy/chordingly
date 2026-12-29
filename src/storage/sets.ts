@@ -1,7 +1,7 @@
 import type { SetList } from '../songs/sets'
 import { withStore } from './db'
 
-// Set-lists, kept on this device like the songs in them.
+// Set-lists, kept and synced like the songs in them.
 
 export async function loadSets(): Promise<SetList[]> {
   try {

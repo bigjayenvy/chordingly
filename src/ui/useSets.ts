@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { SetList, SetSong } from '../songs/sets'
-import { deleteSet, saveSet } from '../storage/sets'
+import { deleteSet, loadSets, saveSet } from '../storage/sets'
 
 export type Sets = {
   all: SetList[]
@@ -13,6 +13,8 @@ export type Sets = {
   remove: (id: string) => Promise<void>
   /** For when a song is deleted. */
   dropSong: (songId: string) => void
+  /** Shows sets that a sync has stored. */
+  reload: () => Promise<void>
 }
 
 export function useSets(initial: SetList[]): Sets {
@@ -59,6 +61,7 @@ export function useSets(initial: SetList[]): Sets {
       await inTurn(() => deleteSet(id))
       show(latest.current.filter((set) => set.id !== id))
     },
+    reload: () => inTurn(async () => show(await loadSets())),
     dropSong(songId) {
       for (const { id, songs } of latest.current) {
         if (songs.some((s) => s.songId === songId)) {

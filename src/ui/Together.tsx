@@ -12,6 +12,7 @@ import type { Song } from '../songs/types'
 import { readSetting, writeSetting } from '../storage/settings'
 import { StepPage, TextField } from './AddSong'
 import { ChordPopup } from './ChordPopup'
+import { CopyButton, QrCode } from './QrCode'
 import { PlayerHeader, SongStage } from './SongStage'
 import { useChordPopup } from './useChordPopup'
 import { address } from './useRoute'
@@ -50,7 +51,8 @@ export function PlayTogether({ about, first, notShared = 0, onStart }: {
       {first.shared.stage !== 'private' && <Credits song={first.song} />}
       {session ? (
         <>
-          <JoinCode link={joinLink(session.code)} />
+          <QrCode link={joinLink(session.code)} label="QR code to join" />
+          <p className="body join-link">{joinLink(session.code).replace(/^https?:\/\//, '')}</p>
           <div className="together-count" role="status">
             <p className="heading">{session.online ? peopleFollowing(session.followers) : 'Connecting…'}</p>
             <p className="body muted">
@@ -68,7 +70,7 @@ export function PlayTogether({ about, first, notShared = 0, onStart }: {
             <button type="button" className="button main label" onClick={onStart}>
               Start for everyone
             </button>
-            <CopyLink link={joinLink(session.code)} />
+            <CopyButton text={joinLink(session.code)}>Copy link</CopyButton>
           </div>
           <div className="controls-links">
             <button type="button" className="link label" onClick={stop}>
@@ -117,55 +119,6 @@ function LeaderName({ onDone }: { onDone: (name: string) => void }) {
       />
       <button className="button main label">Make a link</button>
     </form>
-  )
-}
-
-/** Made on this device. No service sees the link. */
-function JoinCode({ link }: { link: string }) {
-  const [dots, setDots] = useState<{ size: number; path: string }>()
-  useEffect(() => {
-    let current = true
-    void import('qrcode-generator').then(({ default: qrcode }) => {
-      const code = qrcode(0, 'M')
-      code.addData(link)
-      code.make()
-      const size = code.getModuleCount()
-      let path = ''
-      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (code.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`
-      if (current) setDots({ size, path })
-    })
-    return () => {
-      current = false
-    }
-  }, [link])
-  return (
-    <div className="join-code">
-      {/* Scanners need the empty border. */}
-      <svg viewBox={dots ? `-4 -4 ${dots.size + 8} ${dots.size + 8}` : '0 0 1 1'} role="img" aria-label="QR code to join">
-        {dots && <path d={dots.path} />}
-      </svg>
-      <p className="body join-link">{link.replace(/^https?:\/\//, '')}</p>
-    </div>
-  )
-}
-
-function CopyLink({ link }: { link: string }) {
-  const [done, setDone] = useState<boolean>()
-  return (
-    <button
-      type="button"
-      className="button label"
-      onClick={() =>
-        navigator.clipboard.writeText(link).then(
-          () => setDone(true),
-          () => setDone(false),
-        )
-      }
-    >
-      <span role="status">
-        {done === undefined ? 'Copy link' : done ? 'Copied' : "Couldn't copy. Hold the link above instead."}
-      </span>
-    </button>
   )
 }
 

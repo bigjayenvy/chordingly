@@ -1,9 +1,9 @@
 {
-  // Group play. See README.md in this folder.
+  // Group play and accounts. See README.md in this folder.
   "name": "chordingly-group",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "ACCOUNTS", "class_name": "Account" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Account"] }]
 }

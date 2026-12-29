@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
+import { CLIENT_ID, makeTestKey } from './e2e/google'
+
+makeTestKey()
 
 // Tests run against the production build, which is what gets deployed.
 export default defineConfig({
@@ -12,13 +15,19 @@ export default defineConfig({
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
     // Turns GetSongBPM on. The answers are faked, so any text will do.
-    env: { VITE_GETSONGBPM_KEY: 'test-key', VITE_GROUP_URL: 'ws://localhost:8787' },
+    env: { VITE_GETSONGBPM_KEY: 'test-key', VITE_GROUP_URL: 'ws://localhost:8787', VITE_GOOGLE_CLIENT_ID: CLIENT_ID },
     reuseExistingServer: false,
   }, {
     // The real group server, on this computer. Needs `npm ci --prefix server` once.
-    command: 'npm run dev --prefix server',
+    command: 'npm run dev --prefix server -- --persist-to ../test-results/.server',
     port: 8787,
-    env: { WRANGLER_SEND_METRICS: 'false' },
+    env: {
+      WRANGLER_SEND_METRICS: 'false',
+      // Lets the server read the two test values below.
+      CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
+      TEST_CLIENT_ID: CLIENT_ID,
+      TEST_KEYS: process.env.TEST_KEYS!,
+    },
     reuseExistingServer: false,
   }],
   projects: [
