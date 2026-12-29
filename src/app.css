@@ -895,6 +895,15 @@ details[open] summary .icon {
   rotate: 90deg;
 }
 
+/* Between the round button and the last one, but its words start at the side. */
+.section-tempos {
+  text-align: start;
+}
+
+.section-tempos div.row {
+  padding-block: var(--space-1);
+}
+
 details > p {
   padding-bottom: var(--space-3);
 }

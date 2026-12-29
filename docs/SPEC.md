@@ -31,7 +31,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste/add the chords or tabs and lyrics here`. Accept chords-over-lyrics text and ChordPro. `Add from a link` fills the box from a link to a text file. It never reads web pages: it offers to open the page, to copy the song by hand.
 2. **Check:** show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. Allow a line to be changed between chords, lyrics and section.
 3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
-4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.
+4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM. `Different speeds for sections` gives a section its own BPM, such as a slow intro. Sections with the same name share it.
 5. Save on the device and open Song ready.
 
 ### 3. Song ready
@@ -57,6 +57,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 | Tap a section | Jump to that section |
 | Slower / Faster | Change by 2 BPM and remember it |
 | Type over the BPM | Change to that speed, from 20 to 300, and remember it |
+| Either of these in a song whose sections differ | The number is for the section you are in. The other sections change in proportion |
 | Space, or a page-turn pedal | Pause or resume |
 
 ### 5. Chord pop-up
@@ -78,6 +79,7 @@ type Song = {
   beatsPerBar: number; barsPerLine: number; pickupBeats: number;
   sections: { name: string; lines: Line[] }[];
 };
+// `sections` can also hold `bpm`, a section's own tempo when the song is played at its `bpm`.
 type Line = { lyric: string; chords: { name: string; at: number }[]; bars?: number };
 ```
 
@@ -91,6 +93,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 - When `bars` isn't set, a row of only chords gets two or four times as long if it has that many times the chords of a sung line.
 - Lines start on the first full bar. Pickup words are sung just before it, so move the highlight early by `pickupBeats`.
 - Work from a clock (`performance.now()` or the audio clock), never by adding up timer ticks, so it does not drift.
+- A section with its own tempo changes the speed from its first beat. The count-in is four seconds all the same.
 - A tempo change keeps the current position within the line.
 - Keep the screen awake while playing (Screen Wake Lock). Ask for it again when the tab returns, and carry on quietly where it is not supported.
 
@@ -182,6 +185,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
 - **Stopping a writer:** with a no, a reviewer can also stop the writer from publishing. All their songs go, the writer sees why, and it lasts after they delete their account. A reviewer can undo it, and the writer can then send songs again.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.
+- **Songs to approve** always shows on a reviewer's own account page, also when nothing is waiting. Nobody else sees it.
 - **Reviewers** are listed by account number as `REVIEWERS` in `server/wrangler.jsonc`. The number is at the bottom of `Your account`.
 
 ### Premium

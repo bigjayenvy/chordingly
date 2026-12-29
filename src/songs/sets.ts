@@ -1,5 +1,5 @@
 import { songKeys } from '../chords/names'
-import { buildTimeline } from '../player/timeline'
+import { buildTimeline, lengthInSeconds } from '../player/timeline'
 import type { Song } from './types'
 
 /** A song's place in a set. Anything left out follows the song itself. */
@@ -22,7 +22,7 @@ export function readySong(place: SetSong, song: Song, own: { key?: string; bpm?:
     key,
     bpm,
     note: place.note ?? '',
-    seconds: (buildTimeline(song).totalBeats * 60) / bpm,
+    seconds: lengthInSeconds(buildTimeline(song), bpm),
   }
 }
 

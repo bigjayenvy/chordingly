@@ -55,6 +55,7 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
 
   const owner = await signedIn(browser, REVIEWER)
   await expect(owner.getByRole('link', { name: /^Songs to approve/ })).toBeVisible()
+  await expect(writer.getByText('Songs to approve')).toHaveCount(0)
   const waiting = await review(owner, title)
   await expect(waiting).toContainText('Written by Sam Rivera')
   await expect(waiting).toContainText('Lanterns')

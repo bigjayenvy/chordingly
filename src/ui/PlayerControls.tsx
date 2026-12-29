@@ -51,7 +51,7 @@ export function PlayerControls(props: Props) {
     <div className={running ? 'controls running' : 'controls'} ref={props.ref} inert={!visible} data-testid="controls">
       <div className="controls-message body muted">
         {!running && <p>{`${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]}`}</p>}
-        <BpmField bpm={bpm} onChange={props.onTempo} onTyping={props.onTyping} />
+        <BpmField bpm={bpm} onChange={(next) => next && props.onTempo(next)} onTyping={props.onTyping} />
       </div>
       <SlowerFaster onSlower={() => props.onTempo('slower')} onFaster={() => props.onTempo('faster')}>
         {/* Only an icon, as everyone knows these two. Its name is read out. */}

@@ -12,6 +12,10 @@ describe('a song sent to everyone', () => {
   it.each([demoSong, ...librarySongs])('keeps every line of $title', (song) => {
     expect(cleanSong({ ...song, composer: song.composer }, song.id)).toMatchObject({ sections: song.sections, bpm: song.bpm })
   })
+  it('keeps the tempo of a section', () => {
+    const sections = [{ name: 'Intro', lines: [{ lyric: 'la', chords: [] }], bpm: 60 }]
+    expect(change({ sections })!.sections).toEqual(sections)
+  })
   it('gets our id and rights, and loses everything else', () => {
     const clean = change({ id: 'mine', rights: 'private', email: 'sam@example.com', note: 'x' })!
     expect(clean).toMatchObject({ id: 'pub-1', rights: 'original', composer: 'Sam' })
@@ -24,6 +28,7 @@ describe('a song sent to everyone', () => {
     ['no lines', { sections: [] }],
     ['empty sections', { sections: [{ name: 'Verse', lines: [] }] }],
     ['an odd tempo', { bpm: 1e9 }],
+    ['an odd tempo for a section', { sections: [{ name: 'Intro', lines: [{ lyric: 'la', chords: [] }], bpm: 0 }] }],
     ['an odd key', { key: '<b>' }],
     ['no capo', { capo: undefined }],
     ['too many lines', { sections: [{ name: 'a', lines: Array(501).fill({ lyric: 'x', chords: [] }) }] }],

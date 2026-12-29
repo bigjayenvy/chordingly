@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildTimeline, usualBars } from '../src/player/timeline'
+import { buildTimeline, lengthInSeconds, usualBars } from '../src/player/timeline'
 import { MAX_BPM, MIN_BPM, Transport } from '../src/player/transport'
 import { librarySongs } from '../src/songs/library'
 import type { Song } from '../src/songs/types'
@@ -304,5 +304,76 @@ describe('staying in time', () => {
     t.play()
     clock += COUNT_IN + 41_000
     expect(t.snapshot()).toMatchObject({ status: 'playing', line: 10, beat: 2 })
+  })
+})
+
+describe('sections with their own tempo', () => {
+  // Two lines of 8 beats each: an intro at 60, a verse at 120, an ending at 90.
+  const line = { lyric: 'x', chords: [] }
+  const mixed = () =>
+    song({
+      bpm: 120,
+      barsPerLine: 2,
+      sections: [
+        { name: 'Intro', lines: [line], bpm: 60 },
+        { name: 'Verse', lines: [line] },
+        { name: 'Ending', lines: [line], bpm: 90 },
+      ],
+    })
+  const at = (t: Transport, ms: number) => {
+    clock = 5000 + ms
+    return t.snapshot()
+  }
+
+  it('plays each at its own speed, from its first beat', () => {
+    const t = start(mixed())
+    t.play()
+    expect([0, 1000, 2000, 3000].map((ms) => at(t, ms).count)).toEqual([4, 3, 2, 1])
+    expect(at(t, 4001)).toMatchObject({ status: 'playing', line: 0, bpm: 60 })
+    expect(at(t, 11_999)).toMatchObject({ line: 0, beat: 3, bpm: 60 })
+    expect(at(t, 12_001)).toMatchObject({ line: 1, beat: 0, bpm: 120 })
+    expect(at(t, 15_999)).toMatchObject({ line: 1, bpm: 120 })
+    expect(at(t, 16_001)).toMatchObject({ line: 2, bpm: 90 })
+    expect(at(t, 16_000 + 5332)).toMatchObject({ status: 'playing' })
+    expect(at(t, 16_000 + 5335)).toMatchObject({ status: 'ended' })
+  })
+
+  it('gives the same place however seldom we look', () => {
+    const often = start(mixed())
+    const seldom = start(mixed())
+    often.play()
+    seldom.play()
+    for (let ms = 0; ms < 17_000; ms += 16) at(often, ms)
+    clock = 5000 + 17_000
+    expect(seldom.position()).toBe(often.position())
+    expect(seldom.position()).toBeCloseTo(17.5)
+  })
+
+  it('counts in at a second a number in any section, also after a jump', () => {
+    const t = start(mixed())
+    t.goToSection(2)
+    t.play()
+    expect([0, 1001, 2001, 3001].map((ms) => at(t, ms).count)).toEqual([4, 3, 2, 1])
+    expect(at(t, 4001)).toMatchObject({ status: 'playing', line: 2, bpm: 90 })
+  })
+
+  it('changes the others in proportion when one is changed', () => {
+    const t = start(mixed())
+    t.play()
+    at(t, 8000)
+    const place = t.position()
+    t.setBpm(30)
+    expect(t.position()).toBeCloseTo(place)
+    expect(t.snapshot().bpm).toBe(30)
+    expect(t.songBpm).toBe(60)
+    t.goToSection(1)
+    expect(t.snapshot().bpm).toBe(60)
+    t.faster()
+    expect(t.snapshot().bpm).toBe(62)
+  })
+
+  it('knows how long the song lasts', () => {
+    expect(lengthInSeconds(buildTimeline(mixed()), 120)).toBeCloseTo(8 + 4 + 16 / 3)
+    expect(lengthInSeconds(buildTimeline(mixed()), 60)).toBeCloseTo(2 * (8 + 4 + 16 / 3))
   })
 })

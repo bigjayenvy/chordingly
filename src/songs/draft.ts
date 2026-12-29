@@ -74,7 +74,8 @@ export function draftOf(song: Song, bpm: number): Draft {
   const { title, originalArtist = '', composer = '', key = '', capo, beatsPerBar, barsPerLine } = song
   return {
     ...EMPTY_DRAFT,
-    rows: toRows(song.sections),
+    // The sections keep their difference when the song is now played faster.
+    rows: toRows(song.sections).map((row) => (row.bpm ? { ...row, bpm: Math.round((row.bpm * bpm) / song.bpm) } : row)),
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm,
     chordsKey: key || undefined,
@@ -82,6 +83,23 @@ export function draftOf(song: Song, bpm: number): Draft {
     timeKnown: true,
   }
 }
+
+/** The song's sections by name, and how fast each is played if that was set. */
+export function sectionTempos({ rows }: Draft): { name: string; times: number; bpm?: number }[] {
+  const found = new Map<string, { name: string; times: number; bpm?: number }>()
+  for (const { name, bpm } of toSections(rows)) {
+    const same = found.get(name)
+    if (same) same.times++
+    else found.set(name, { name, times: 1, bpm })
+  }
+  return [...found.values()]
+}
+
+/** Every section with this name gets the tempo. Without one they follow the song. */
+export const setSectionTempo = (draft: Draft, name: string, bpm?: number): Draft => ({
+  ...draft,
+  rows: draft.rows.map((row) => (row.kind === 'section' && row.text.trim() === name ? { ...row, bpm } : row)),
+})
 
 export function toSong({ rows, details }: Draft, bpm: number, id: string): Song {
   return {

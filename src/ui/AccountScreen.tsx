@@ -87,10 +87,14 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
       {state === 'locked' && <EnterCode />}
       {state === 'on' && <Synced songs={songs.own} />}
       {state === 'on' && <Devices synced={synced} />}
-      {Boolean(toReview) && (
-        <a className="button label" href={address({ screen: 'review' })}>
-          Songs to approve: {toReview}
-        </a>
+      {/* Always there for those who approve songs, and for nobody else. */}
+      {toReview !== undefined && (
+        <section className="part">
+          <h2 className="heading">Songs by Players</h2>
+          <div className="panel">
+            <RowLink name="Songs to approve" value={toReview} href={address({ screen: 'review' })} />
+          </div>
+        </section>
       )}
 
       <section className="part">

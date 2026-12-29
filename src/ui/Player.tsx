@@ -108,8 +108,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   const { share } = useGroup()
   const tell = useEffectEvent(() => {
     if (!canShare(original)) return share({ stage: 'private' })
-    const { bpm } = transport.snapshot()
-    share({ stage: 'song', ...songRef(original, song.key, bpm), view: shown, playback: transport.playback() })
+    share({ stage: 'song', ...songRef(original, song.key, transport.songBpm), view: shown, playback: transport.playback() })
   })
   useEffect(() => {
     tell()
@@ -164,7 +163,7 @@ export function Player({ song: original, saved, playNow, onPlayed, onTempo: keep
   function onTempo(change: 'slower' | 'faster' | number) {
     if (typeof change === 'number') transport.setBpm(change)
     else transport[change]()
-    keepTempo(transport.snapshot().bpm)
+    keepTempo(transport.songBpm)
   }
 
   function showTabs(on: boolean) {

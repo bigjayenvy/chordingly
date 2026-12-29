@@ -31,6 +31,10 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
   useScreen('Song ready')
   const keys = songKeys(song)
   const key = saved.key && keys.includes(saved.key) ? saved.key : song.key
+  const bpm = saved.bpm ?? song.bpm
+  // "100 BPM, Intro 80": only the sections that differ, and each name once.
+  const others = song.sections.flatMap((s) => (s.bpm && s.bpm !== song.bpm ? `${s.name} ${Math.round((s.bpm * bpm) / song.bpm)}` : []))
+  const tempo = [`${Math.round(bpm)} BPM`, ...new Set(others)].join(', ')
   const [view, setView] = useState(saved.view)
   const withTab = hasTab(song)
   const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
@@ -64,7 +68,7 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
       <dl className="rows body">
         <Row name="Key" value={key ?? 'Not set'} />
         <Row name="Capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
-        <Row name="Tempo" value={`${saved.bpm ?? song.bpm} BPM`} />
+        <Row name="Tempo" value={tempo} />
         <Row name="Originally played by" value={song.originalArtist} />
         <Row name="Composed by" value={song.composer} />
         <div>
