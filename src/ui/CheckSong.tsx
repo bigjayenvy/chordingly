@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { usualBars } from '../player/timeline'
-import type { Draft } from '../songs/draft'
+import { readDraft, type Draft } from '../songs/draft'
 import { changeKind, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage } from './AddSong'
@@ -35,6 +35,13 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
   const removeRow = (index: number) =>
     // The line below must not join up with the chords above the one that went.
     setRows(rows.map((r, i) => (i === index + 1 ? { ...r, gap: true } : r)).filter((_, i) => i !== index))
+
+  /** Reads it again with the tab, so what was changed here starts over too. */
+  function useTab() {
+    setProblem('')
+    setSelected(undefined)
+    onDraft(readDraft({ ...draft, playWith: 'tabs' }))
+  }
 
   const toggle = (next: Selected) =>
     setSelected(selected?.row === next.row && selected.chord === next.chord ? undefined : next)
@@ -206,6 +213,14 @@ export function CheckSong({ draft, onDraft, onNext }: Props) {
                   ? `${unclear} chords need a look. Tap them to fix.`
                   : 'Tap a chord or a line to change it.'}
           </p>
+          {draft.leftOutTab && (
+            <p>
+              There's guitar tab in this song, and we left it out.{' '}
+              <button type="button" className="text-button" onClick={useTab}>
+                Use the tab
+              </button>
+            </p>
+          )}
           {skippedTabs && <p>We skipped some guitar tab we couldn't read. It needs a line for each string.</p>}
         </>
       }

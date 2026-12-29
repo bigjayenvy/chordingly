@@ -8,6 +8,7 @@ const lit = (page: Page, kind: string) => page.locator(`.tab-${kind}.on`)
 /** Adds the song at 120 beats a minute, so a bar lasts two seconds. */
 async function add(page: Page) {
   await page.goto('/#/add')
+  await page.getByRole('radio', { name: 'Tabs' }).check()
   await page.getByRole('textbox').fill(`{tempo: 120}\n${TAB_SONG}`)
   for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
   await expect(page.getByRole('heading', { name: 'Lantern Pattern' })).toBeVisible()
@@ -19,6 +20,7 @@ async function check(page: Page, screen: string) {
 
 test('reads pasted tab, and shows it for checking', async ({ page }) => {
   await page.goto('/#/add')
+  await page.getByRole('radio', { name: 'Tabs' }).check()
   await page.getByRole('textbox').fill(TAB_SONG)
   await button(page, 'Next').click()
   await expect(page.locator('.check-tab')).toHaveCount(4)
@@ -131,4 +133,30 @@ test('with less motion the bars stand still and the line moves', async ({ page }
   })
   expect(new Set(places.map(([strip]) => strip)).size).toBeLessThanOrEqual(2)
   expect(new Set(places.map(([, head]) => head)).size).toBeGreaterThan(4)
+})
+
+test('asks how the song will be played, and never loses tab silently', async ({ page }) => {
+  await page.goto('/#/add')
+  await expect(page.getByRole('radio', { name: 'Chords' })).toBeChecked()
+  await check(page, 'add')
+  const box = page.getByRole('textbox')
+  await box.fill(TAB_SONG)
+  await button(page, 'Next').click()
+  await expect(page.getByText("There's guitar tab in this song, and we left it out.")).toBeVisible()
+  await expect(page.locator('.check-tab')).toHaveCount(0)
+  await check(page, 'left out')
+  await button(page, 'Use the tab').click()
+  await expect(page.locator('.check-tab')).toHaveCount(4)
+  await expect(page.getByText('we left it out')).toHaveCount(0)
+
+  // The page before knows it too, and says when the choice doesn't fit.
+  await button(page, 'Back').click()
+  await expect(page.getByRole('radio', { name: 'Tabs' })).toBeChecked()
+  await box.fill('[Verse]\nG   D\nSparks are')
+  await button(page, 'Next').click()
+  await expect(page.getByRole('alert')).toContainText("We couldn't find guitar tab in that.")
+  await page.getByRole('radio', { name: 'Chords' }).check()
+  await box.fill(TAB_SONG.split('\n').filter((l) => l.includes('|')).slice(0, 6).join('\n'))
+  await button(page, 'Next').click()
+  await expect(page.getByRole('alert')).toContainText("That's guitar tab without chords.")
 })

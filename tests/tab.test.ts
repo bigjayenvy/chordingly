@@ -74,9 +74,21 @@ describe('a pasted song with tab', () => {
   })
   it('comes back the same after saving and editing', () => {
     expect(toSections(toRows(sections))).toEqual(sections)
-    const song = toSong(readDraft({ ...EMPTY_DRAFT, text: SONG }), 90, 'my-1')
+    const song = toSong(readDraft({ ...EMPTY_DRAFT, playWith: 'tabs', text: SONG }), 90, 'my-1')
     expect(toSong(draftOf(song, 90), 90, 'my-1')).toEqual(song)
     expect(cleanSong({ ...song, title: 'T', composer: 'C' }, 'x')!.sections).toEqual(song.sections)
+  })
+  it('leaves tab out when only chords are wanted, and can bring it back', () => {
+    const draft = readDraft({ ...EMPTY_DRAFT, text: SONG })
+    expect(draft.leftOutTab).toBe(true)
+    const lines = toSections(draft.rows).flatMap((s) => s.lines)
+    expect(lines).toEqual([
+      { lyric: 'Sparks  climbing  to the sky', chords: [{ name: 'Am', at: 0 }, { name: 'C', at: 18 }] },
+    ])
+    const again = readDraft({ ...draft, playWith: 'tabs' })
+    expect(again.leftOutTab).toBe(false)
+    expect(toSections(again.rows)).toEqual(sections)
+    expect(readDraft({ ...EMPTY_DRAFT, text: 'G\nla la' }).leftOutTab).toBe(false)
   })
   it('reads double-spaced tab, and tab in ChordPro', () => {
     expect(toSections(readPasted(SONG.replaceAll('\n', '\n\n')).rows)[0]!.lines[0]!.tab!.stave).toBe(TWO_BARS)
