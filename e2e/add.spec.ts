@@ -183,7 +183,7 @@ test('a saved song can be edited, without touching a song being added', async ({
   await page.getByRole('searchbox').fill('Ours')
   await expect(found(page)).toHaveCount(1)
   // The list goes away with a tap anywhere else.
-  await page.getByText('Play chords accordingly').click()
+  await page.locator('main').click({ position: { x: 5, y: 5 } })
   await expect(found(page)).toHaveCount(0)
   await page.getByRole('link', { name: 'Add a Song' }).click()
   await expect(page.getByRole('textbox')).toHaveValue('')

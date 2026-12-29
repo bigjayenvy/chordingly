@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { saved } from './saved'
-import { expect, found, openIncluded, test } from './test'
+import { expect, found, openIncluded, test, type Page } from './test'
 
 // Other tests publish songs at the same time, which would show up here.
 test.beforeEach(({ page }) =>
@@ -179,4 +179,55 @@ test('songs for everyone can be listed, found by where they are from, and played
   await found(page).nth(1).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+})
+
+// Safari, and every browser on an iPhone, never gives the focus to a link that
+// is tapped. The search box just loses it, before the tap counts.
+async function tapLikeAnIPhone(page: Page) {
+  await page.addInitScript(() => {
+    document.addEventListener(
+      'mousedown',
+      (event) => {
+        if (!(event.target as Element).closest('a, button')) return
+        event.preventDefault()
+        ;(document.activeElement as HTMLElement | null)?.blur()
+      },
+      true,
+    )
+  })
+}
+
+test('what is in the list below the search can be tapped on an iPhone', async ({ page, context }) => {
+  await context.route('https://www.google.com/**', (route) => route.fulfill({ body: 'results' }))
+  await tapLikeAnIPhone(page)
+  await page.goto('/')
+  const search = page.getByRole('searchbox')
+  await search.fill('Goat on the Ferry')
+  const opened = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Search the web' }).click()
+  await opened
+  await search.fill('Goat on the Ferry')
+  await page.getByRole('region', { name: 'Songs found' }).getByRole('link', { name: 'Add a Song' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a song')
+  await page.goto('/')
+  await search.fill('grace')
+  await found(page).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Amazing Grace')
+})
+
+test('above a phone keyboard there is room for the search and its buttons', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('searchbox').tap()
+  await page.getByRole('searchbox').fill('Goat on the Ferry')
+  // An iPhone's keyboard leaves about this much.
+  for (const name of ['Add a Song', 'Search the web']) {
+    const box = (await page.getByRole('region', { name: 'Songs found' }).getByRole('link', { name }).boundingBox())!
+    expect(box.y + box.height).toBeLessThan(380)
+  }
+  // Anywhere else closes it, and the page is as it was.
+  await page.mouse.click(200, 800)
+  await expect(page.getByRole('region', { name: 'Songs found' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Set-lists' })).toBeVisible()
 })
