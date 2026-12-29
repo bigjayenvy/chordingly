@@ -357,6 +357,13 @@ h1:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* Song ready */
 
 .ready {
@@ -618,6 +625,32 @@ h1:focus-visible {
 .sheet-line.current {
   border-color: var(--chord);
   background: var(--surface-raised);
+}
+
+/* The count-in, one number for each beat. Taps go through to the player. */
+.countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--chord);
+  font-family: var(--font-display);
+  /* As big as the screen allows, to be read from an arm's length. */
+  font-size: min(75vw, 75vh);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Dims the song behind the number. */
+.countdown::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ground);
+  opacity: 0.85;
 }
 
 /* Controls */

@@ -140,6 +140,11 @@ export function Player({ song: original, saved, playNow, onPlayed, onStop }: Pro
       ) : (
         <SheetView timeline={timeline} current={now.line} running={running} onLine={onLine} />
       )}
+      {now.status === 'count-in' && (
+        <p className="countdown" aria-hidden="true" data-testid="countdown">
+          {timeline.beatsPerBar - now.beat}
+        </p>
+      )}
       <PlayerControls
         ref={controls}
         visible={visible}

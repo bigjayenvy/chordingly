@@ -42,7 +42,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 - **Campfire View:** the current line as large as fits, chords above the right words, and the next line below in `ink-next`.
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name and beat dots.
-- **Count-in:** one bar at the song's tempo. Also use it on every resume.
+- **Count-in:** one bar at the song's tempo, with a big countdown over the screen (4, 3, 2, 1 in 4/4). Also use it on every resume.
 - **Controls:** fade after 3 seconds of play.
 
 | Action | Result |
@@ -92,6 +92,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 - A line is a chord line when nearly all its words are valid chords. Watch for lyric words such as "A" and "Am".
 - Read section names such as `[Verse 1]`, `Chorus:` and `[Intro]`.
 - Keep chord positions when tabs or uneven spaces are used.
+- Lines above the first section, with no chords, are notes such as the tuning. Show them in Check, but don't play them.
 - Ignore tab staves for now and tell the user they were skipped.
 - Treat pasted text as plain text. Never render it as HTML.
 
