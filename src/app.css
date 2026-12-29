@@ -9,6 +9,8 @@
   color-scheme: dark;
   background: var(--ground);
   color: var(--ink);
+  /* A quiet border, for cards that are easy to see without it. */
+  --edge: color-mix(in srgb, var(--line) 45%, var(--surface));
   /* Stop phones enlarging text when turned sideways. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -110,21 +112,21 @@ h1:focus-visible {
   outline: none;
 }
 
-.beats {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.beat {
-  width: var(--space-4);
-  height: var(--space-4);
-  border: 2px solid var(--line);
+.line-timer {
+  display: block;
+  flex: none;
+  width: min(40vw, calc(4 * var(--space-16)));
+  height: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
 }
 
-.beat.on {
-  border-color: var(--chord);
+.line-timer > span {
+  display: block;
+  height: 100%;
   background: var(--chord);
+  transform-origin: left;
 }
 
 .button {
@@ -132,14 +134,54 @@ h1:focus-visible {
   flex: 1;
   align-items: center;
   justify-content: center;
-  min-height: var(--space-16);
+  gap: var(--space-2);
+  min-height: var(--space-12);
+  /* Always more room beside the words than above them. */
+  padding: var(--space-2) var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: none;
   color: var(--ink);
   cursor: pointer;
+  text-align: center;
   text-decoration: none;
   touch-action: manipulation;
+}
+
+.icon {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.filled {
+  fill: currentcolor;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The player's own buttons are smaller, to leave the room to the song. */
+.controls .section-button,
+.controls .link {
+  min-height: var(--space-12);
+}
+
+/* Four links side by side on a phone. */
+.controls .link {
+  padding-inline: 0;
+}
+
+.controls .link .icon {
+  width: var(--space-4);
+  height: var(--space-4);
 }
 
 .button.main {
@@ -202,6 +244,23 @@ h1:focus-visible {
   appearance: none;
 }
 
+.search-box form {
+  position: relative;
+}
+
+.search-box form .icon {
+  position: absolute;
+  top: calc(50% - var(--space-3));
+  left: var(--space-4);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search-box .search {
+  padding-inline: var(--space-12) var(--space-4);
+  text-overflow: ellipsis;
+}
+
 .search::placeholder {
   color: var(--ink-muted);
   opacity: 1;
@@ -213,6 +272,11 @@ h1:focus-visible {
   text-align: center;
 }
 
+/* As high as the search box above it. */
+.actions .button.main {
+  min-height: var(--space-16);
+}
+
 .actions .link {
   justify-self: center;
 }
@@ -220,6 +284,645 @@ h1:focus-visible {
 .home section > .body,
 .actions .muted + .button {
   margin-top: var(--space-2);
+}
+
+/* The menu */
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-1);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.top-bar > * {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.top-bar [aria-current],
+.theme-option[aria-current] {
+  background: var(--surface-raised);
+}
+
+.with-badge {
+  position: relative;
+  display: flex;
+}
+
+.badge {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-4);
+  min-width: 1.4em;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+  color: var(--ground);
+}
+
+/* A song with its own buttons */
+
+.song-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  padding: var(--space-2) var(--space-1) var(--space-3) var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.song-card > a:first-child {
+  display: grid;
+  grid-row: 1 / span 2;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.song-card > a:first-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.song-card > a:first-child:focus-visible {
+  outline: none;
+}
+
+.song-card > a:first-child:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.icon-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.about {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  padding-right: var(--space-3);
+  text-align: end;
+}
+
+.choices.start {
+  justify-content: flex-start;
+}
+
+.choices a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.part {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+}
+
+.part-head > a {
+  padding-block: var(--space-3);
+  text-decoration: none;
+}
+
+.demo {
+  gap: var(--space-3);
+}
+
+/* The list below the search box */
+
+.search-box {
+  position: relative;
+}
+
+.search-list {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + var(--space-2)) 0 auto;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: start;
+}
+
+.search-list ul {
+  list-style: none;
+}
+
+.search-list li a {
+  display: grid;
+  align-content: center;
+  min-height: var(--space-12);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.search-list li a:hover {
+  background: var(--surface-raised);
+}
+
+/* Your account. The player's own colour is mixed in, never so much that words get hard to read. */
+
+.page.account {
+  max-width: 72ch;
+  gap: var(--space-6);
+  padding-top: max(var(--space-3), env(safe-area-inset-top));
+}
+
+[data-accent='pine'] {
+  --accent: var(--accent-pine);
+}
+
+[data-accent='amber'] {
+  --accent: var(--accent-amber);
+}
+
+[data-accent='coral'] {
+  --accent: var(--accent-coral);
+}
+
+[data-accent='blue'] {
+  --accent: var(--accent-blue);
+}
+
+[data-accent='violet'] {
+  --accent: var(--accent-violet);
+}
+
+.account-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--edge);
+}
+
+.account-bar .button {
+  justify-self: end;
+  padding-inline: var(--space-4);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.panel,
+.profile {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.panel {
+  padding: var(--space-2) var(--space-4);
+}
+
+.panel.step,
+.panel.sync {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.profile {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--edge));
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--ember) 16%, var(--surface)),
+    var(--surface) 45%,
+    color-mix(in srgb, var(--accent) 20%, var(--surface))
+  );
+}
+
+.profile > .problem:not(:empty),
+.profile-edit {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+}
+
+.profile-top > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.photo-box {
+  position: relative;
+  flex: none;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-16) + var(--space-6));
+  height: calc(var(--space-16) + var(--space-6));
+  border: 3px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  object-fit: cover;
+}
+
+.photo .icon {
+  width: var(--space-12);
+  height: var(--space-12);
+  stroke-width: 1;
+}
+
+.photo-change {
+  position: absolute;
+  right: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border: var(--space-1) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised) padding-box;
+  cursor: pointer;
+}
+
+.photo-change input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo-change:focus-within {
+  outline: 3px solid var(--focus);
+}
+
+/* A dot beside the words. */
+.good::before {
+  content: '';
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--good);
+}
+
+.status {
+  width: fit-content;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.profile-look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.accents {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+}
+
+.accents legend {
+  float: left;
+  margin-right: var(--space-2);
+  padding: 0;
+}
+
+/* The box is larger than the colour, so it is easy to tap. */
+.accent {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-12);
+  cursor: pointer;
+}
+
+.accent::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-3) 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.accent input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.accent .icon {
+  position: relative;
+  width: var(--space-4);
+  height: var(--space-4);
+  visibility: hidden;
+}
+
+.accent[data-accent='pine'] .icon {
+  color: var(--on-pine);
+}
+
+.accent:not([data-accent='pine']) .icon {
+  color: var(--on-ember);
+}
+
+.accent:has(:checked) .icon {
+  visibility: visible;
+}
+
+.accent:has(:checked)::before {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+}
+
+.accent:has(:focus-visible)::before {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.theme-choice {
+  display: flex;
+  align-items: center;
+}
+
+.theme-choice select {
+  min-height: var(--space-12);
+  padding-inline: var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.theme-choice option {
+  background: var(--surface);
+}
+
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.with-icon .icon:last-child {
+  margin-left: auto;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fact .button {
+  flex: none;
+}
+
+.fact > div {
+  flex: 1;
+  min-width: 40%;
+}
+
+.fact .icon {
+  color: var(--ink-muted);
+}
+
+.fact:not(.divided) > .icon {
+  color: var(--good);
+}
+
+.divided {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--edge);
+}
+
+.fact .button,
+.secret .button {
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.secret .button {
+  flex: none;
+}
+
+.accented {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+}
+
+.accented .icon {
+  color: inherit;
+}
+
+.secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.secret .recovery-code {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+@media (max-width: 430px) {
+  .secret .copy .icon {
+    display: none;
+  }
+}
+
+.secret .link {
+  min-height: var(--space-12);
+  padding-inline: 0;
+  text-decoration: none;
+}
+
+.part-head .link {
+  min-height: var(--space-12);
+  padding-inline: 0;
+  text-decoration: none;
+}
+
+.devices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 2.2), 1fr));
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  min-height: calc(var(--space-16) + var(--space-4));
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.device .icon {
+  color: var(--ink-muted);
+}
+
+.device.add {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  cursor: pointer;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-12);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: end;
+}
+
+.row .icon {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.panel > * + .row,
+.panel > * + details {
+  border-top: 1px solid var(--edge);
+}
+
+summary.row {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary.row::-webkit-details-marker {
+  display: none;
+}
+
+details[open] summary .icon {
+  rotate: 90deg;
+}
+
+/* Between the round button and the last one, but its words start at the side. */
+.section-tempos {
+  text-align: start;
+}
+
+.section-tempos div.row {
+  padding-block: var(--space-1);
+}
+
+details > p {
+  padding-bottom: var(--space-3);
+}
+
+.leave {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.leave .button {
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.leave .delete {
+  justify-self: center;
+  min-height: var(--space-12);
+  color: var(--alert);
+  text-decoration: none;
 }
 
 /* Add a song */
@@ -307,24 +1010,262 @@ h1:focus-visible {
 }
 
 .check-card {
-  padding: var(--space-2);
-  border: 1px solid var(--line);
+  overflow: hidden;
+  border: 1px solid var(--edge);
   border-radius: var(--radius-md);
   background: var(--surface);
   list-style: none;
 }
 
+ul.check-card {
+  padding-block: var(--space-2);
+}
+
+ul.check-card > .editing:first-child {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+ul.check-card > .editing:last-child {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
 .check-line {
   position: relative;
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border: 2px solid transparent;
-  border-radius: var(--radius-sm);
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.check-line.open {
-  border-color: var(--line);
+/* The line being changed takes its own place in the song. */
+.editing {
+  border-left: var(--space-1) solid var(--chord);
+}
+
+ul.check-card > .editing {
+  border-block: 1px solid var(--edge);
+}
+
+.line-editor {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  font-family: var(--font-text);
+}
+
+.line-editor-head,
+.line-editor-row,
+.line-editor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.line-editor-head .icon-button {
+  margin-right: calc(-1 * var(--space-3));
+}
+
+.line-editor-row {
+  flex-wrap: wrap;
+  border: 0;
+}
+
+.line-editor-row legend {
+  float: left;
+  margin-right: auto;
+  padding: 0;
+}
+
+.line-editor .field {
+  background: var(--surface-raised);
+}
+
+.line-editor .field:focus-visible {
+  border-color: var(--chord);
+}
+
+.is-chord {
+  color: var(--chord);
+  font-weight: 800;
+}
+
+.line-preview {
+  overflow-wrap: anywhere;
+}
+
+.line-editor-moves {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.line-editor-moves .button {
+  padding-inline: var(--space-2);
+}
+
+/* A row of choices in one long button. */
+.segments {
+  display: flex;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.segment-option {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-12);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.segment-option:has(:checked),
+.segment-option[aria-current] {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.segment-option:has(:checked)::before,
+.segment-option[aria-current]::before {
+  content: '';
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--chord);
+}
+
+.segment-option input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segment-option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.steps {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin-block: calc(-1 * var(--space-4));
+  padding-block: var(--space-2);
+  background: var(--ground);
+}
+
+.autosave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.autosave .controls-main {
+  width: 100%;
+}
+
+.bar-dashes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: calc(8 * (var(--space-6) + var(--space-1)));
+  margin-top: var(--space-1);
+}
+
+.bar-dashes span {
+  width: var(--space-6);
+  height: var(--space-2);
+  border-radius: var(--space-1);
+  background: var(--chord);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.stepper p {
+  min-width: 4em;
+  text-align: center;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  border: var(--space-1) solid transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--line) 35%, var(--surface-raised)) padding-box;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.line-editor-foot {
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--edge);
+}
+
+.line-editor-foot > div {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.line-editor-foot > div button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-12);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.line-editor-foot > div .icon {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.line-editor-foot .remove {
+  color: var(--alert);
+}
+
+.line-editor-foot .button.main {
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding-inline: var(--space-3);
+}
+
+/* Room for everything on one row. The words say enough. */
+@media (max-width: 440px) {
+  .line-editor-foot > div .icon,
+  .line-editor-moves .icon {
+    display: none;
+  }
 }
 
 /* The whole line can be tapped. This is the same thing for keyboards. */
@@ -349,7 +1290,8 @@ h1:focus-visible {
 }
 
 /* Two short chords side by side stay easy to tell apart with a finger. */
-.check-line [data-chord] {
+.check-line [data-chord],
+.line-preview [data-chord] {
   min-width: var(--space-6);
   text-align: start;
 }
@@ -359,18 +1301,14 @@ h1:focus-visible {
   color: var(--alert);
 }
 
-.editor {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-2);
-}
-
 .label + .controls-main {
   margin-top: var(--space-2);
 }
 
 .controls-main > .button {
   min-width: 0;
+  /* These share a row, so on a small phone every bit counts. */
+  padding-inline: var(--space-3);
 }
 
 .tempo {
@@ -461,6 +1399,48 @@ h1:focus-visible {
 .rows dt {
   flex: none;
   color: var(--ink-muted);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.switch {
+  position: relative;
+  width: calc(var(--space-12) + var(--space-2));
+  height: var(--space-8);
+  margin: var(--space-2) 0;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* The knob moves and fills, so it never tells by colour alone. */
+.switch::after {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-1);
+  left: var(--space-1);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink-muted);
+  border-radius: var(--radius-pill);
+}
+
+.switch:checked {
+  border-color: var(--ink);
+  background: var(--surface-raised);
+}
+
+.switch:checked::after {
+  right: var(--space-1);
+  left: auto;
+  border-color: var(--ink);
+  background: var(--ink);
 }
 
 /* At body size, because iPhones zoom the page in on smaller fields. */
@@ -670,14 +1650,14 @@ button.song {
 }
 
 .player-header h1,
-.player-header p:not(.beats) {
+.player-header p {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player-header .beats {
+.player-header .line-timer {
   grid-row: 3;
   grid-column: 2;
 }
@@ -889,11 +1869,6 @@ button.song {
   padding: var(--space-1) var(--space-2);
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
-}
-
-.sheet-line.current {
-  border-color: var(--chord);
-  background: var(--surface-raised);
 }
 
 /* Which way to see a song with tab. */
@@ -1119,30 +2094,15 @@ button.song {
   line-height: 1;
 }
 
-/* The fill that follows the song along the current line. */
-[data-current] [data-fill] {
-  position: relative;
+/* Where the song is now: one box around the whole line, chords and words. */
+.line-box {
+  border: 2px solid var(--chord);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
 }
 
-[data-current] [data-fill]::after {
-  content: attr(data-fill);
-  content: attr(data-fill) / '';
-  position: absolute;
-  inset: 0;
-  background: var(--chord);
-  color: var(--ground);
-  clip-path: inset(0 calc(100% - var(--filled, 0%)) 0 0);
-  pointer-events: none;
-}
-
-/* Runs on over the space after each word: about a quarter of the text size,
-   and wider in the monospaced font of Sheet View. */
-[data-current] .word > .segment:last-child > [data-fill]::after {
-  right: -0.25em;
-}
-
-.sheet [data-current] .word > .segment:last-child > [data-fill]::after {
-  right: -0.6em;
+.lyric-now.line-box {
+  padding: var(--space-2) var(--space-3);
 }
 
 /* A phone on its side has little height to spare: one row for the header, and
@@ -1154,8 +2114,19 @@ button.song {
   }
 
   .player-header [data-testid='section'] {
+    flex: none;
     margin-inline-start: auto;
     white-space: nowrap;
+  }
+
+  /* The name of the song and the section come first. */
+  .player-header h1 {
+    flex: none;
+    max-width: 40%;
+  }
+
+  .player-header .line-timer {
+    width: calc(2 * var(--space-16));
   }
 
   .countdown {
@@ -1164,6 +2135,10 @@ button.song {
 
   .countdown > * {
     flex: 1;
+  }
+
+  .countdown > .line-box {
+    align-self: flex-start;
   }
 }
 
@@ -1206,13 +2181,28 @@ button.song {
 
 .controls-message {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
 .bpm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
   margin-inline-start: auto;
   color: var(--ink);
+}
+
+.bpm input {
+  width: 3.6em;
+  min-height: var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-align: center;
 }
 
 .controls-main,
@@ -1262,7 +2252,8 @@ button.song {
 .link {
   display: flex;
   align-items: center;
-  min-height: var(--space-16);
+  gap: var(--space-1);
+  min-height: var(--space-12);
   padding-inline: var(--space-2);
   border: 0;
   background: none;
@@ -1296,13 +2287,8 @@ button.song {
 
 /* High-contrast modes replace our colours, and show borders we keep clear. */
 @media (forced-colors: active) {
-  .beat.on {
+  .line-timer > span {
     background: Highlight;
-  }
-
-  [data-current] [data-fill]::after {
-    background: Highlight;
-    color: HighlightText;
     forced-color-adjust: none;
   }
 
@@ -1312,8 +2298,8 @@ button.song {
     forced-color-adjust: none;
   }
 
-  .sheet-line:not(.current),
-  .check-line:not(.open),
+  .sheet-line:not(.line-box),
+  .check-line,
   .section-button:not([aria-current], [aria-pressed='true']) {
     border-color: Canvas;
   }
@@ -1321,6 +2307,13 @@ button.song {
   .button.main,
   .tap-circle {
     border: 3px solid ButtonText;
+  }
+}
+
+/* On the smallest phones the icon gives its room to the words beside it. */
+@media (max-width: 360px) {
+  .controls .button.main {
+    flex: 0.5;
   }
 }
 

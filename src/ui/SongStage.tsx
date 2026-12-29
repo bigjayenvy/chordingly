@@ -4,6 +4,7 @@ import type { Timeline } from '../player/timeline'
 import type { Snapshot, Transport } from '../player/transport'
 import type { Song } from '../songs/types'
 import { CampfireView } from './CampfireView'
+import { LineTimer } from './LineTimer'
 import { SheetView } from './SheetView'
 import { StackedLine } from './StackedLine'
 import { TabsView } from './TabsView'
@@ -14,9 +15,10 @@ type Playing = { timeline: Timeline; now: Snapshot }
 
 const isRunning = ({ status }: Snapshot) => status === 'playing' || status === 'count-in'
 
-/** The song's details, the section and the beat. */
-export function PlayerHeader({ song, timeline, now, note, children }: Playing & {
+/** The song's details, the section and the time left on the line. */
+export function PlayerHeader({ song, timeline, transport, now, note, children }: Playing & {
   song: Song
+  transport: Transport
   /** Such as that the microphone is on. */
   note?: string
   children?: ReactNode
@@ -39,11 +41,7 @@ export function PlayerHeader({ song, timeline, now, note, children }: Playing & 
         <p className="label" data-testid="section">
           {paused ? `Paused at ${name}` : name}
         </p>
-        <p className="beats" aria-hidden="true">
-          {Array.from({ length: timeline.beatsPerBar }, (_, i) => (
-            <span key={i} className={isRunning(now) && i === now.beat ? 'beat on' : 'beat'} />
-          ))}
-        </p>
+        <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />
       </header>
       {/* Only when it stops: speaking over the song would get in the way. */}
       <p role="status" className="visually-hidden">
@@ -84,7 +82,7 @@ export function SongStage({ timeline, now, view, transport, controlsHeight, popu
       {/* In Tabs the first notes slide in while it counts, so nothing covers them. */}
       {now.status === 'count-in' && view !== 'tabs' && (
         <div className="countdown" aria-hidden="true">
-          <div className="lyric-now" data-testid="first-line">
+          <div className="lyric-now line-box" data-testid="first-line">
             <StackedLine line={timeline.lines[now.line]!.line} index={now.line} still />
           </div>
           <div className="countdown-room">

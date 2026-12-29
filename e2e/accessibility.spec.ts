@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, openIncluded, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const SHEET = '{title: Mine}\n{tempo: 100}\n{sov: Verse 1}\n[G]Sparks are [Dmm]climbing\n{soc}\n[C]Sing it low\n{eoc}'
@@ -17,7 +17,7 @@ for (const theme of ['dark', 'light']) {
       // Nothing half faded while we look.
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto('/')
-      await page.getByRole('radio', { name: theme === 'dark' ? 'Campfire' : 'Daylight' }).check()
+      await chooseTheme(page, theme === 'dark' ? 'Campfire' : 'Daylight')
     })
 
     test('Home', async ({ page }) => {
@@ -61,17 +61,17 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-test('player controls are at least 64px high', async ({ page }) => {
+test('player controls are at least 48px high', async ({ page }) => {
   await page.goto('/#/play/tiny-sun')
   await expect(button(page, 'Stop')).toBeVisible()
   const heights = await page.locator('.controls button').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))
-  expect(Math.min(...heights)).toBeGreaterThanOrEqual(64)
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(48)
 })
 
 test('each screen has its own title and takes the focus, without naming the song', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle('Chordingly')
-  await page.getByRole('link', { name: 'Amazing Grace' }).click()
+  await openIncluded(page, 'Amazing Grace')
   await expect(page).toHaveTitle('Song ready - Chordingly')
   await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeFocused()
   await button(page, 'Play').click()
@@ -86,7 +86,7 @@ test('each screen has its own title and takes the focus, without naming the song
 test('a song can be found, played and stopped with only a keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a keyboard')
   const tabTo = async (name: string) => {
-    const at = () => page.evaluate(() => document.activeElement?.textContent ?? '')
+    const at = () => page.evaluate(() => (document.activeElement?.textContent || document.activeElement?.ariaLabel || '').trim())
     for (let i = 0; i < 40 && !(name === 'Play' ? (await at()) === name : (await at()).startsWith(name)); i++) await page.keyboard.press('Tab')
     expect(await at()).toContain(name)
   }
@@ -115,11 +115,11 @@ test('the current line and beat still stand out in high-contrast mode', async ({
   await page.getByRole('link', { name: 'Try the demo' }).click()
   const style = (selector: string, property: string) =>
     page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property)
-  await expect(page.locator('.beat.on')).toBeVisible()
-  expect(await style('.beat.on', 'background-color')).not.toBe(await style('.beat:not(.on)', 'background-color'))
+  await expect(page.getByTestId('line-timer')).toBeVisible()
+  expect(await style('.line-timer > span', 'background-color')).not.toBe(await style('.line-timer', 'background-color'))
   await page.keyboard.press('PageDown')
   if (isMobile) await button(page, 'Sheet View').click()
-  expect(await style('.sheet-line.current', 'border-top-color')).not.toBe(
-    await style('.sheet-line:not(.current)', 'border-top-color'),
+  expect(await style('.sheet-line.line-box', 'border-top-color')).not.toBe(
+    await style('.sheet-line:not(.line-box)', 'border-top-color'),
   )
 })

@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, test, type Page } from './test'
 import { savedSet } from './saved'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -10,6 +10,7 @@ const SONGS = ['Amazing Grace', 'Auld Lang Syne', 'Red River Valley']
 /** A set of the three included songs, on its own page. */
 async function makeSet(page: Page) {
   await page.goto('/')
+  await link(page, 'Set-lists').click()
   await link(page, 'Make a set-list').click()
   await page.getByLabel('Name of the set').fill('Friday at the beach')
   await button(page, 'Make the set').click()
@@ -38,7 +39,7 @@ test('makes a set, and it is still there next time', async ({ page }) => {
   await makeSet(page)
   await expect(page.getByText(/^3 songs, \d+ minutes$/)).toBeVisible()
   await expect.poll(() => savedSet(page)).toHaveLength(3)
-  await page.goto('/')
+  await page.goto('/#/sets')
   await page.getByRole('link', { name: 'Friday at the beach' }).click()
   await expect(titles(page)).toHaveText(SONGS)
   await button(page, 'Rename').click()
@@ -85,7 +86,7 @@ test('key, capo, tempo and note belong to the set, not the song', async ({ page 
 
   await page.goto('/#/song/amazing-grace')
   await expect(page.getByText('80 BPM')).toBeVisible()
-  await expect(page.getByRole('combobox', { name: 'Key', exact: true })).toHaveValue('G')
+  await expect(page.locator('.rows dd').first()).toHaveText('G')
 })
 
 test('plays the whole set without a touch between a song and the next screen', async ({ page }) => {
@@ -113,7 +114,7 @@ test('plays the whole set without a touch between a song and the next screen', a
   await expect(button(page, 'Start set')).toBeVisible()
   // One step back leaves the set, not the last song.
   await button(page, 'Back').click()
-  await expect(page.getByRole('searchbox')).toBeVisible()
+  await expect(link(page, 'Make a set-list')).toBeVisible()
 })
 
 test('a song can be skipped, and a new speed stays with the set', async ({ page }) => {
@@ -122,7 +123,7 @@ test('a song can be skipped, and a new speed stays with the set', async ({ page 
   await page.clock.runFor(50)
   await button(page, 'Slower').click()
   await page.clock.runFor(50)
-  await expect(page.locator('.bpm')).toHaveText('78 BPM')
+  await expect(page.locator('.bpm input')).toHaveValue('78')
   await button(page, 'Next song').click()
   await expect(page.getByText('Friday at the beach, 1 of 3 done')).toBeVisible()
   await button(page, 'See the whole set').click()
@@ -151,9 +152,10 @@ test('a song can go into a set from its own page, and leaves with the song', asy
   await expect(titles(page)).toHaveText(['Mine'])
   await expect.poll(() => savedSet(page)).toHaveLength(1)
   await page.goto('/')
-  await page.getByRole('link', { name: 'Mine' }).last().click()
+  await page.getByRole('link', { name: /^Mine/ }).click()
   await button(page, 'Delete song').click()
   await button(page, 'Delete').click()
+  await link(page, 'Set-lists').click()
   await page.getByRole('link', { name: 'Duo night' }).click()
   await expect(page.getByText('No songs yet. Add the first one.')).toBeVisible()
 })
@@ -180,7 +182,7 @@ for (const theme of ['Campfire', 'Daylight']) {
     }
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    await page.getByRole('radio', { name: theme }).check()
+    await chooseTheme(page, theme)
     await makeSet(page)
     await check('set')
     const set = new URL(page.url()).hash

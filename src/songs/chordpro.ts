@@ -104,7 +104,10 @@ export function parseChordPro(text: string): ParseResult {
         break
       case 'tempo': {
         const bpm = Number(value)
-        if (Number.isFinite(bpm) && bpm > 0) song.bpm = bpm
+        if (!Number.isFinite(bpm) || bpm <= 0) break
+        // Under a heading it is for that section, when the song has its own.
+        if (section && !section.lines.length && song.bpm) section.bpm = bpm
+        else song.bpm ??= bpm
         break
       }
       case 'time':
@@ -155,6 +158,7 @@ export function parseChordPro(text: string): ParseResult {
           song.sections.push({
             name: sectionLabel(value) || lastChorus.name,
             lines: structuredClone(lastChorus.lines),
+            ...(lastChorus.bpm && { bpm: lastChorus.bpm }),
           })
         }
         section = undefined

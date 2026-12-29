@@ -15,8 +15,10 @@ These are saved in your browser, and we don't receive them unless you use sync o
 - Songs you add, with their words, chords, tab, tempo and key
 - Your set-lists and the notes in them
 - Songs by other players that you opened, so they play offline
-- Your settings, such as the theme, the view and the songs you played last
+- Your settings, such as the theme, the view, and which songs you played, when and how often
 - The name you use when you lead a group
+- The name, photo and colour in your profile, which only you see
+- The songs you starred
 - If you have an account, your email address, your sign-in and your recovery code
 
 Clearing your browser's data for Chordingly deletes all of this from that device.
@@ -31,16 +33,17 @@ What we receive depends on what you use. Most of it only happens when you choose
 | --- | --- | --- |
 | Open Chordingly | Your IP address and basic browser details, as with any website | To deliver the app and keep it secure |
 | Add a song's title and artist | The title and artist, to outside song databases. Never the words or chords | To suggest the composer, tempo and time signature |
+| Add a song from a link | A request for that file, to the site it is on | To open the file you asked for |
 | Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title | To show the same moment on your friends' screens |
 | Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |
 | Sign in with Google | A sign-in proof from Google, which includes your email address and an account number | To check it is you |
-| Turn on sync | Locked copies of your songs, set-lists, tempos and keys | To keep your devices the same |
+| Turn on sync | Locked copies of your songs, set-lists, tempos, keys, and profile name and photo | To keep your devices the same |
 | Publish a song | The song, its credits, and your confirmation that you wrote it | To review it and show it to everyone |
 | Report a song | The reason you write. You don't give a name | To review the song |
 
 **Your account.** We use the sign-in proof once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number, so we can recognise you next time.
 
-**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
+**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
 
 **Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
 

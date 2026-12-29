@@ -2,10 +2,12 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import {
   addRecent,
   clearKey,
+  clearPlays,
   clearTempo,
   loadPreferences,
   loadRecent,
   removeRecent,
+  type Played,
   saveTempo,
   type SongPreferences,
 } from './player/preferences'
@@ -13,7 +15,15 @@ import { isPublished } from './published/api'
 import { showLegal } from './legal/legal'
 import { LegalText } from './ui/Legal'
 import { PremiumPage } from './ui/Premium'
+import { transposeSong } from './chords/names'
+import { AdjustSong } from './ui/AdjustSong'
 import { useNewVersion } from './ui/useNewVersion'
+import { saveStar } from './songs/stars'
+import { useStars } from './ui/SongCards'
+import { SongsPage } from './ui/SongsPage'
+import { withTempo } from './songs/tempo'
+import { useProfile } from './account/useProfile'
+import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
 import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
@@ -34,7 +44,7 @@ import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
 import { useSets } from './ui/useSets'
-import { address, goTo, replaceWith, useRoute, type Route } from './ui/useRoute'
+import { address, goTo, replaceWith, useRoute, type Route, type SongsList } from './ui/useRoute'
 
 type AppProps = {
   initialTheme: Theme
@@ -86,8 +96,10 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'review', 'premium', 'terms', 'privacy', 'players', 'unlock'].includes(route.screen)
-  const recent = useRecent(atHome)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', ...(showLegal ? ['terms', 'privacy'] : []), 'players', 'unlock'].includes(route.screen)
+  const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
+  const stars = useStars(synced)
+  const { profile, save } = useProfile(synced)
   const { session } = useGroup()
   useNewVersion(atHome && !query && !draft.text && !session)
 
@@ -130,13 +142,24 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     await saveOwnSong(changed)
     // The tempo just chosen wins over one set while playing.
     await clearTempo(changed.id)
-    if (changed.key !== song?.key) await clearKey(changed.id)
+    await clearKey(changed.id)
     setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
+  }
+
+  /** From the player: the speed of the player's own song is part of the song. */
+  async function changeTempo(playing: Song, bpm: number) {
+    const changed = withTempo(playing, bpm)
+    // What was being edited has the old speed, so start from the song again.
+    setEdit(undefined)
+    setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
+    await clearTempo(changed.id)
+    // Without room to save, it still counts until the app is closed.
+    await saveOwnSong(changed).catch(() => {})
   }
 
   async function deleteSong(id: string) {
     await deleteOwnSong(id)
-    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id)])
+    await Promise.all([removeRecent(id), clearTempo(id), clearKey(id), clearPlays(id), saveStar(id, false)])
     replaceWith({ screen: 'home' })
     setOwnSongs((own) => own.filter((s) => s.id !== id))
     sets.dropSong(id)
@@ -148,9 +171,16 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     void saveTheme(next)
   }
 
+  const lists: Record<SongsList, Song[]> = {
+    recent: (played ?? []).flatMap(({ id }) => songs.find((s) => s.id === id) ?? []),
+    starred: songs.filter((s) => stars.stars?.has(s.id)).sort(byTitle),
+    own: [...ownSongs].sort(byTitle),
+  }
+
   if (route.screen === 'edit' && song && ownSongs.includes(song)) {
     return (
       <AddSong
+        key={song.id}
         step={route.step}
         editing={song.id}
         // After a reload the changes are gone, so start from the saved song.
@@ -171,7 +201,36 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'premium') return <PremiumPage />
   if (route.screen === 'players') return <PlayersSongs list={published.list} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
-  if (route.screen === 'account') return <AccountScreen />
+  if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
+  if (route.screen === 'songs') {
+    if (!played || !stars.stars) return null
+    return (
+      <SongsPage
+        list={route.list}
+        songs={lists[route.list]}
+        played={played}
+        stars={stars}
+        onPlay={setStarted}
+        sets={sets.all.length}
+        theme={theme}
+        onTheme={changeTheme}
+      />
+    )
+  }
+  if (route.screen === 'account') {
+    if (!played) return null
+    return (
+      <AccountScreen
+        profile={profile}
+        onProfile={save}
+        theme={theme}
+        onTheme={changeTheme}
+        sets={sets.all.length}
+        songs={{ recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
+        synced={synced}
+      />
+    )
+  }
   if (route.screen === 'join') return <JoinGroup key={route.code} code={route.code} />
   if (route.screen === 'new-set') return <NewSet sets={sets} />
   if (route.screen === 'add-to-set' && song) return <AddToSet sets={sets} song={song} />
@@ -187,10 +246,12 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         onEditHere={editHere}
         own={
           ownSongs.includes(song) && {
-            onEdit: (bpm) => {
-              setEdit({ id: song.id, draft: draftOf(song, bpm) })
+            onEdit: (bpm, key) => {
+              // In the key it is played in now, if that was changed before.
+              setEdit({ id: song.id, draft: draftOf(transposeSong(song, key), bpm) })
               goTo({ screen: 'edit', id: song.id, step: 'check' })
             },
+            onTempo: (bpm) => void changeTempo(song, bpm),
             onDelete: () => deleteSong(song.id),
           }
         }
@@ -200,18 +261,20 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'add') {
     return <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} onSaved={() => setDraft(EMPTY_DRAFT)} />
   }
-  if (!recent) return null
+  if (!played) return null
   return (
     <Home
       songs={songs}
-      library={librarySongs.concat([...ownSongs].sort(byTitle))}
-      recent={recent.flatMap((id) => songs.find((s) => s.id === id) ?? [])}
+      library={librarySongs}
+      recent={lists.recent.slice(0, ON_HOME)}
+      played={played}
+      stars={stars}
+      sets={sets.all.length}
       demo={demoSong}
       published={published.list}
-      sets={sets.all}
       query={query}
       onQuery={setQuery}
-      onDemo={() => setStarted(demoSong.id)}
+      onPlay={setStarted}
       theme={theme}
       onTheme={changeTheme}
     />
@@ -227,11 +290,14 @@ function Unlock({ code }: { code: string }) {
   return null
 }
 
+/** Songs under Recent on Home. The rest are a tap away. */
+const ON_HOME = 5
+
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)
 
 /** Reads the recent songs each time Home is about to show. */
 function useRecent(show: boolean) {
-  const [recent, setRecent] = useState<string[]>()
+  const [recent, setRecent] = useState<Played[]>()
   useEffect(() => {
     if (!show) return setRecent(undefined)
     let current = true
@@ -278,7 +344,7 @@ function SongScreens(props: {
         saved={saved.preferences}
         playNow={started}
         onPlayed={() => void addRecent(song.id)}
-        onTempo={(bpm) => void saveTempo(song.id, bpm)}
+        onTempo={own ? own.onTempo : (bpm) => void saveTempo(song.id, bpm)}
         onStop={() => {
           if (started) history.back()
           else replaceWith({ screen: 'song', id: song.id })
@@ -301,6 +367,7 @@ function SongScreens(props: {
       />
     )
   }
+  if (screen === 'adjust' && !own) return <AdjustSong song={song} saved={saved.preferences} />
   return (
     <SongReady
       song={song}

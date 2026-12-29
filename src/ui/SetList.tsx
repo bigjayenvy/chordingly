@@ -19,6 +19,7 @@ import { Choice, Problem, StepPage, TextField } from './AddSong'
 import { PEDAL_KEYS } from './Player'
 import { FREE_SETS } from '../premium/limits'
 import { PartOfPremium } from './Premium'
+import { SlowerFaster } from './SlowerFaster'
 import { useDragOrder } from './useDragOrder'
 import { address, goTo, replaceWith } from './useRoute'
 import { useScreen } from './useScreen'
@@ -183,7 +184,7 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
 
   return (
     <main className="page ready">
-      <button className="link label back" onClick={() => goTo({ screen: 'home' })}>
+      <button className="link label back" onClick={() => goTo({ screen: 'sets' })}>
         Back
       </button>
       <header>
@@ -269,7 +270,7 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
               className="button label"
               onClick={() => {
                 sets.remove(set.id).then(
-                  () => replaceWith({ screen: 'home' }),
+                  () => replaceWith({ screen: 'sets' }),
                   () => setFailed(true),
                 )
               }}
@@ -322,14 +323,7 @@ export function SetSongPage({ sets, set, ready, index }: SetProps & { index: num
         <p className="label" role="status">
           {Math.round(bpm)} BPM
         </p>
-        <div className="controls-main">
-          <button type="button" className="button label" onClick={() => setBpm(bpm - BPM_STEP)}>
-            Slower
-          </button>
-          <button type="button" className="button label" onClick={() => setBpm(bpm + BPM_STEP)}>
-            Faster
-          </button>
-        </div>
+        <SlowerFaster onSlower={() => setBpm(bpm - BPM_STEP)} onFaster={() => setBpm(bpm + BPM_STEP)} />
       </div>
       <label className="body">
         <span className="label">Your note</span>

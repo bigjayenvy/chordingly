@@ -18,6 +18,11 @@ export type Timeline = {
   beatsPerBar: number
   pickupBeats: number
   totalBeats: number
+  /**
+   * Where the speed changes. 1 is the song's own tempo, so a song played
+   * faster keeps the difference between its sections. The first is at beat 0.
+   */
+  speeds: { beat: number; speed: number }[]
 }
 
 /**
@@ -44,9 +49,13 @@ export function buildTimeline(song: Song): Timeline {
   const usual = usualBars(song.sections, song.barsPerLine)
   const lines: TimedLine[] = []
   const sections: Timeline['sections'] = []
+  const speeds: Timeline['speeds'] = [{ beat: 0, speed: 1 }]
   let start = 0
-  for (const { name, lines: sectionLines } of song.sections) {
+  for (const { name, lines: sectionLines, bpm = song.bpm } of song.sections) {
     if (!sectionLines.length) continue
+    const speed = bpm / song.bpm
+    if (!start) speeds[0]!.speed = speed
+    else if (speeds.at(-1)!.speed !== speed) speeds.push({ beat: start, speed })
     sections.push({ name, firstLine: lines.length })
     for (const line of sectionLines) {
       const beats = (line.bars ?? usual(line)) * song.beatsPerBar
@@ -60,8 +69,20 @@ export function buildTimeline(song: Song): Timeline {
     beatsPerBar: song.beatsPerBar,
     pickupBeats: song.pickupBeats,
     totalBeats: start,
+    speeds,
   }
 }
+
+/** Index into `speeds` for this beat. */
+export function speedAt({ speeds }: Timeline, beat: number): number {
+  let index = 0
+  while (index + 1 < speeds.length && speeds[index + 1]!.beat <= beat) index++
+  return index
+}
+
+/** How long the song lasts at this tempo, without the count-in. */
+export const lengthInSeconds = ({ speeds, totalBeats }: Timeline, bpm: number) =>
+  speeds.reduce((sum, { beat, speed }, i) => sum + (((speeds[i + 1]?.beat ?? totalBeats) - beat) * 60) / (bpm * speed), 0)
 
 /** The line whose bars contain this beat. */
 export function lineAt({ lines }: Timeline, beat: number): number {

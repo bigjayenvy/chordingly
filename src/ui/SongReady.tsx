@@ -3,17 +3,18 @@ import { songKeys } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
-import { saveKey, saveListening, saveTabs, saveView, type Shown, type SongPreferences } from '../player/preferences'
+import { saveListening, saveTabs, saveView, type Shown, type SongPreferences } from '../player/preferences'
 import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
+import { Icon } from './Icon'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
 /** Only for songs the user added. */
-export type OwnSongActions = { onEdit: (bpm: number) => void; onDelete: () => Promise<void> }
+export type OwnSongActions = { onTempo: (bpm: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
 
 type Props = {
   song: Song
@@ -29,10 +30,24 @@ type Props = {
 export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBack }: Props) {
   useScreen('Song ready')
   const keys = songKeys(song)
-  const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
+  const key = saved.key && keys.includes(saved.key) ? saved.key : song.key
+  const bpm = saved.bpm ?? song.bpm
+  // "100 BPM, Intro 80": only the sections that differ, and each name once.
+  const others = song.sections.flatMap((s) => (s.bpm && s.bpm !== song.bpm ? `${s.name} ${Math.round((s.bpm * bpm) / song.bpm)}` : []))
+  const tempo = [`${Math.round(bpm)} BPM`, ...new Set(others)].join(', ')
   const [view, setView] = useState(saved.view)
   const withTab = hasTab(song)
   const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
+  const shown: Shown = tabs ? 'tabs' : view
+  const views: [Shown, string][] = [['campfire', 'Campfire'], ['sheet', 'Sheet']]
+  if (withTab) views.unshift(['tabs', 'Tabs'])
+  function changeView(next: Shown) {
+    setTabs(next === 'tabs')
+    if (withTab) void saveTabs(next === 'tabs')
+    if (next === 'tabs') return
+    setView(next)
+    void saveView(next)
+  }
   const [listening, setListening] = useState(saved.listen ?? false)
   const [refused, setRefused] = useState(false)
 
@@ -51,67 +66,36 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
       </button>
       <h1 className="title">{song.title}</h1>
       <dl className="rows body">
-        <div>
-          <dt id="key-row">Key</dt>
-          <dd>
-            {keys.length ? (
-              <select
-                className="body"
-                aria-labelledby="key-row"
-                value={key}
-                onChange={(e) => {
-                  setKey(e.target.value)
-                  void saveKey(song.id, e.target.value)
-                }}
-              >
-                {keys.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            ) : (
-              (song.key ?? 'Not set')
-            )}
-          </dd>
-        </div>
+        <Row name="Key" value={key ?? 'Not set'} />
         <Row name="Capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
-        <Row name="Tempo" value={`${saved.bpm ?? song.bpm} BPM`} />
+        <Row name="Tempo" value={tempo} />
         <Row name="Originally played by" value={song.originalArtist} />
         <Row name="Composed by" value={song.composer} />
         <div>
           <dt id="view-row">View</dt>
           <dd>
-            <select
-              className="body"
-              aria-labelledby="view-row"
-              value={tabs ? 'tabs' : view}
-              onChange={(e) => {
-                const next = e.target.value as Shown
-                setTabs(next === 'tabs')
-                if (withTab) void saveTabs(next === 'tabs')
-                if (next === 'tabs') return
-                setView(next)
-                void saveView(next)
-              }}
-            >
-              {withTab && <option value="tabs">Tabs</option>}
-              <option value="campfire">Campfire</option>
-              <option value="sheet">Sheet</option>
-            </select>
+            <div className="choices" role="radiogroup" aria-labelledby="view-row">
+              {views.map(([value, name]) => (
+                <label key={value} className="theme-option label">
+                  <input type="radio" name="view" checked={shown === value} onChange={() => changeView(value)} />
+                  {name}
+                </label>
+              ))}
+            </div>
           </dd>
         </div>
         {canListen() && (
           <div>
             <dt id="listen-row">Pause when I stop</dt>
             <dd>
-              <select
-                className="body"
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
                 aria-labelledby="listen-row"
-                value={listening ? 'on' : 'off'}
-                onChange={(e) => void changeListening(e.target.value === 'on')}
-              >
-                <option value="off">Off</option>
-                <option value="on">On</option>
-              </select>
+                checked={listening}
+                onChange={(e) => void changeListening(e.target.checked)}
+              />
             </dd>
           </div>
         )}
@@ -122,21 +106,28 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
         </p>
       )}
       <Problem>{refused && "We can't use the microphone. Allow it for this site in your browser's settings, then try again."}</Problem>
+      <button className="button main label" onClick={onPlay}>
+        <Icon name="play" /> Play
+      </button>
       <div className="controls-main">
         <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
-          Add to set
+          <Icon name="set" /> Add to set
         </a>
         {canPlayTogether && canShare(song) && (
           <a className="button label" href={address({ screen: 'together', id: song.id })}>
-            Play together
+            <Icon name="together" /> Play together
           </a>
         )}
       </div>
-      <button className="button main label" onClick={onPlay}>
-        Play
-      </button>
       {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} />}
-      {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm)} onDelete={own.onDelete} />}
+      {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
+      {!own && (
+        <div className="controls-links">
+          <a className="link label" href={address({ screen: 'adjust', id: song.id })}>
+            <Icon name="edit" /> Edit key and tempo
+          </a>
+        </div>
+      )}
       {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>
   )
@@ -149,15 +140,15 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
     return (
       <div className="controls-links">
         <button className="link label" onClick={onEdit}>
-          Edit song
+          <Icon name="edit" /> Edit song
         </button>
         {hasAccounts && (
           <a className="link label" href={address({ screen: 'publish', id })}>
-            Publish song
+            <Icon name="publish" /> Publish song
           </a>
         )}
         <button className="link label" onClick={() => setAsking(true)}>
-          Delete song
+          <Icon name="delete" /> Delete song
         </button>
       </div>
     )

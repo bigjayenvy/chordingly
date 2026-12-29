@@ -1,12 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
-import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
+import { readDraft, rowsInNewKey, sectionTempos, setSectionTempo, settled, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
-import { finishSteps, goTo, replaceWith, type AddStep, type EditStep } from './useRoute'
+import { fileAddress, readLink } from '../songs/fromLink'
+import { Icon } from './Icon'
+import { BpmField } from './BpmField'
+import { SlowerFaster } from './SlowerFaster'
+import { Steps } from './Steps'
+import { address, finishSteps, goTo, replaceWith, type AddStep, type EditStep, type Route } from './useRoute'
+import { useAutosave } from './useAutosave'
 import { useLookup, type Lookup } from './useLookup'
 import { useScreen } from './useScreen'
 
@@ -19,31 +25,79 @@ type Props = StepProps & {
   onSaved: () => void
 }
 type NextProps = { onNext: () => void }
+export type SharedProps = {
+  /** Leads to the other steps. */
+  steps: ReactNode
+  /** Only for a song that exists already. It is saved by itself. */
+  onDone?: () => void
+}
 
 /** Paste, check, details, tempo. Only the title and artist are ever sent, to look the song up. */
 export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Props) {
-  const next = (step: EditStep) =>
-    goTo(editing ? { screen: 'edit', id: editing, step } : { screen: 'add', step })
-  const lookup = useLookup(draft, onDraft, step === 'details')
+  const to = (step: EditStep): Route => (editing ? { screen: 'edit', id: editing, step } : { screen: 'add', step })
+  const depth = useDepth(address(editing ? to(step as EditStep) : { screen: 'add', step }))
+  const next = (step: EditStep) => {
+    depth.next.current = depth.now() + 1
+    goTo(to(step))
+  }
+  const jump = (step: EditStep) => {
+    depth.next.current = depth.now()
+    replaceWith(to(step))
+  }
+  const { change, autosave, undone } = useAutosave(draft, onDraft, onSave, editing)
+  const lookup = useLookup(draft, change, step === 'details')
+  // A key chosen in the details moves the chords, however that step is left.
+  const settle = useEffectEvent(() => {
+    const now = settled(draft)
+    if (now !== draft) onDraft(now)
+  })
+  useEffect(() => {
+    if (step !== 'details') settle()
+  }, [step])
   // A reload loses the draft, so there is nothing to check yet.
-  const lost = step !== 'paste' && !draft.rows.length
+  const lost = step !== 'paste' && !draft.rows.length && !editing
   useEffect(() => {
     if (lost) replaceWith({ screen: 'add', step: 'paste' })
   }, [lost])
   if (lost) return null
 
-  if (step === 'check') return <CheckSong draft={draft} onDraft={onDraft} onNext={() => next('details')} />
-  if (step === 'details') return <DetailsStep lookup={lookup} draft={draft} onDraft={onDraft} onNext={() => next('tempo')} />
-  if (step === 'tempo') return <TempoStep {...{ draft, onDraft, editing, onSave, onSaved }} />
+  // The page before the first of these is where the song is shown.
+  const leave = (id: string) => finishSteps(depth.now() - (editing ? 0 : 1), { screen: 'song', id }, onSaved)
+  const shared = {
+    draft,
+    onDraft: change,
+    steps: <Steps at={step as EditStep} onJump={jump} autosave={autosave} />,
+    onDone: editing ? () => leave(editing) : undefined,
+  }
+  if (step === 'check') return <CheckSong key={undone} {...shared} onNext={() => next('details')} />
+  if (step === 'details') return <DetailsStep {...shared} lookup={lookup} onNext={() => next('tempo')} />
+  if (step === 'tempo') return <TempoStep key={undone} {...shared} onSave={onSave} onSaved={leave} />
   return <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} />
 }
 
-export function StepPage({ title, screen = title, intro, back, children }: {
+/**
+ * How many pages of the browser's history these steps take up, to leave them
+ * all behind at the end. Kept with each page, so going back and reloading
+ * don't lose count.
+ */
+function useDepth(page: string) {
+  const next = useRef(1)
+  const now = () => (history.state as { depth?: number } | null)?.depth ?? 1
+  useLayoutEffect(() => {
+    if ((history.state as { depth?: number } | null)?.depth) return
+    history.replaceState({ depth: next.current }, '')
+  }, [page])
+  return { next, now }
+}
+
+export function StepPage({ title, screen = title, intro, back, steps, children }: {
   title: string
   /** A general name for the page, when the title is a song's. */
   screen?: string
   intro: ReactNode
   back?: () => void
+  /** Leads to the other steps. */
+  steps?: ReactNode
   children: ReactNode
 }) {
   useScreen(screen)
@@ -56,6 +110,7 @@ export function StepPage({ title, screen = title, intro, back, children }: {
         <h1 className="title">{title}</h1>
         <div className="body muted">{intro}</div>
       </header>
+      {steps}
       {children}
     </main>
   )
@@ -83,6 +138,62 @@ E|-0---------------|-----------------|
    Nobody    hurries  tonight`,
 }
 
+const LINK_PROBLEMS = {
+  address: "That doesn't look like a link. It should start with https://.",
+  unreachable: "We couldn't find a file at that link. Check it, and that it's shared with everyone.",
+  long: "That file is too long to be a song.",
+  page: "That's a web page, and we can only read files. Open it, copy the song, and paste it in the box below.",
+}
+
+/** For a file someone shares. It fills the box, where it can still be changed. */
+function AddByLink({ onText }: { onText: (text: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [link, setLink] = useState('')
+  const [state, setState] = useState<'' | 'getting' | 'done' | keyof typeof LINK_PROBLEMS>('')
+  const page = state === 'page' && fileAddress(link)
+  const get = async () => {
+    if (state === 'getting') return
+    setState('getting')
+    const answer = await readLink(link)
+    if ('problem' in answer) return setState(answer.problem)
+    onText(answer.text)
+    setState('done')
+  }
+  if (!open) {
+    return (
+      <button type="button" className="link label back" onClick={() => setOpen(true)}>
+        <Icon name="link" /> Add from a link
+      </button>
+    )
+  }
+  return (
+    <div className="step by-link">
+      <TextField
+        name="Link to a song file"
+        placeholder="https://… a text or ChordPro file"
+        value={link}
+        problem={state && state !== 'getting' && state !== 'done' ? LINK_PROBLEMS[state] : undefined}
+        onChange={(next) => {
+          setState('')
+          setLink(next)
+        }}
+        onEnter={() => void get()}
+      />
+      {page && (
+        <a className="button label" href={page} target="_blank" rel="noopener noreferrer">
+          Open the page
+        </a>
+      )}
+      <button type="button" className="button label" disabled={state === 'getting' || !link.trim()} onClick={() => void get()}>
+        Get the song
+      </button>
+      <p role="status" className={state === 'getting' || state === 'done' ? 'body muted' : 'visually-hidden'}>
+        {state === 'getting' ? 'Getting the song…' : state === 'done' ? "Got it. It's in the box below." : ''}
+      </p>
+    </div>
+  )
+}
+
 /** What a song looks like when it is ready to paste. */
 function Example({ of }: { of: keyof typeof EXAMPLES }) {
   return (
@@ -104,7 +215,7 @@ function Example({ of }: { of: keyof typeof EXAMPLES }) {
 function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const [problem, setProblem] = useState('')
   return (
-    <StepPage title="Add a song" intro="Paste a song from the web." back={() => goTo({ screen: 'home' })}>
+    <StepPage title="Add a song" intro="Paste songs from the web or add your original composition." back={() => goTo({ screen: 'home' })}>
       <form
         className="step"
         onSubmit={(event) => {
@@ -151,6 +262,12 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
             : 'Paste the words with the chords above them.'}
         </p>
         <Example of={draft.playWith} />
+        <AddByLink
+          onText={(text) => {
+            setProblem('')
+            onDraft({ ...draft, text })
+          }}
+        />
         {/* Spell checking is off because some browsers send the text away for it. */}
         <textarea
           className="field sheet paste"
@@ -177,7 +294,7 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
 const TIMES = [2, 3, 4, 5, 6, 7, 9, 12]
 const timeName = (beats: number) => `${beats}/${beats > 5 ? 8 : 4}`
 
-function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps & { lookup: Lookup }) {
+function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProps & NextProps & SharedProps & { lookup: Lookup }) {
   const [problem, setProblem] = useState(false)
   const { details } = draft
   const set = (change: Partial<Details>) => onDraft({ ...draft, details: { ...details, ...change } })
@@ -185,15 +302,23 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
   // Keeps a value the pasted song came with, even an unusual one.
   const including = <T,>(list: T[], value: T) => (list.includes(value) ? list : [...list, value])
   const keys = including([...MAJOR_KEYS, ...MINOR_KEYS], details.key).filter(Boolean)
+  // Changing a saved song's key can mean two things: it was wrong, or the
+  // player wants to play it higher or lower. They usually mean the second.
+  const { chordsKey, keepChords } = draft
+  const canMove = rowsInNewKey(draft) !== undefined
+  const changeKey = (key: string) => onDraft({ ...draft, keepChords: undefined, details: { ...details, key } })
 
   return (
-    <StepPage title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. Only those two are sent.">
+    <StepPage steps={steps} title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. Only those two are sent.">
       <form
         className="step"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (details.title.trim()) return onNext()
+          if (lookup.wait && !onDone) return
+          if (details.title.trim()) {
+            return (onDone ?? onNext)()
+          }
           setProblem(true)
           event.currentTarget.querySelector('textarea')?.focus()
         }}
@@ -221,7 +346,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
         )}
         <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => set({ composer })} />
         <div className="field-pairs">
-          <Choice name="Key" value={details.key} onChange={(key) => set({ key })}>
+          <Choice name="Key" value={details.key} onChange={changeKey}>
             <option value="">Not sure</option>
             {keys.map((key) => (
               <option key={key}>{key}</option>
@@ -259,19 +384,31 @@ function DetailsStep({ lookup, draft, onDraft, onNext }: StepProps & NextProps &
             ))}
           </Choice>
         </div>
+        {canMove && (
+          <label className="tick body">
+            <input type="checkbox" checked={!keepChords} onChange={(event) => onDraft({ ...draft, keepChords: !event.target.checked })} />
+            <span>
+              Move all the chords from {chordsKey} to {details.key}. Untick this if {chordsKey} was a mistake.
+            </span>
+          </label>
+        )}
         <p className="body muted">Bars per line sets how long each line stays up. Count the bars while you sing one.</p>
-        <button className="button main label">Next</button>
+        <button className="button main label" disabled={lookup.wait && !onDone}>
+          {onDone ? 'Done editing' : 'Next'}
+        </button>
       </form>
     </StepPage>
   )
 }
 
-export function TextField({ name, placeholder, value, problem, onChange }: {
+export function TextField({ name, placeholder, value, problem, onChange, onEnter }: {
   name: string
   placeholder: string
   value: string
   problem?: string
   onChange: (value: string) => void
+  /** Instead of sending the form it is in. */
+  onEnter?: () => void
 }) {
   return (
     <div>
@@ -290,7 +427,8 @@ export function TextField({ name, placeholder, value, problem, onChange }: {
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
             event.preventDefault()
-            event.currentTarget.form?.requestSubmit()
+            if (onEnter) onEnter()
+            else event.currentTarget.form?.requestSubmit()
           }}
         />
       </label>
@@ -315,10 +453,40 @@ export function Choice({ name, value, onChange, children }: {
   )
 }
 
+/** For an intro that is slower than the rest, and the like. */
+function SectionTempos({ draft, onDraft }: StepProps) {
+  const sections = sectionTempos(draft)
+  const [open, setOpen] = useState(sections.some((s) => s.bpm))
+  if (sections.length < 2) return null
+  return (
+    <details className="panel section-tempos" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="row body">
+        Different speeds for sections
+        <Icon name="forward" />
+      </summary>
+      <p className="body muted">Type a speed for each section that has its own. Leave the others empty.</p>
+      {sections.map(({ name, times, bpm }) => (
+        <div key={name} className="row body">
+          <span>
+            {name}
+            {times > 1 && <span className="small muted">{times} times</span>}
+          </span>
+          <BpmField
+            bpm={bpm}
+            label={`${name} in BPM`}
+            otherwise={draft.bpm ?? MIDDLE_BPM}
+            onChange={(next) => onDraft(setSectionTempo(draft, name, next))}
+          />
+        </div>
+      ))}
+    </details>
+  )
+}
+
 // Where Slower and Faster start from when nobody has tapped yet.
 const MIDDLE_BPM = 90
 
-function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'step'>) {
+function TempoStep({ draft, onDraft, steps, onDone, onSave, onSaved }: StepProps & SharedProps & Pick<Props, 'onSave'> & { onSaved: (id: string) => void }) {
   const [taps, setTaps] = useState<number[]>([])
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
@@ -336,15 +504,16 @@ function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'st
   }
 
   async function save() {
+    if (!draft.details.title.trim()) return setProblem('Give the song a title first, under Song details.')
     if (!bpm) return setProblem('Tap the circle four times first, in time with the song.')
     if (saving) return
     setSaving(true)
-    const song = toSong(draft, Math.round(bpm), editing ?? `my-${crypto.randomUUID()}`)
+    const song = toSong(draft, Math.round(bpm), `my-${crypto.randomUUID()}`)
     try {
       await onSave(song)
       // Asked for just now, so show it that way whatever was chosen for another song.
-      if (!editing && draft.playWith === 'tabs') void saveTabs(true)
-      finishSteps(3, { screen: 'song', id: song.id }, onSaved)
+      if (draft.playWith === 'tabs') void saveTabs(true)
+      onSaved(song.id)
     } catch {
       setSaving(false)
       setProblem("We couldn't save this song. Your browser may be in private mode, or out of space.")
@@ -358,6 +527,7 @@ function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'st
   return (
     <StepPage
       title="Tap along"
+      steps={steps}
       intro={
         <>
           <p>Four taps or more, at the speed you play.</p>
@@ -382,17 +552,14 @@ function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'st
         <p role="status" className="visually-hidden">
           {bpm && !counting ? `${Math.round(bpm)} BPM` : ''}
         </p>
-        <div className="controls-main">
-          <button type="button" className="button label" onClick={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}>
-            Slower
-          </button>
-          <button type="button" className="button label" onClick={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}>
-            Faster
-          </button>
-        </div>
+        <SlowerFaster
+          onSlower={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}
+          onFaster={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}
+        />
+        <SectionTempos draft={draft} onDraft={onDraft} />
         <Problem>{problem}</Problem>
-        <button type="button" className="button label" onClick={() => void save()}>
-          Use this tempo
+        <button type="button" className={onDone ? 'button main label' : 'button label'} onClick={onDone ?? (() => void save())}>
+          {onDone ? 'Done editing' : 'Use this tempo'}
         </button>
       </div>
     </StepPage>

@@ -3,10 +3,12 @@ import { GROUP_URL } from '../group/connection'
 import { onStored } from '../storage/db'
 import { leaveSync, records, startSync } from '../storage/records'
 import { clearSetting, readSetting, writeSetting } from '../storage/settings'
+import { dropDevice, forgetDevices, touchDevice } from './devices'
 import { ON_LIVE_SITE } from './google'
 import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
 import { CLIENT_ID, type Proof } from './signIn'
 import { sync } from './sync'
+import { loadWifiOnly, waitForWifi } from './wifiOnly'
 import { makeCheck, makeCode, opens, openVault, readCode, type Vault } from './vault'
 
 /** The same server as for playing together. */
@@ -118,6 +120,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       open = undefined
       await keep()
       await leaveSync().catch(() => {})
+      await forgetDevices()
       setShown(SIGNED_OUT)
     }
 
@@ -141,7 +144,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
         await startSync(check)
         open = { vault, check }
         show({ state: 'on', code: kept.code, email: kept.email, problem: '' })
-        syncNow()
+        syncSoon(0)
       } else {
         open = undefined
         if (kept.code) {
@@ -164,7 +167,17 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
 
     function syncSoon(delay = AFTER_A_CHANGE) {
       clearTimeout(timer)
-      if (open) timer = window.setTimeout(syncNow, delay)
+      if (open) timer = window.setTimeout(() => (waitForWifi() ? syncSoon(EVERY) : syncNow()), delay)
+    }
+
+    async function syncOnce(): Promise<boolean> {
+      if (!open || !kept) return false
+      const { vault, check } = open
+      const { token } = kept
+      const run = () =>
+        sync({ vault, records, receiveOnly: !premium, send: (r) => ask<SyncAnswer>('POST', '/sync', token, { ...r, check } satisfies SyncMessage) })
+      // Two tabs must not both do it at once.
+      return navigator.locks ? navigator.locks.request('chordingly-sync', run) : run()
     }
 
     function syncNow() {
@@ -173,14 +186,9 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       if (!navigator.onLine) return
       busy = true
       again = false
-      const { vault, check } = open
-      const { token } = kept
       show({ syncing: true })
-      const run = () =>
-        sync({ vault, records, receiveOnly: !premium, send: (r) => ask<SyncAnswer>('POST', '/sync', token, { ...r, check } satisfies SyncMessage) })
-      // Two tabs must not both do it at once.
-      const work: Promise<boolean> = navigator.locks ? navigator.locks.request('chordingly-sync', run) : run()
-      work
+      touchDevice()
+        .then(syncOnce)
         .then((changedHere) => {
           show({ lastSync: Date.now(), problem: '' })
           if (changedHere) changed.current()
@@ -211,6 +219,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       syncSoon,
       async begin(proof: Proof | false | undefined) {
         if (!hasAccounts) return
+        await loadWifiOnly()
         const saved = (await readSetting('account')) as Kept | undefined
         try {
           if (proof) {
@@ -234,7 +243,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       },
       /** Tries again what couldn't be done without a signal. */
       retry() {
-        if (open) syncNow()
+        if (open) syncSoon(0)
         else if (kept) void look().catch(() => {})
       },
       async setUp() {
@@ -260,6 +269,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       async startAgain() {
         await ask('DELETE', '/songs', kept!.token)
         await keep({ token: kept!.token, email: kept!.email })
+        await forgetDevices()
         await look()
       },
       async deleteAccount() {
@@ -268,6 +278,11 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       },
       async signOut() {
         const token = kept?.token
+        if (open && navigator.onLine) {
+          // Leaves the list of devices, but nobody waits long for that.
+          await dropDevice()
+          await Promise.race([syncOnce().catch(() => {}), new Promise((done) => setTimeout(done, 3000))])
+        }
         await forget()
         if (token) await ask('POST', '/sign-out', token).catch(() => {})
       },

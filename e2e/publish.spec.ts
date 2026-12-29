@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import type { Browser } from '@playwright/test'
 import { googleSignsIn, idToken, REVIEWER } from './google'
-import { expect, test, type Page } from './test'
+import { chooseTheme, expect, found, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
@@ -16,7 +16,7 @@ async function signedIn(browser: Browser, person: string) {
   const page = await context.newPage()
   await page.goto('/#/account')
   await button(page, 'Continue with Google').click()
-  await expect(page.getByText('Signed in as')).toBeVisible()
+  await expect(page.locator('.email')).toBeVisible()
   return page
 }
 async function addSong(page: Page, title: string) {
@@ -55,6 +55,7 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
 
   const owner = await signedIn(browser, REVIEWER)
   await expect(owner.getByRole('link', { name: /^Songs to approve/ })).toBeVisible()
+  await expect(writer.getByText('Songs to approve')).toHaveCount(0)
   const waiting = await review(owner, title)
   await expect(waiting).toContainText('Written by Sam Rivera')
   await expect(waiting).toContainText('Lanterns')
@@ -114,8 +115,7 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await button(writer, 'Edit song').click()
   await writer.locator('.check-line').first().click({ position: { x: 5, y: 5 } })
   await writer.getByRole('button', { name: 'Longer' }).click()
-  await button(writer, 'Done').click()
-  for (const name of ['Looks right', 'Next', 'Use this tempo']) await button(writer, name).click()
+  await button(writer, 'Back').click()
   await expect(writer.getByText("You've changed this song")).toBeVisible()
   await button(writer, 'Publish your changes').click()
   await expect(writer.getByText('Waiting for approval')).toBeVisible()
@@ -125,7 +125,7 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await writer.goto('/')
   await writer.reload()
   await writer.getByRole('searchbox').fill(title)
-  await writer.getByRole('link', { name: title }).last().click()
+  await found(writer).last().click()
   await expect(writer.getByText('This is your song')).toBeVisible()
   await link(writer, 'Open your copy').click()
   await expect(writer.getByText('Your song is out there')).toBeVisible()
@@ -155,11 +155,11 @@ test('a writer can edit their published song on another device', async ({ browse
   await phone.getByRole('link', { name: title }).click()
   await expect(phone.getByText('You added it on another device.')).toBeVisible()
   await button(phone, 'Edit it here').click()
-  await expect(phone.getByRole('heading', { name: 'Does this look right?' })).toBeVisible()
+  await expect(phone.getByRole('heading', { name: 'Edit song' })).toBeVisible()
   await phone.locator('.check-line').first().click({ position: { x: 5, y: 5 } })
   await phone.getByRole('button', { name: 'Longer' }).click()
   await button(phone, 'Done').click()
-  for (const name of ['Looks right', 'Next', 'Use this tempo']) await button(phone, name).click()
+  await button(phone, 'Done editing').click()
   await button(phone, 'Publish your changes').click()
   await expect(phone.getByText('Waiting for approval')).toBeVisible()
   // It is a new version of the same song, not a second one.
@@ -216,7 +216,7 @@ test('a published song can be played together, put in a set, and reported', asyn
   await friend.context().close()
 
   await find(page, title)
-  await page.getByRole('link', { name: title }).click()
+  await found(page).click()
   await button(page, 'Report this song').click()
   await button(page, 'Send report').click()
   await expect(page.getByText("Tell us what's wrong with it.")).toBeVisible()
@@ -350,7 +350,7 @@ for (const theme of ['Campfire', 'Daylight']) {
     }
     const dress = async (page: Page) => {
       await page.goto('/')
-      await page.getByRole('radio', { name: theme }).check()
+      await chooseTheme(page, theme)
     }
     const title = newTitle()
     const writer = await signedIn(browser, randomUUID())

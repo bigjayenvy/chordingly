@@ -39,7 +39,15 @@ export function withFound(draft: Draft, key: string, { composer, bpm, time, seco
   return { ...draft, details, bpm: can.bpm ? bpm : draft.bpm, found }
 }
 
-export type Lookup = { message: string; retry?: () => void }
+export type Lookup = {
+  message: string
+  retry?: () => void
+  /** Better to wait for the answer before going on. Never for long. */
+  wait?: boolean
+}
+
+/** The databases can be busy for a while. Nobody has to wait for that. */
+const LONGEST_WAIT = 10_000
 
 /**
  * Looks a song up once it has a title and an artist. It runs above the steps,
@@ -55,6 +63,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
   const key = lookupKey(title, originalArtist)
   // Starts on the details, where the name is typed, and keeps going after.
   const [begun, setBegun] = useState(false)
+  const [wait, setWait] = useState(false)
   const [again, setAgain] = useState(0)
   useEffect(() => {
     if (onDetails) setBegun(true)
@@ -62,10 +71,13 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
 
   useEffect(() => {
     setState('')
+    setWait(false)
     const { draft } = latest.current
     if (!begun || !key || draft.found?.key === key || !navigator.onLine) return
     if (!Object.values(open(draft)).includes(true)) return
     const stop = new AbortController()
+    setWait(true)
+    const enough = setTimeout(() => setWait(false), TYPING + LONGEST_WAIT)
     const timer = setTimeout(async () => {
       setState('looking')
       try {
@@ -75,22 +87,25 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
         setState('')
       } catch {
         if (!stop.signal.aborted) setState('failed')
+      } finally {
+        if (!stop.signal.aborted) setWait(false)
       }
     }, TYPING)
     return () => {
       clearTimeout(timer)
+      clearTimeout(enough)
       stop.abort()
     }
   }, [key, begun, again])
 
-  if (state === 'looking') return { message: 'Looking this song up…' }
+  if (state === 'looking') return { message: wait ? 'Looking this song up…' : 'Still looking. You can go on, and we\'ll add what we find.', wait }
   const { found } = draft
   const retry = () => {
     if (found) onDraft({ ...draft, found: { ...found, key: '' } })
     setAgain(again + 1)
   }
   if (state === 'failed') return { message: "We couldn't look this song up. Fill in the rest yourself, or try again.", retry }
-  if (!found || found.key !== key) return { message: '' }
+  if (!found || found.key !== key) return { message: '', wait }
   const names = [
     found.composer && 'who composed it',
     found.bpm && `the tempo (${found.bpm} BPM)`,

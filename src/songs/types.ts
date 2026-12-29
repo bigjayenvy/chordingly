@@ -20,7 +20,12 @@ export type Line = {
   tab?: Tab
 }
 
-export type Section = { name: string; lines: Line[] }
+export type Section = {
+  name: string
+  lines: Line[]
+  /** Its own tempo, when the song is played at its `bpm`. */
+  bpm?: number
+}
 
 export type Song = {
   id: string

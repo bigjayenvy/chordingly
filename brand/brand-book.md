@@ -19,7 +19,7 @@ Write like a bandmate talking between songs. Use "you" for the player and "we" s
 
 | Moment | Write | Not |
 |---|---|---|
-| Home search | Search a song | Search our song database |
+| Home search | Search a song, artist, or chords… | Search our song database |
 | Paused | Paused at Verse 2. Ready when you are. | Playback interrupted |
 | Import problem | We couldn't read two chords. Tap them to fix. | Error: invalid input |
 | Joining a group | You're in. Waiting for Sam to start. | Connection established |
@@ -32,11 +32,12 @@ Music puns are for headlines only, one at a time. Never joke in an error message
 Start from `ground`, deep pine at night. Most of the screen stays quiet so two warm colours can do the work:
 
 - `ember` is the brand and the one main action on a screen. Put `on-ember` on top of it.
-- `chord` marks chords, the current beat and the ring around where you are, and nothing else. It is yellow at night and burnt orange in Daylight. Players learn that it means "play this".
+- `chord` marks chords, the time left on the line and the ring around where you are, which includes the line you are editing and its bars, and nothing else. It is yellow at night and burnt orange in Daylight. Players learn that it means "play this".
 - `ink` is the current line. `ink-next` is the line that is waiting.
+- The `accent` colours are a player's own choice for their account page, mixed into `surface`. They go nowhere else. `good` marks a working connection there.
 - `glow` and `pine` are for posters, posts and covers. They are not interface colours.
 
-The dark theme is the default. Use Daylight outdoors in the sun. Never show state by colour alone: the current line is also larger, and the current beat is also filled.
+The dark theme is the default. Use Daylight outdoors in the sun. Never show state by colour alone: the current line is also larger, and the time left on it is also a length.
 
 ## Type
 
@@ -46,9 +47,9 @@ The dark theme is the default. Use Daylight outdoors in the sun. Never show stat
 
 ## Shape and space
 
-Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`.
+Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`. The one exception is the profile card on the account page, which fades from `ember` to the player's accent.
 
-Keep `space-4` at the sides of a phone screen. Player controls are at least `space-16` high.
+Keep `space-4` at the sides of a phone screen. Buttons are at least `space-12` high, with `space-6` beside the words, or `space-3` where several share a row. `Add a Song` on Home is `space-16` high, like the search box.
 
 ## The song-line pattern
 
@@ -60,7 +61,7 @@ Things move at the speed of the song. Lines slide up on the beat and the next li
 
 ## Icons and pictures
 
-Use simple rounded line icons, 2px thick, always beside a word. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
+Use simple rounded line icons, 2px thick, always beside a word. The exceptions are play, pause, back, the star on a song and the camera on the profile photo. Each has a name that is read out. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
 
 ## Accessibility
 

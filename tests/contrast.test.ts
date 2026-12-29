@@ -40,4 +40,15 @@ describe.each(['dark', 'light'] as const)('%s theme', (theme) => {
       expect(contrast(c[text]!, c[ground]!)).toBeGreaterThanOrEqual(4.5)
     },
   )
+
+  // The strongest mixes behind words on the account page, as in app.css.
+  const mix = (a: string, b: string, part: number) =>
+    '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, '0')).join('')
+  it.each(Object.keys(c).filter((name) => name.startsWith('accent-')))('words stay readable on %s', (accent) => {
+    expect(contrast(c['ink-muted']!, mix(c[accent]!, c.surface!, 0.2))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(c.ink!, mix(c[accent]!, c.surface!, 0.3))).toBeGreaterThanOrEqual(4.5)
+  })
+  it('words stay readable on the warm side of the profile', () => {
+    expect(contrast(c['ink-muted']!, mix(c.ember!, c.surface!, 0.16))).toBeGreaterThanOrEqual(4.5)
+  })
 })

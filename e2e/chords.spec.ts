@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, openIncluded, test, type Page } from './test'
 
 const popup = (page: Page) => page.getByTestId('chord-popup')
 const player = (page: Page) => page.locator('.player')
@@ -13,7 +13,7 @@ async function open(page: Page, id = 'tiny-sun') {
   await expect(player(page)).toBeVisible()
   // Past the count-in, with the controls faded.
   await page.clock.runFor(50)
-  await page.clock.fastForward(4_000)
+  await page.clock.fastForward(5_000)
   await page.clock.runFor(50)
   await expect(player(page)).toHaveAttribute('data-status', 'playing')
 }
@@ -91,7 +91,7 @@ test.describe('touch', () => {
           await page.clock.runFor(50)
           await page.getByRole('button', { name: 'Sheet View' }).tap()
           await page.keyboard.press('PageDown')
-          await page.clock.runFor(4_000)
+          await page.clock.runFor(4_100)
         }
       }
     })
@@ -129,7 +129,7 @@ test.describe('mouse and keyboard', () => {
 
 test('Song ready shows the details, and a new key moves every chord and is remembered', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Amazing Grace' }).click()
+  await openIncluded(page, 'Amazing Grace')
   await expect(page.locator('.rows dt')).toHaveText([
     'Key',
     'Capo',
@@ -140,8 +140,14 @@ test('Song ready shows the details, and a new key moves every chord and is remem
     'Pause when I stop',
   ])
   await expect(page.getByText('80 BPM')).toBeVisible()
-  await page.getByLabel('View').selectOption('Sheet')
-  await page.getByLabel('Key').selectOption('Bb')
+  await page.getByRole('radio', { name: 'Sheet' }).check()
+  // The key has its own page, away from the button to play.
+  await page.getByRole('link', { name: 'Edit key and tempo' }).click()
+  await page.getByRole('combobox', { name: 'Key' }).selectOption('Bb')
+  await page.getByRole('button', { name: 'Faster' }).click()
+  await expect(page.getByText('82 BPM')).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.locator('.rows dd').first()).toHaveText('Bb')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   const names = page.locator('[data-chord]')
   await expect(names.first()).toHaveText('Bb')
@@ -149,8 +155,10 @@ test('Song ready shows the details, and a new key moves every chord and is remem
 
   await page.goBack()
   await page.reload()
-  await expect(page.getByLabel('Key')).toHaveValue('Bb')
-  await page.getByLabel('Key').selectOption('G')
+  await expect(page.getByText('82 BPM')).toBeVisible()
+  await page.getByRole('link', { name: 'Edit key and tempo' }).click()
+  await page.getByRole('combobox', { name: 'Key' }).selectOption('G')
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(names.first()).toHaveText('G')
 })

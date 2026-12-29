@@ -18,6 +18,8 @@ export type Row = {
   gap: boolean
   /** Bars this line lasts, when it isn't the usual number. */
   bars?: number
+  /** For a section, its own tempo. */
+  bpm?: number
 }
 
 export type Pasted = {
@@ -129,8 +131,8 @@ function readChordPro(text: string): Pasted {
 /** The rows a song is made of, so a saved song can be changed too. */
 export function toRows(sections: Section[]): Row[] {
   const rows: Row[] = []
-  for (const { name, lines } of sections) {
-    rows.push(sectionRow(name))
+  for (const { name, lines, bpm } of sections) {
+    rows.push({ ...sectionRow(name), ...(bpm && { bpm }) })
     for (const { lyric, chords, bars, tab } of lines) {
       if (tab) {
         const { above, below, stave } = tab
@@ -150,7 +152,7 @@ const sectionRow = (text: string): Row => ({ kind: 'section', text, chords: [], 
 const lyricsRow = (text: string, gap: boolean): Row => ({ kind: 'lyrics', text, chords: [], gap })
 
 /** Writes chords out in columns, never letting two run together. */
-function chordText(chords: Chord[]) {
+export function chordText(chords: Chord[]) {
   let out = ''
   for (const { name, at } of chords) out = (out && `${out} `).padEnd(at) + name
   return out
@@ -162,7 +164,7 @@ const REPEAT = /^\(?(?:x\d+|\d+x)\)?$/i
 const RULE = /^[\s\-=_*~]+$/
 
 /** Reads every word of a row as a chord, clear or not. */
-function readChords(text: string): Chord[] {
+export function readChords(text: string): Chord[] {
   const chords: Chord[] = []
   for (const { 0: word, index: at } of text.matchAll(/\S+/g)) {
     if (DIVIDER.test(word)) continue
@@ -408,10 +410,13 @@ export const withoutNotes = (sections: Section[]) => (startsWithNotes(sections) 
 export function toSections(rows: Row[]): Section[] {
   const sections: Section[] = []
   for (const block of toBlocks(rows)) {
-    if (block.kind === 'section') sections.push({ name: block.name, lines: [] })
-    else {
+    if (block.kind === 'section') {
+      const { bpm } = rows[block.row]!
+      sections.push({ name: block.name || NO_HEADING, lines: [], ...(bpm && { bpm }) })
+    } else if (block.line.lyric || block.line.chords.length || block.line.tab) {
       if (!sections.length) sections.push({ name: NO_HEADING, lines: [] })
-      sections.at(-1)!.lines.push(block.line)
+      // A chord that has no name yet isn't one.
+      sections.at(-1)!.lines.push({ ...block.line, chords: block.line.chords.filter((chord) => chord.name) })
     }
   }
   return withoutNotes(sections)

@@ -38,8 +38,8 @@ export function splitWords({ lyric, chords }: Line): Word[] {
 }
 
 /**
- * Where each segment lies along its line, from 0 to 1, for the moving
- * highlight. Longer words take longer. A row of only chords is shared equally.
+ * Where each segment lies along its line, from 0 to 1, to place a line's words
+ * and chords on moving tab. Longer words take longer. A row of only chords is shared equally.
  */
 export function segmentSpans(words: Word[]): { from: number; to: number }[][] {
   const sung = words.some((word) => word.some((segment) => segment.text))

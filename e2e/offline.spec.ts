@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { expect, test, type Page } from './test'
+import { expect, found, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
@@ -33,7 +33,8 @@ test('after one visit, library and saved songs open and play offline', async ({ 
   for (const name of ['Amazing Grace', 'Mine']) {
     await again.goto('/')
     await expect(again.getByRole('img', { name: 'Chordingly' })).toBeVisible()
-    await again.getByRole('link', { name }).last().click()
+    await again.getByRole('searchbox').fill(name)
+    await found(again).first().click()
     await button(again, 'Play').click()
     await expect(again.locator('.player')).toHaveAttribute('data-status', 'count-in')
   }

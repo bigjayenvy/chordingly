@@ -1,12 +1,12 @@
 import { comeBack, type Records, type SyncState } from '../account/sync'
 import { withStore, withStores, type StoreName } from './db'
 
-// Everything that is synced: the player's songs, their sets, and the tempo and
-// key last used for each song. Other settings belong to one device.
+// Everything that is synced: the player's songs, their sets, the tempo and key
+// last used for each song, their stars, their profile, and a list of their devices. Other settings belong to one device.
 
 const STORES: StoreName[] = ['songs', 'sets', 'settings']
 const isSynced = (store: string, key: string) =>
-  store === 'songs' || store === 'sets' || (store === 'settings' && /^(tempo|key):/.test(key))
+  store === 'songs' || store === 'sets' || (store === 'settings' && /^(tempo:.|key:.|star:.|device:.|profile$)/.test(key))
 
 function split(name: string): { store: StoreName; key: string } | undefined {
   const at = name.indexOf('/')

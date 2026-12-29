@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import pick from '../../brand/logos/pick-ember.svg'
 import { transposeSong } from '../chords/names'
+import { loadProfile } from '../account/useProfile'
 import { NAME_LENGTH, type Shared, type SongRef } from '../group/protocol'
 import { useFollow, type Following } from '../group/useFollow'
 import { joinLink, useGroup } from '../group/useGroup'
@@ -18,7 +19,6 @@ import { PlayerHeader, SongStage } from './SongStage'
 import { useChordPopup } from './useChordPopup'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
-import { useSweep } from './useSweep'
 
 export const peopleFollowing = (n: number) =>
   n === 0 ? 'Nobody following yet' : n === 1 ? '1 person following' : `${n} people following`
@@ -90,8 +90,9 @@ function LeaderName({ onDone }: { onDone: (name: string) => void }) {
   const [name, setName] = useState('')
   const [problem, setProblem] = useState('')
   useEffect(() => {
-    void readSetting('name').then((saved) => {
-      if (typeof saved === 'string') setName((typed) => typed || saved)
+    void Promise.all([readSetting('name'), loadProfile()]).then(([saved, profile]) => {
+      const known = typeof saved === 'string' ? saved : profile.name
+      if (known) setName((typed) => typed || known.slice(0, NAME_LENGTH))
     })
   }, [])
   return (
@@ -255,7 +256,6 @@ function FollowSong({ following, song: original, shared }: {
   const { open, close, handleClick, listeners } = useChordPopup()
   const [popupHeight, setPopupHeight] = useState(0)
   useEffect(() => transport.follow(shared.playback, shared.bpm), [transport, shared])
-  useSweep(player, transport)
   const passed = open && now.line > open.line
   useEffect(() => {
     if (passed) close()
@@ -266,7 +266,7 @@ function FollowSong({ following, song: original, shared }: {
   return (
     // Chord shapes still open here, as they are only for this player.
     <main className="player following" ref={player} {...listeners} data-status={now.status} onClick={handleClick}>
-      <PlayerHeader song={song} timeline={timeline} now={now} />
+      <PlayerHeader song={song} transport={transport} timeline={timeline} now={now} />
       <SongStage
         timeline={timeline}
         now={now}

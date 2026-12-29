@@ -1,5 +1,6 @@
 import { guessKey } from '../chords/guessKey'
 import { keyChoices } from '../chords/names'
+import { movedRows } from './moveKey'
 import { readPasted, toRows, toSections, type Row } from './paste'
 import type { Song } from './types'
 
@@ -27,6 +28,10 @@ export type Draft = {
   skippedTabs: boolean
   details: Details
   bpm?: number
+  /** The key a saved song's chords are in, to move them when its key is changed. */
+  chordsKey?: string
+  /** The new key was a correction, so the chords stay as they are. */
+  keepChords?: boolean
   /** The bars per line came with the song or were chosen, so leave them alone. */
   barsKnown?: boolean
   /** The same for the time signature. */
@@ -72,13 +77,44 @@ export function draftOf(song: Song, bpm: number): Draft {
   const { title, originalArtist = '', composer = '', key = '', capo, beatsPerBar, barsPerLine } = song
   return {
     ...EMPTY_DRAFT,
-    rows: toRows(song.sections),
+    // The sections keep their difference when the song is now played faster.
+    rows: toRows(song.sections).map((row) => (row.bpm ? { ...row, bpm: Math.round((row.bpm * bpm) / song.bpm) } : row)),
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm,
+    chordsKey: key || undefined,
     barsKnown: true,
     timeKnown: true,
   }
 }
+
+/** The rows in the key that was chosen, when that is another one they can move to. */
+export const rowsInNewKey = ({ rows, chordsKey, details }: Draft): Row[] | undefined =>
+  chordsKey && details.key && chordsKey !== details.key ? movedRows(rows, chordsKey, details.key) : undefined
+
+/** Moves the chords to a newly chosen key, unless they should stay. */
+export function settled(draft: Draft): Draft {
+  const { chordsKey, keepChords, details } = draft
+  if (!chordsKey || chordsKey === details.key) return draft
+  const rows = (!keepChords && rowsInNewKey(draft)) || draft.rows
+  return { ...draft, rows, chordsKey: details.key || undefined, keepChords: undefined }
+}
+
+/** The song's sections by name, and how fast each is played if that was set. */
+export function sectionTempos({ rows }: Draft): { name: string; times: number; bpm?: number }[] {
+  const found = new Map<string, { name: string; times: number; bpm?: number }>()
+  for (const { name, bpm } of toSections(rows)) {
+    const same = found.get(name)
+    if (same) same.times++
+    else found.set(name, { name, times: 1, bpm })
+  }
+  return [...found.values()]
+}
+
+/** Every section with this name gets the tempo. Without one they follow the song. */
+export const setSectionTempo = (draft: Draft, name: string, bpm?: number): Draft => ({
+  ...draft,
+  rows: draft.rows.map((row) => (row.kind === 'section' && row.text.trim() === name ? { ...row, bpm } : row)),
+})
 
 export function toSong({ rows, details }: Draft, bpm: number, id: string): Song {
   return {

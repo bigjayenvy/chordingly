@@ -88,11 +88,12 @@ export function cleanSong(raw: unknown, id: string): Song | undefined {
   let count = 0
   const clean: Section[] = []
   for (const section of sections as unknown[]) {
-    const { name, lines } = (section ?? {}) as Record<string, unknown>
+    const { name, lines, bpm: own } = (section ?? {}) as Record<string, unknown>
     if (!Array.isArray(lines) || (count += lines.length) > MOST_LINES) return undefined
+    if (own !== undefined && (typeof own !== 'number' || !(own >= 20 && own <= 300))) return undefined
     const good = lines.map(cleanLine)
     if (good.includes(undefined)) return undefined
-    clean.push({ name: cleanText(name, 60) || 'Song', lines: good as Line[] })
+    clean.push({ name: cleanText(name, 60) || 'Song', lines: good as Line[], ...(own !== undefined && { bpm: own as number }) })
   }
   if (!count) return undefined
   return {

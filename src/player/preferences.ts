@@ -1,4 +1,4 @@
-import { clearSetting, readSetting, writeSetting } from '../storage/settings'
+import { clearSetting, readSetting, readSettings, writeSetting } from '../storage/settings'
 
 export type View = 'campfire' | 'sheet'
 /** Songs with tab can also be shown as moving tab. */
@@ -47,19 +47,46 @@ export async function loadPreferences(songId: string): Promise<SongPreferences> 
   return { view, bpm, key, listen, tabs }
 }
 
-const RECENT_LIMIT = 5
+/** The keys of every song that was moved, by the song's id. */
+export async function loadKeys(): Promise<Record<string, string>> {
+  const saved = Object.entries(await readSettings('key:'))
+  return Object.fromEntries(saved.filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+}
 
-/** Ids of the songs played last, newest first. */
-export async function loadRecent(): Promise<string[]> {
+/** How often each song was started on this device, by the song's id. */
+export async function loadPlays(): Promise<Record<string, number>> {
+  const saved = Object.entries(await readSettings('plays:'))
+  return Object.fromEntries(saved.filter((entry): entry is [string, number] => typeof entry[1] === 'number'))
+}
+
+export async function addPlay(songId: string) {
+  const saved = await readSetting(`plays:${songId}`)
+  await writeSetting(`plays:${songId}`, (typeof saved === 'number' ? saved : 0) + 1)
+}
+
+export const clearPlays = (songId: string) => clearSetting(`plays:${songId}`)
+
+const RECENT_LIMIT = 30
+
+/** `at` is missing for songs played before it was kept. */
+export type Played = { id: string; at?: number }
+
+/** The songs played last, newest first. */
+export async function loadRecent(): Promise<Played[]> {
   const saved = await readSetting('recent')
-  return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : []
+  if (!Array.isArray(saved)) return []
+  return (saved as unknown[]).flatMap((entry) => {
+    if (typeof entry === 'string') return [{ id: entry }]
+    const { id, at } = (entry ?? {}) as Record<string, unknown>
+    return typeof id === 'string' ? [{ id, ...(typeof at === 'number' && { at }) }] : []
+  })
 }
 
-export async function addRecent(songId: string) {
-  const others = (await loadRecent()).filter((id) => id !== songId)
-  await writeSetting('recent', [songId, ...others].slice(0, RECENT_LIMIT))
+export async function addRecent(id: string) {
+  const others = (await loadRecent()).filter((played) => played.id !== id)
+  await writeSetting('recent', [{ id, at: Date.now() }, ...others].slice(0, RECENT_LIMIT))
 }
 
-export async function removeRecent(songId: string) {
-  await writeSetting('recent', (await loadRecent()).filter((id) => id !== songId))
+export async function removeRecent(id: string) {
+  await writeSetting('recent', (await loadRecent()).filter((played) => played.id !== id))
 }

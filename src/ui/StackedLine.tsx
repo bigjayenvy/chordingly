@@ -1,6 +1,6 @@
 import { Fragment, memo } from 'react'
 import type { Line } from '../songs/types'
-import { segmentSpans, splitWords } from '../songs/words'
+import { splitWords } from '../songs/words'
 
 type Props = { line: Line; index: number; isClear?: (name: string) => boolean; open?: string; still?: boolean }
 
@@ -13,7 +13,6 @@ type Props = { line: Line; index: number; isClear?: (name: string) => boolean; o
 export const StackedLine = memo(function StackedLine({ line, index, isClear, open, still }: Props) {
   let count = 0
   const words = splitWords(line)
-  const spans = segmentSpans(words)
   const sung = line.lyric.trim() !== ''
   function chordButton(name: string) {
     if (still) return name
@@ -33,9 +32,9 @@ export const StackedLine = memo(function StackedLine({ line, index, isClear, ope
     <Fragment key={i}>
       <span className="word">
         {word.map(({ chord, text }, j) => (
-          <span className="segment" key={j} data-from={spans[i]![j]!.from} data-to={spans[i]![j]!.to}>
+          <span className="segment" key={j}>
             {word.some((s) => s.chord) && (
-              <span className={chord ? 'segment-chord named' : 'segment-chord'} data-fill={chord ?? ''}>
+              <span className={chord ? 'segment-chord named' : 'segment-chord'}>
                 {chord ? (
                   chordButton(chord)
                 ) : (
@@ -44,9 +43,7 @@ export const StackedLine = memo(function StackedLine({ line, index, isClear, ope
               </span>
             )}
             {sung && (
-              <span className="segment-text" data-fill={text}>
-                {text || '\u00a0'}
-              </span>
+              <span className="segment-text">{text || '\u00a0'}</span>
             )}
           </span>
         ))}

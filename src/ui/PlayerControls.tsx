@@ -1,4 +1,8 @@
 import { useEffect, useRef, type Ref } from 'react'
+import { BpmField } from './BpmField'
+import { Icon } from './Icon'
+import { SlowerFaster } from './SlowerFaster'
+import { address } from './useRoute'
 import type { Status, Transport } from '../player/transport'
 import type { View } from '../player/preferences'
 
@@ -20,7 +24,8 @@ type Props = {
   tabs?: boolean
   onTabs: (on: boolean) => void
   transport: Transport
-  onTempo: (change: 'slower' | 'faster') => void
+  onTempo: (change: 'slower' | 'faster' | number) => void
+  onTyping: (typing: boolean) => void
   onView: (view: View) => void
   onNext?: () => void
   onStop: () => void
@@ -44,21 +49,16 @@ export function PlayerControls(props: Props) {
 
   return (
     <div className={running ? 'controls running' : 'controls'} ref={props.ref} inert={!visible} data-testid="controls">
-      <p className="controls-message body muted">
-        {!running && `${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]} `}
-        <span className="bpm">{bpm} BPM</span>
-      </p>
-      <div className="controls-main">
-        <button className="button label" onClick={() => props.onTempo('slower')}>
-          Slower
-        </button>
-        <button className="button main label" onClick={() => transport.toggle()}>
-          {running ? 'Pause' : main[status]}
-        </button>
-        <button className="button label" onClick={() => props.onTempo('faster')}>
-          Faster
-        </button>
+      <div className="controls-message body muted">
+        {!running && <p>{`${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]}`}</p>}
+        <BpmField bpm={bpm} onChange={(next) => next && props.onTempo(next)} onTyping={props.onTyping} />
       </div>
+      <SlowerFaster onSlower={() => props.onTempo('slower')} onFaster={() => props.onTempo('faster')}>
+        {/* Only an icon, as everyone knows these two. Its name is read out. */}
+        <button className="button main" aria-label={running ? 'Pause' : main[status]} onClick={() => transport.toggle()}>
+          <Icon name={running ? 'pause' : 'play'} />
+        </button>
+      </SlowerFaster>
       <div className="controls-sections" ref={row}>
         {sections.map(({ name }, i) => (
           <button
@@ -80,31 +80,34 @@ export function PlayerControls(props: Props) {
               transport.play()
             }}
           >
-            From the top
+            <Icon name="top" /> From the top
           </button>
           {props.tabs !== undefined && (
             <button className="link label tab-link" onClick={() => props.onTabs(!props.tabs)}>
-              {props.tabs ? 'Chords' : 'Tabs'}
+              <Icon name="view" /> {props.tabs ? 'Chords' : 'Tabs'}
             </button>
           )}
           {!props.tabs && (
             <button className="link label" onClick={() => props.onView(otherView)}>
-              {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
+              <Icon name="view" /> {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
             </button>
           )}
           {props.listening && (
             <button className="link label" onClick={props.onStopListening}>
-              Stop listening
+              <Icon name="mute" /> Stop listening
             </button>
           )}
           {props.onNext && (
             <button className="link label" onClick={props.onNext}>
-              Next song
+              <Icon name="next" /> Next song
             </button>
           )}
           <button className="link label" onClick={props.onStop}>
-            Stop
+            <Icon name="stop" /> Stop
           </button>
+          <a className="link label" href={address({ screen: 'home' })}>
+            <Icon name="home" /> Home
+          </a>
         </div>
       )}
     </div>
