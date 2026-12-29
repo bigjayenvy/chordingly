@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
 import { fetchSong, isPublished, report } from '../published/api'
-import { cleanSong, type Listed, type Mine, type ToReview } from '../published/protocol'
+import { cleanSong, type Listed, type MySongs, type ToReview } from '../published/protocol'
 import { searchSongs } from '../songs/search'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
+import { MoreInTerms } from './Legal'
 import { PartOfPremium } from './Premium'
 import { SongList } from './SongList'
 import { StackedLine } from './StackedLine'
@@ -52,6 +53,7 @@ export function isChanged(song: Song, published: Song) {
 
 const whyNotSent = (error: unknown) => {
   const { status } = error as { status?: number }
+  if (status === 403) return "You can't publish songs any more."
   if (status === 402) return 'Publishing a new song is part of premium.'
   if (status === 429) return 'You have as many songs waiting as we can take. Try again when some are approved.'
   if (status === 422) {
@@ -71,7 +73,7 @@ export function PublishState({ song, onDevice, onEditHere }: {
   onEditHere: (published: Song, source: string) => Promise<void>
 }) {
   const { state, call } = useAccount()
-  const { answer, again } = useAnswer<{ songs: Mine[] }>('/published', state !== 'out' && state !== 'loading')
+  const { answer, again } = useAnswer<MySongs>('/published', state !== 'out' && state !== 'loading')
   const theirCopy = isPublished(song.id)
   const mine = answer?.songs.find((m) => (theirCopy ? m.id === song.id : m.source === song.id))
   const [published, setPublished] = useState<Song>()
@@ -181,7 +183,7 @@ export function PublishState({ song, onDevice, onEditHere }: {
 export function PublishSong({ song }: { song: Song }) {
   const { state, call } = useAccount()
   const signedIn = state !== 'out' && state !== 'loading'
-  const { answer, failed, again } = useAnswer<{ songs: Mine[] }>('/published', signedIn)
+  const { answer, failed, again } = useAnswer<MySongs>('/published', signedIn)
   const mine = answer?.songs.find((m) => m.source === song.id)
   const [writer, setWriter] = useState(song.composer ?? '')
   const [wrote, setWrote] = useState(false)
@@ -211,6 +213,15 @@ export function PublishSong({ song }: { song: Song }) {
     )
   }
   if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
+  if (answer.stopped !== undefined) {
+    return page(
+      <>
+        <h2 className="heading">You can't publish songs any more</h2>
+        <p className="body">{answer.stopped}</p>
+        <p className="body muted">Your songs are still on your devices, and you can play them as before.</p>
+      </>,
+    )
+  }
 
   const send = async (work: () => Promise<unknown>) => {
     if (busy) return
@@ -250,6 +261,7 @@ export function PublishSong({ song }: { song: Song }) {
         Chordingly may show the words, chords and credits to everyone, and people may play it together. I can take it back at
         any time.
       </Tick>
+      <MoreInTerms />
       <Problem>{problem}</Problem>
       <button className="button main label" aria-disabled={busy}>
         {mine ? 'Send this version' : 'Send for approval'}
@@ -335,13 +347,17 @@ export function ReviewSongs() {
   const { state, number, toReview, call } = useAccount()
   const reviewer = toReview !== undefined
   const { answer, failed, again } = useAnswer<ToReview>('/review', reviewer)
-  const decide = async (id: string, body: { version?: number; yes: boolean; reason?: string }) => {
+  const decide = async (id: string, body: { version?: number } & Decision) => {
     try {
       await call('POST', `/review/${id}`, body)
     } finally {
       // Also after a clash, to show the newer version.
       await again()
     }
+  }
+  const letPublish = async (owner: string) => {
+    await call('DELETE', `/stopped/${owner}`)
+    await again()
   }
   const page = (children: ReactNode) => (
     <StepPage title="Songs to approve" intro="Nobody sees these until you say yes." back={() => goTo({ screen: 'account' })}>
@@ -352,7 +368,7 @@ export function ReviewSongs() {
   if (state === 'loading' || (state !== 'out' && !number)) return page(<p className="body muted">One moment…</p>)
   if (!reviewer) return page(<p className="body">This page is only for people who approve songs.</p>)
   if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
-  const { waiting, reported } = answer
+  const { waiting, reported, stopped } = answer
   return page(
     <>
       {!waiting.length && !reported.length && <p className="heading">All done.</p>}
@@ -370,7 +386,7 @@ export function ReviewSongs() {
           <a className="link label back" href={address({ screen: 'song', id })}>
             Open the song
           </a>
-          <Decide yes="Keep it up" no="Take it down" onDecide={(yes, reason) => decide(id, { yes, reason })} />
+          <Decide yes="Keep it up" no="Take it down" onDecide={(decision) => decide(id, decision)} />
         </section>
       ))}
       {waiting.map(({ id, version, song, update }) => (
@@ -394,24 +410,52 @@ export function ReviewSongs() {
               </div>
             ))}
           </div>
-          <Decide yes="Publish" no="Don't publish" onDecide={(yes, reason) => decide(id, { version, yes, reason })} />
+          <Decide yes="Publish" no="Don't publish" onDecide={(decision) => decide(id, { version, ...decision })} />
         </section>
       ))}
+      {stopped.length > 0 && (
+        <section className="step">
+          <h2 className="heading">Writers who can't publish</h2>
+          {stopped.map((writer) => (
+            <Stopped key={writer.owner} {...writer} onLet={() => letPublish(writer.owner)} />
+          ))}
+        </section>
+      )}
     </>,
   )
 }
 
+function Stopped({ owner, reason, titles, onLet }: ToReview['stopped'][number] & { onLet: () => Promise<void> }) {
+  const [problem, setProblem] = useState('')
+  return (
+    <div className="review step">
+      <div className="body">
+        <p>{titles.length ? titles.join(', ') : 'No songs'}</p>
+        <p className="muted">Reason: {reason}</p>
+        <p className="small muted account-number">Account number: {owner}</p>
+      </div>
+      <Problem>{problem}</Problem>
+      <button type="button" className="button label" onClick={() => void onLet().catch(() => setProblem(TRY_AGAIN))}>
+        Let them publish again
+      </button>
+    </div>
+  )
+}
+
+type Decision = { yes: boolean; reason?: string; stop?: boolean }
+
 /** A no always comes with a reason, which the writer gets to read. */
-function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (yes: boolean, reason?: string) => Promise<void> }) {
+function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (decision: Decision) => Promise<void> }) {
   const [saying, setSaying] = useState(false)
   const [reason, setReason] = useState('')
+  const [stop, setStop] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const decide = (yes: boolean) => {
     if (busy) return
     if (!yes && !reason.trim()) return setProblem('Say why, so the writer knows.')
     setBusy(true)
-    onDecide(yes, yes ? undefined : reason.trim())
+    onDecide(yes ? { yes } : { yes, reason: reason.trim(), ...(stop && { stop }) })
       .catch((error: { status?: number }) =>
         setProblem(error.status === 409 ? 'This song has just changed. Look at it again.' : TRY_AGAIN),
       )
@@ -429,6 +473,11 @@ function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (yes
             setReason(next)
           }}
         />
+      )}
+      {saying && (
+        <Tick on={stop} onChange={setStop}>
+          Also stop this writer from publishing, and take all their songs down.
+        </Tick>
       )}
       <Problem>{problem}</Problem>
       <div className="controls-main">

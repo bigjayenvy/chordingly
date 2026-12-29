@@ -4,6 +4,7 @@ import { hasAccounts, useAccount } from '../account/useAccount'
 import { Problem, StepPage, TextField } from './AddSong'
 import { CopyButton, QrCode } from './QrCode'
 import { usePremium } from '../premium/usePremium'
+import { AgreeBySigningIn } from './Legal'
 import { PartOfPremium } from './Premium'
 import { address, goTo } from './useRoute'
 
@@ -58,6 +59,7 @@ function SignIn() {
       <button type="button" className="button main label" onClick={goToGoogle}>
         Continue with Google
       </button>
+      <AgreeBySigningIn />
       <p className="body muted">You don't need an account to play, add songs or make sets.</p>
     </div>
   )

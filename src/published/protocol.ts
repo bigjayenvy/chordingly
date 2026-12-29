@@ -19,9 +19,17 @@ export type Mine = {
   refused?: string
 }
 
+export type MySongs = {
+  songs: Mine[]
+  /** Why this player may not publish any more. */
+  stopped?: string
+}
+
 export type ToReview = {
   waiting: { id: string; version: number; song: Song; update: boolean }[]
   reported: { id: string; title: string; reasons: string[] }[]
+  /** Players who may not publish, by account number. */
+  stopped: { owner: string; reason: string; titles: string[] }[]
 }
 
 export const PUBLISHED_ID = /^pub-[0-9a-f-]{36}$/

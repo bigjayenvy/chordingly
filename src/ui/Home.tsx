@@ -7,6 +7,7 @@ import { songCount, type SetList } from '../songs/sets'
 import { listed, type Listed } from '../published/protocol'
 import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
+import { LegalLinks } from './Legal'
 import { SongList } from './SongList'
 import { ThemeSwitch } from './ThemeSwitch'
 import { peopleFollowing } from './Together'
@@ -112,6 +113,7 @@ export function Home({ songs, library, recent, demo, published, sets, query, onQ
             Song details come from <a href="https://musicbrainz.org">MusicBrainz</a>,{' '}
             <a href="https://acousticbrainz.org">AcousticBrainz</a> and <a href="https://getsongbpm.com">GetSongBPM</a>.
           </p>
+          <LegalLinks />
         </>
       )}
     </main>

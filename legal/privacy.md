@@ -1,0 +1,103 @@
+## The short version
+
+Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **[Business name]** ("we") runs Chordingly from **[Country]**. This policy starts on **[Date]**.
+
+- We don't show ads, sell your data, or use analytics or tracking tools.
+- We don't set cookies.
+- If you turn on sync, your songs are locked on your device before they are sent. We can't read them.
+- If you publish a song, everyone can see it. You choose this for each song, and you can take it back.
+- The microphone is off unless you turn listening on. Sound is never recorded or sent.
+
+## What stays on your device
+
+These are saved in your browser, and we don't receive them unless you use sync or publish a song:
+
+- Songs you add, with their words, chords, tab, tempo and key
+- Your set-lists and the notes in them
+- Songs by other players that you opened, so they play offline
+- Your settings, such as the theme, the view and the songs you played last
+- The name you use when you lead a group
+- If you have an account, your email address, your sign-in and your recovery code
+
+Clearing your browser's data for Chordingly deletes all of this from that device.
+
+**Microphone.** If you turn on "Pause when I stop", Chordingly listens while a song plays. It turns the sound into a loudness number on your device straight away. The sound is not recorded, saved or sent to anyone.
+
+## What we receive, and why
+
+What we receive depends on what you use. Most of it only happens when you choose a feature.
+
+| When you | What is sent | Why |
+| --- | --- | --- |
+| Open Chordingly | Your IP address and basic browser details, as with any website | To deliver the app and keep it secure |
+| Add a song's title and artist | The title and artist, to outside song databases. Never the words or chords | To suggest the composer, tempo and time signature |
+| Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title | To show the same moment on your friends' screens |
+| Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |
+| Sign in with Google | A sign-in proof from Google, which includes your email address and an account number | To check it is you |
+| Turn on sync | Locked copies of your songs, set-lists, tempos and keys | To keep your devices the same |
+| Publish a song | The song, its credits, and your confirmation that you wrote it | To review it and show it to everyone |
+| Report a song | The reason you write. You don't give a name | To review the song |
+
+**Your account.** We use the sign-in proof once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number, so we can recognise you next time.
+
+**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
+
+**Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
+
+**Our legal reasons.** We use this data to provide what you ask for, with your permission for the microphone and for publishing. We also use it for our legitimate interest in keeping Chordingly safe and lawful.
+
+## Who else is involved
+
+We share data only with the services that make Chordingly work. Each one also sees your IP address when your device connects to it, and has its own privacy policy.
+
+| Service | What it does | What it receives |
+| --- | --- | --- |
+| Vercel | Delivers the app | Your visit |
+| Cloudflare | Runs our server for groups, accounts, sync and published songs | What is listed above for those features |
+| Google | Signs you in, if you use an account | That you are signing in to Chordingly |
+| MusicBrainz | Looks up composers | The title and artist of a song you add |
+| AcousticBrainz | Looks up tempos | Public recording numbers for that song |
+| GetSongBPM | Looks up tempo and time signature, once we turn it on | The title and artist of a song you add |
+
+If you choose "Search the web", your search opens on Google in a new tab.
+
+These services may handle data in countries other than yours, including the United States. We may also share data if the law requires it.
+
+## How long we keep it
+
+- **Groups:** until the leader stops sharing, or at most 12 hours after they last connected.
+- **Sign-ins:** 90 days after you last used Chordingly on that device, or until you sign out.
+- **Synced copies:** until you delete your account, or start again with a new recovery code.
+- **Published songs:** until you take the song back, delete your account, or we remove the song. If we don't publish a song or take it down, we keep the reason so you can read it.
+- **If we stop you from publishing:** your account number and the reason, for as long as that lasts. We keep these even if you delete your account.
+- **Reports:** until we have reviewed them.
+- **Backups:** deleted data can stay in our provider's recovery system for up to 30 days.
+
+## Your choices and rights
+
+You can do most things yourself in Chordingly, without asking us:
+
+- **Use it without an account.** Playing, adding songs and making a set-list need none.
+- **Take back a published song** from that song's page.
+- **Delete your account** under Your account. This deletes your synced copies and published songs from our server. Songs on your devices stay there.
+- **Turn off the microphone** on a song's page or in the player.
+
+Depending on where you live, you may have the right to see, correct, delete or move your data, to object to how we use it, and to withdraw permission. Write to **[Privacy email]** and we will answer within **[30 days]**. We may ask for your account number, shown under Your account, because we don't know your name or email. We can't open your synced copies, so we can't send you a readable version of them.
+
+You can also complain to the data protection authority in your country.
+
+## Security
+
+Connections to Chordingly are encrypted, and synced songs are also locked on your device. No service is perfectly secure. If a breach puts you at risk, we will tell the authorities and post a notice in Chordingly, because we have no email address to write to.
+
+## Children
+
+Accounts and publishing are for people aged **[13 or the age your country requires]** or older. If you think a child has an account, write to us and we will delete it.
+
+## Changes to this policy
+
+If we change this policy, we will update the date at the top. If a change affects what we receive about you, we will also say so in Chordingly before it starts.
+
+## Contact
+
+**[Business name]**, **[business address]**, **[Privacy email]**

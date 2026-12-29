@@ -86,12 +86,19 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   }
   const [, id] = what.match(/^POST \/account\/review\/(pub-[0-9a-f-]{36})$/) ?? []
   if (id && reviewer) {
-    const { version, yes, reason } = (await body()) ?? {}
+    const { version, yes, reason, stop } = (await body()) ?? {}
     const why = cleanText(reason, LONGEST_REASON)
     if (typeof yes !== 'boolean' || (!yes && !why)) return refuse(400, 'Not understood')
-    if (version === undefined) await shelf.answerReports(id, yes, why)
+    if (stop === true && !yes) await shelf.stopWriter(id, why)
+    else if (version === undefined) await shelf.answerReports(id, yes, why)
     else if (typeof version !== 'number') return refuse(400, 'Not understood')
     else if (!(await shelf.decide(id, version, yes, why))) return refuse(409, 'Changed')
+    return answer({})
+  }
+
+  const [, stopped] = what.match(/^DELETE \/account\/stopped\/([0-9a-f]{64})$/) ?? []
+  if (stopped && reviewer) {
+    await shelf.letPublish(stopped)
     return answer({})
   }
 
@@ -104,14 +111,16 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
         ...(reviewer && { toReview: await shelf.waitingCount() }),
       } satisfies AccountInfo)
     case 'GET /account/published':
-      return answer({ songs: await shelf.mine(userId) })
+      return answer(await shelf.mine(userId))
     case 'POST /account/published': {
       const { source, song, agreed } = (await body()) ?? {}
       if (typeof source !== 'string' || !/^[\w-]{1,64}$/.test(source) || agreed !== true) return refuse(400, 'Not understood')
       const clean = cleanSong(song, 'new')
       if (!clean) return refuse(422, 'Not a whole song')
       // A song that was sent before may always be put right.
-      if (!premium && !(await shelf.mine(userId)).some((m) => m.source === source)) return refuse(402, 'Premium')
+      const { songs, stopped } = await shelf.mine(userId)
+      if (stopped !== undefined) return refuse(403, 'Stopped')
+      if (!premium && !songs.some((m) => m.source === source)) return refuse(402, 'Premium')
       return (await shelf.submit(userId, source, clean)) ? answer({}) : refuse(429, 'Too many')
     }
     case 'GET /account/review':

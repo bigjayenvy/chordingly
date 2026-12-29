@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
-import { LONGEST_REASON, listed, type Listed, type Mine, type ToReview } from '../../src/published/protocol'
+import { LONGEST_REASON, listed, type Listed, type MySongs, type ToReview } from '../../src/published/protocol'
 import type { Song } from '../../src/songs/types'
 
 // The songs players chose to show to everyone. A song is seen by nobody but
@@ -32,6 +32,7 @@ export class Shelf extends DurableObject {
       id TEXT PRIMARY KEY, owner TEXT NOT NULL, source TEXT NOT NULL, song TEXT, waiting TEXT,
       version INTEGER NOT NULL, refused TEXT, listed TEXT, shown_at INTEGER NOT NULL DEFAULT 0, UNIQUE (owner, source))`)
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
+    this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
   }
 
   #rows = (where: string, ...values: (string | number)[]) =>
@@ -56,13 +57,18 @@ export class Shelf extends DurableObject {
     this.#sql.exec('INSERT INTO reports (song, reason, at) VALUES (?, ?, ?)', id, reason.slice(0, LONGEST_REASON), Date.now())
   }
 
-  mine(owner: string): Mine[] {
-    return this.#rows('owner = ?', owner).map((row) => ({
+  whyStopped(owner: string): string | undefined {
+    return this.#sql.exec<{ reason: string }>('SELECT reason FROM stopped WHERE owner = ?', owner).toArray()[0]?.reason
+  }
+
+  mine(owner: string): MySongs {
+    const songs = this.#rows('owner = ?', owner).map((row) => ({
       source: row.source,
       id: row.song ? row.id : undefined,
       waiting: row.waiting !== null,
       refused: row.refused ?? undefined,
     }))
+    return { songs, stopped: this.whyStopped(owner) }
   }
 
   /** The song's id for everyone, or undefined when this player has sent too many. */
@@ -112,6 +118,10 @@ export class Shelf extends DurableObject {
         const row = this.#rows('id = ?', song)[0]
         return row?.song ? [{ id: song, title: (JSON.parse(row.song) as Song).title, reasons: JSON.parse(reasons) as string[] }] : []
       }),
+      stopped: this.#sql
+        .exec<{ owner: string; reason: string; titles: string }>('SELECT owner, reason, titles FROM stopped ORDER BY at DESC LIMIT 100')
+        .toArray()
+        .map((row) => ({ ...row, titles: JSON.parse(row.titles) as string[] })),
     }
   }
 
@@ -136,5 +146,26 @@ export class Shelf extends DurableObject {
   answerReports(id: string, keep: boolean, reason: string) {
     if (!keep) this.#sql.exec('UPDATE songs SET song = NULL, listed = NULL, refused = ? WHERE id = ?', reason, id)
     this.#sql.exec('DELETE FROM reports WHERE song = ?', id)
+  }
+
+  /**
+   * Stops whoever sent this song from publishing, and takes all their songs
+   * down. It lasts after the account is deleted, or deleting would undo it.
+   */
+  stopWriter(id: string, reason: string) {
+    const owner = this.#rows('id = ?', id)[0]?.owner
+    if (!owner) return
+    const theirs = this.#rows('owner = ?', owner)
+    const titles = theirs.flatMap((row) => {
+      const text = row.song ?? row.waiting
+      return text ? [(JSON.parse(text) as Song).title] : []
+    })
+    this.takeBack(owner)
+    this.#sql.exec('INSERT OR REPLACE INTO stopped (owner, reason, titles, at) VALUES (?, ?, ?, ?)', owner, reason, JSON.stringify(titles.slice(0, 20)), Date.now())
+  }
+
+  /** Their songs don't come back by themselves. They can send them again. */
+  letPublish(owner: string) {
+    this.#sql.exec('DELETE FROM stopped WHERE owner = ?', owner)
   }
 }
