@@ -216,6 +216,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         sets={sets.all.length}
         theme={theme}
         onTheme={changeTheme}
+        onRestored={onRestored}
       />
     )
   }

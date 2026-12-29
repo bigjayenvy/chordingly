@@ -52,7 +52,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 - **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
 - **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line.
 - **Header:** the title, original artist, key, capo and BPM, then the section and the beat.
-- **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a `Menu` button that shows them without pausing.
+- **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a menu button, three lines that turn into an X, that shows them without pausing.
 
 | Action | Result |
 |---|---|
@@ -172,8 +172,9 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Accounts and sync
 
 - **Optional.** Everything else works without an account. The menu leads to `Your account`.
+- **Signing in comes first.** Whoever opens `Your account` without being signed in gets `Sign in or sign up`: `Continue with Google`, or an email address and the 6 numbers sent to it. There are no passwords. The same person has one account either way, when Google itself looks after the address. A code works once, for 10 minutes, and for five guesses. Email shows only once the server can send it.
 - **Your account** shows a profile (photo, name, accent colour, theme), sync with the recovery code hidden until asked for, the player's devices, their music, the plan and the storage used. The accent colours only this page. `Sync over Wi-Fi only` shows only in browsers that can tell, which leaves out Safari.
-- **A copy of your songs:** `Save a copy` puts the player's songs, set-lists, speeds, keys, stars and profile in a file, and `Open a copy` adds what isn't there yet. It never replaces anything: a song changed on both sides comes in as a second one. It needs no account, and the file is readable by whoever has it.
+- **A copy of your songs:** On `Your songs` and `Your account`, `Save a copy` puts the player's songs, set-lists, speeds, keys, stars and profile in a file, and `Open a copy` adds what isn't there yet. It never replaces anything: a song changed on both sides comes in as a second one. It needs no account, and the file is readable by whoever has it.
 - **Devices** are a list the devices keep themselves, synced locked: the kind of device and when it last synced. Signing out takes a device off, and so do 90 days without a sync. Only the player sees their name and photo. They sync locked, as a small square without the camera's own notes.
 - **Sign in** with Google, on Google's own page. The app asks for an email address only to show who is signed in. Google's proof holds it too, so it passes through the server once and is never stored. The server knows a person by a scrambled number.
 - **Locked copies:** the owner chose this on 29 December 2026 as the one exception to songs never leaving the device. Songs, set-lists, and each song's tempo and key are locked on the device before they are sent (AES-GCM, with ids hidden by HMAC). The server can't read them.

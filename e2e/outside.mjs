@@ -1,11 +1,13 @@
-// Plays PayPal for the tests, with the few answers the server needs. A test can
-// change a subscription with PUT /test/<id>, as time and payments would.
+// Plays PayPal and the mail service for the tests, with the few answers the
+// server needs. A test can change a subscription with PUT /test/<id>, as time and
+// payments would, and read the last mail to someone with GET /test/mail?to=.
 import { createServer } from 'node:http'
 
 const PORT = 8790
 const subscriptions = new Map()
 const plans = new Map()
 const made = new Map()
+const mail = new Map()
 let count = 0
 const id = (start) => `${start}${String(++count).padStart(4, '0')}${Date.now().toString(36).toUpperCase()}`
 
@@ -19,6 +21,14 @@ createServer(async (request, response) => {
   }
   const what = `${request.method} ${url.pathname}`
   if (what === 'GET /') return send(200, {})
+  if (what === 'GET /test/mail') return send(200, mail.get(url.searchParams.get('to')) ?? {})
+  if (what === 'POST /emails') {
+    if (request.headers.authorization !== 'Bearer mail-key') return send(401, {})
+    const sent = JSON.parse(text)
+    if (sent.to[0].startsWith('broken')) return send(500, {})
+    mail.set(sent.to[0], sent)
+    return send(200, { id: 'mail' })
+  }
   if (what === 'GET /test/plans') return send(200, [...plans.values()])
   const [, tested] = what.match(/^PUT \/test\/([\w-]+)$/) ?? []
   if (tested) {

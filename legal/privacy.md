@@ -37,12 +37,13 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title | To show the same moment on your friends' screens |
 | Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |
 | Sign in with Google | A sign-in proof from Google, which includes your email address and an account number | To check it is you |
+| Sign in by email | Your email address, which we pass to Resend to send you a code | To check it is you |
 | Turn on sync | Locked copies of your songs, set-lists, tempos, keys, and profile name and photo | To keep your devices the same |
 | Buy premium | Your account number, to PayPal. You pay on PayPal's page, and we never receive your card details | To know that your premium is paid |
 | Publish a song | The song, its credits, and your confirmation that you wrote it | To review it and show it to everyone |
 | Report a song | The reason you write. You don't give a name | To review the song |
 
-**Your account.** We use the sign-in proof once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number, so we can recognise you next time.
+**Your account.** We use the sign-in proof or code once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number or your email address, so we can recognise you next time.
 
 **Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
 
@@ -62,6 +63,7 @@ We share data only with the services that make Chordingly work. Each one also se
 | Cloudflare | Runs our server for groups, accounts, sync and published songs | What is listed above for those features |
 | Google | Signs you in, if you use an account | That you are signing in to Chordingly |
 | PayPal | Takes payments for premium | Your account number, and what you enter on its page |
+| Resend | Sends the codes for signing in by email | Your email address and the code |
 | MusicBrainz | Looks up composers | The title and artist of a song you add |
 | AcousticBrainz | Looks up tempos | Public recording numbers for that song |
 | GetSongBPM | Looks up tempo and time signature, once we turn it on | The title and artist of a song you add |

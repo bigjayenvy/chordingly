@@ -61,7 +61,7 @@ Things move at the speed of the song. Lines slide up on the beat and the next li
 
 ## Icons and pictures
 
-Use simple rounded line icons, 2px thick, always beside a word. The exceptions are play, pause, back, the star on a song and the camera on the profile photo. Each has a name that is read out. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
+Use simple rounded line icons, 2px thick, always beside a word. The exceptions are play, pause, back, the menu in the player, the star on a song and the camera on the profile photo. Each has a name that is read out. Photos show hands, guitars and groups in real evening light, with people playing rather than posing. Do not use real album art, artist photos or lyrics.
 
 ## Accessibility
 

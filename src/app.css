@@ -475,6 +475,11 @@ h1:focus-visible {
   background: var(--surface-raised);
 }
 
+/* Between two ways to sign in. */
+.or {
+  text-align: center;
+}
+
 /* Before someone pays more than they do now. */
 .plan-reminder {
   padding: var(--space-3) var(--space-4);
@@ -1698,8 +1703,11 @@ button.song {
 .menu-button {
   grid-row: 1 / span 3;
   grid-column: 3;
-  min-height: var(--space-16);
-  padding-inline: var(--space-4);
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--ground);

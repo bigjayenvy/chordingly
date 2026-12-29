@@ -2,6 +2,7 @@ import type { Theme } from '../theme/theme'
 import { SongCards, type Stars } from './SongCards'
 import type { Played } from '../player/preferences'
 import type { Song } from '../songs/types'
+import { SongFile } from './SongFile'
 import { TopBar } from './TopBar'
 import { address, type SongsList } from './useRoute'
 import { useScreen } from './useScreen'
@@ -22,9 +23,10 @@ type Props = {
   sets: number
   theme: Theme
   onTheme: (theme: Theme) => void
+  onRestored: () => void
 }
 
-export function SongsPage({ list, songs, played, stars, onPlay, sets, theme, onTheme }: Props) {
+export function SongsPage({ list, songs, played, stars, onPlay, sets, theme, onTheme, onRestored }: Props) {
   useScreen('Songs')
   return (
     <main className="page ready">
@@ -47,6 +49,8 @@ export function SongsPage({ list, songs, played, stars, onPlay, sets, theme, onT
       ) : (
         <p className="body muted">{LISTS[list].none}</p>
       )}
+      {/* Here too, as it needs no account. */}
+      {list === 'own' && <SongFile onRestored={onRestored} />}
     </main>
   )
 }

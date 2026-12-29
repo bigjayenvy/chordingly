@@ -12,13 +12,14 @@ import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protoc
 import { FREE_FOR_ALL } from '../../src/premium/limits'
 import { isPaid, planOf, type Paid } from '../../src/premium/plan'
 import { cancelSubscription, canSell, isLive, readSubscription, startSubscription, type PayPalEnv } from './paypal'
+import { canEmail, cleanEmail, CODE_MINUTES, sendCode, type EmailEnv } from './email'
 import { whoSignedIn, type SignInEnv } from './google'
 import type { Shelf } from './shelf'
 
 // One Account for each person. It holds locked records it can't read, and not
 // the person's name or email.
 
-export type AccountEnv = SignInEnv & PayPalEnv & {
+export type AccountEnv = SignInEnv & PayPalEnv & EmailEnv & {
   ACCOUNTS: DurableObjectNamespace<Account>
   SHELF: DurableObjectNamespace<Shelf>
   /** The account numbers of those who approve songs, with spaces between. */
@@ -63,12 +64,39 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   if (what === 'POST /account/sign-in') {
     const { idToken, nonce } = (await body()) ?? {}
     if (typeof idToken !== 'string' || typeof nonce !== 'string') return refuse(400, 'Not understood')
-    const person = await whoSignedIn(idToken, nonce, env)
-    if (!person) return refuse(401, 'Not signed in')
-    const userId = await digest(`google:${person}`)
-    const secret = hex(crypto.getRandomValues(new Uint8Array(32)))
-    await account(env, userId).signIn(await digest(secret))
-    return answer({ token: `${userId}.${secret}` })
+    const who = await whoSignedIn(idToken, nonce, env)
+    if (!who) return refuse(401, 'Not signed in')
+    return answer({ token: await letIn(env, await googleAccount(env, await digest(`google:${who.person}`), cleanEmail(who.email))) })
+  }
+  if (what === 'GET /account/ways') return answer({ email: canEmail(env) })
+  if (what === 'POST /account/email') {
+    if (!canEmail(env)) return refuse(404, 'Not offered')
+    const email = cleanEmail(((await body()) ?? {}).email)
+    if (!email) return refuse(400, 'Not an address')
+    // Nobody can fill someone's mailbox, or send to a whole list of people.
+    const from = await digest(`from:${request.headers.get('CF-Connecting-IP') ?? ''}`)
+    if (!(await door(env, from).mayAsk(MOST_FROM_ONE_PLACE))) return refuse(429, 'Too many')
+    const at = door(env, await digest(`email:${email}`))
+    if (!(await at.mayAsk(MOST_TO_ONE_ADDRESS))) return refuse(429, 'Too many')
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0')
+    await at.keepCode(await digest(`${email} ${code}`))
+    try {
+      await sendCode(env, email, code)
+    } catch (error) {
+      console.error(String(error))
+      return refuse(502, 'Email')
+    }
+    return answer({})
+  }
+  if (what === 'POST /account/email/code') {
+    const { email: raw, code } = (await body()) ?? {}
+    const email = cleanEmail(raw)
+    if (!email || typeof code !== 'string' || !/^\d{6}$/.test(code)) return refuse(400, 'Not understood')
+    const address = await digest(`email:${email}`)
+    if (!(await door(env, address).tryCode(await digest(`${email} ${code}`)))) return refuse(401, 'Wrong code')
+    const userId = (await door(env, address).owner()) ?? address
+    await own(env, userId, address)
+    return answer({ token: await letIn(env, userId) })
   }
 
   const [, userId, secret] = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})\.([0-9a-f]{64})$/) ?? []
@@ -175,6 +203,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       // Nobody may go on paying for an account that is gone.
       if (!(await stopPaying(env, mine, userId))) return refuse(502, 'PayPal')
       await shelf.takeBack(userId)
+      for (const way of await mine.ways()) await door(env, way).deleteAll()
       await mine.deleteAll()
       return answer({})
   }
@@ -224,6 +253,38 @@ async function stopPaying(env: AccountEnv, mine: DurableObjectStub<Account>, num
     console.error(String(error))
     return false
   }
+}
+
+// Each way to sign in has a door of its own: an address, or a Google account.
+// It is kept under a scrambled name, and knows which account it leads to.
+const MOST_TO_ONE_ADDRESS = 5
+const MOST_FROM_ONE_PLACE = 30
+const door = (env: AccountEnv, name: string) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName(`door-${name}`))
+
+async function own(env: AccountEnv, userId: string, way: string) {
+  await door(env, way).setOwner(userId)
+  await account(env, userId).addWay(way)
+}
+
+/** The account someone from Google has, also when they made it by email before. */
+async function googleAccount(env: AccountEnv, google: string, email?: string): Promise<string> {
+  const known = await door(env, google).owner()
+  if (known) return known
+  const address = email && (await digest(`email:${email}`))
+  const other = address ? await door(env, address).owner() : undefined
+  const used = await account(env, google).isUsed()
+  if (other && !used) {
+    await own(env, other, google)
+    return other
+  }
+  if (address && !other) await own(env, google, address)
+  return google
+}
+
+async function letIn(env: AccountEnv, userId: string): Promise<string> {
+  const secret = hex(crypto.getRandomValues(new Uint8Array(32)))
+  await account(env, userId).signIn(await digest(secret))
+  return `${userId}.${secret}`
 }
 
 export const theShelf = (env: AccountEnv) => env.SHELF.get(env.SHELF.idFromName('published'))
@@ -320,6 +381,52 @@ export class Account extends DurableObject<AccountEnv> {
       items.push(item)
     }
     return { accepted, items, cursor: latest, more: false }
+  }
+
+  // What a door needs.
+
+  owner() {
+    return this.ctx.storage.get<string>('owner')
+  }
+
+  async setOwner(userId: string) {
+    await this.ctx.storage.put('owner', userId)
+  }
+
+  /** At most this many times an hour. */
+  async mayAsk(most: number): Promise<boolean> {
+    const asked = ((await this.ctx.storage.get<number[]>('asked')) ?? []).filter((at) => Date.now() - at < 60 * 60 * 1000)
+    if (asked.length >= most) return false
+    await this.ctx.storage.put('asked', [...asked, Date.now()])
+    return true
+  }
+
+  async keepCode(code: string) {
+    await this.ctx.storage.put('code', { code, until: Date.now() + CODE_MINUTES * 60_000, tries: 5 })
+  }
+
+  /** Works once, and not after five wrong guesses. */
+  async tryCode(code: string): Promise<boolean> {
+    const kept = await this.ctx.storage.get<{ code: string; until: number; tries: number }>('code')
+    if (!kept || kept.until < Date.now()) return false
+    if (kept.code === code || kept.tries <= 1) await this.ctx.storage.delete('code')
+    else await this.ctx.storage.put('code', { ...kept, tries: kept.tries - 1 })
+    return kept.code === code
+  }
+
+  // The doors that lead here.
+
+  async ways(): Promise<string[]> {
+    return (await this.ctx.storage.get<string[]>('ways')) ?? []
+  }
+
+  async addWay(way: string) {
+    const ways = await this.ways()
+    if (!ways.includes(way)) await this.ctx.storage.put('ways', [...ways, way])
+  }
+
+  async isUsed(): Promise<boolean> {
+    return (await this.ctx.storage.get('sessions')) !== undefined
   }
 
   paid() {

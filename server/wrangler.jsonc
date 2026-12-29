@@ -11,6 +11,9 @@
     "REVIEWERS": "2334e7aa9f16cc7406a18b220685299934254053dd84bc2185ace9c597a51013",
     // Have premium without paying, such as testers.
     "PREMIUM_ACCOUNTS": "",
+    // Who the codes for signing in by email come from. The domain has to be
+    // checked at resend.com first. See docs/hosting.md.
+    "EMAIL_FROM": "Chordingly <hello@chordingly.com>",
     // "yes" takes real money. Until then PayPal is in its test mode, and only
     // reviewers can buy. See docs/payments.md.
     "PAYPAL_LIVE": ""
