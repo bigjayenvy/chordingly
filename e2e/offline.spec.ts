@@ -79,8 +79,8 @@ test('a new version never interrupts a song, and shows on the next visit to Home
   try {
     await page.goto(site)
     await ready(page)
-    // It is kept from the second visit on.
-    await page.reload()
+    // No reload: a tab can stay open from its very first visit.
+    await page.waitForFunction(() => navigator.serviceWorker.controller)
     await page.goto(`${site}#/play/tiny-sun`)
     await expect(page.locator('.player')).toBeVisible()
     version = 'v2'
