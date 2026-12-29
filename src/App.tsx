@@ -21,6 +21,7 @@ import { useNewVersion } from './ui/useNewVersion'
 import { saveStar } from './songs/stars'
 import { useStars } from './ui/SongCards'
 import { SongsPage } from './ui/SongsPage'
+import { withTempo } from './songs/tempo'
 import { useProfile } from './account/useProfile'
 import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
@@ -145,6 +146,15 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
   }
 
+  /** From the player: the speed of the player's own song is part of the song. */
+  async function changeTempo(playing: Song, bpm: number) {
+    const changed = withTempo(playing, bpm)
+    setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
+    await clearTempo(changed.id)
+    // Without room to save, it still counts until the app is closed.
+    await saveOwnSong(changed).catch(() => {})
+  }
+
   async function deleteSong(id: string) {
     await deleteOwnSong(id)
     await Promise.all([removeRecent(id), clearTempo(id), clearKey(id), clearPlays(id), saveStar(id, false)])
@@ -238,6 +248,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
               setEdit({ id: song.id, draft: draftOf(transposeSong(song, key), bpm) })
               goTo({ screen: 'edit', id: song.id, step: 'check' })
             },
+            onTempo: (bpm) => void changeTempo(song, bpm),
             onDelete: () => deleteSong(song.id),
           }
         }
@@ -330,7 +341,7 @@ function SongScreens(props: {
         saved={saved.preferences}
         playNow={started}
         onPlayed={() => void addRecent(song.id)}
-        onTempo={(bpm) => void saveTempo(song.id, bpm)}
+        onTempo={own ? own.onTempo : (bpm) => void saveTempo(song.id, bpm)}
         onStop={() => {
           if (started) history.back()
           else replaceWith({ screen: 'song', id: song.id })

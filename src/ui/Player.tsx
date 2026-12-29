@@ -30,7 +30,10 @@ type Props = {
   onStop: () => void
 }
 
-export function Player({ song: original, saved, playNow, onPlayed, onTempo: keepTempo, onNext, onStop }: Props) {
+export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTempo, onNext, onStop }: Props) {
+  // As it was when it was opened. A new speed is saved to the song while it
+  // plays, and that must not start it over.
+  const [original] = useState(given)
   const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
   const { timeline, transport, now } = useTransport(song, saved.bpm)
   const [view, setView] = useState(saved.view)

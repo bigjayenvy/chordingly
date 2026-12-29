@@ -1,4 +1,5 @@
 import { songCount, type SetList } from '../songs/sets'
+import { canPlayTogether } from '../group/useGroup'
 import type { Theme } from '../theme/theme'
 import { Icon } from './Icon'
 import { TopBar } from './TopBar'
@@ -27,7 +28,10 @@ export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: The
       <TopBar at="lists" sets={sets.length} theme={theme} onTheme={onTheme} />
       <header>
         <h1 className="title">Set-lists</h1>
-        <p className="body muted">Put the songs for a night in order, and play them one after another.</p>
+        <p className="body muted">
+          Line up your songs for a gig or a show, and play them one after another.
+          {canPlayTogether && ' Share a set with Play together, and your bandmates, other players and even your fans can follow along on their own phones.'}
+        </p>
       </header>
       {sets.length > 0 && <SetLinks sets={sets} />}
       <a className="button main label" href={address({ screen: 'new-set' })}>

@@ -57,6 +57,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 | Tap a section | Jump to that section |
 | Slower / Faster | Change by 2 BPM and remember it |
 | Type over the BPM | Change to that speed, from 20 to 300, and remember it |
+| Either of these in the player's own song | The new speed becomes the song's own BPM. For other songs, and in a set, it is only remembered for this player or set |
 | Either of these in a song whose sections differ | The number is for the section you are in. The other sections change in proportion |
 | Space, or a page-turn pedal | Pause or resume |
 

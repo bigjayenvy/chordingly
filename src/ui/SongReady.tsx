@@ -14,7 +14,7 @@ import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
 /** Only for songs the user added. */
-export type OwnSongActions = { onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
+export type OwnSongActions = { onTempo: (bpm: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
 
 type Props = {
   song: Song

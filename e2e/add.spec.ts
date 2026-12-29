@@ -465,3 +465,48 @@ test('a section can have its own speed, in the player and after an edit', async 
   await button(page, 'Use this tempo').click()
   await expect(page.getByText('60 BPM, Chorus 45')).toBeVisible()
 })
+
+test('a speed set while playing becomes the song\'s own, without stopping it', async ({ page }) => {
+  await page.clock.install()
+  await addSong(page)
+  await button(page, 'Play').click()
+  const player = page.locator('.player')
+  await expect(async () => {
+    await page.clock.runFor(50)
+    await expect(player).toHaveAttribute('data-status', 'count-in', { timeout: 100 })
+  }).toPass()
+  await page.clock.runFor(5_000)
+  await expect(player).toHaveAttribute('data-status', 'playing')
+  const menu = button(page, 'Menu')
+  if (await menu.isVisible()) await menu.click()
+  else await page.mouse.move(200, 200)
+  await page.getByRole('textbox', { name: 'Speed in BPM' }).fill('72')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(100)
+  await expect(player).toHaveAttribute('data-status', 'playing')
+  await expect(page.locator('.player-details')).toContainText('72 BPM')
+
+  const stored = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const open = indexedDB.open('chordingly')
+          open.onsuccess = () => {
+            const read = open.result.transaction('songs').objectStore('songs').getAll()
+            read.onsuccess = () => {
+              open.result.close()
+              resolve(read.result[0].bpm)
+            }
+          }
+        }),
+    )
+  await expect.poll(stored).toBe(72)
+  await page.goBack()
+  await expect(page.getByText('72 BPM')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('72 BPM')).toBeVisible()
+  await button(page, 'Edit song').click()
+  await button(page, 'Looks right').click()
+  await button(page, 'Next').click()
+  await expect(page.locator('.tap-circle')).toContainText('72')
+})
