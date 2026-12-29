@@ -42,6 +42,11 @@ export type Account = {
   toReview?: number
   /** Asks the server something about this account. Throws a Refused with its status. */
   call: <T>(method: string, path: string, body?: unknown) => Promise<T>
+  /** Whether the server can send codes by email. */
+  canEmail: () => Promise<boolean>
+  /** Sends a code, and signs in with it. Both throw a Refused with its status. */
+  sendCode: (email: string) => Promise<void>
+  signInWithCode: (email: string, code: string) => Promise<void>
   /** Asks the server again where things stand. */
   refresh: () => Promise<void>
   /** These throw when they fail. */
@@ -63,6 +68,9 @@ export const AccountContext = createContext<Account>({
   call: async () => {
     throw new Error('No account')
   },
+  canEmail: async () => false,
+  sendCode: nothing,
+  signInWithCode: nothing,
   refresh: nothing,
   setUp: nothing,
   enterCode: async () => false,
@@ -76,7 +84,7 @@ export const useAccount = () => useContext(AccountContext)
 /** Kept on this device only. Without a token the player has to sign in again. */
 type Kept = { token: string; email: string; code?: string }
 
-class Refused extends Error {
+export class Refused extends Error {
   constructor(readonly status: number) {
     super(`The account server answered ${status}`)
   }
@@ -225,6 +233,15 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       },
       syncSoon,
       refresh: look,
+      canEmail: async () => (await ask<{ email: boolean }>('GET', '/ways')).email,
+      sendCode: async (email: string) => void (await ask('POST', '/email', undefined, { email })),
+      async signInWithCode(email: string, code: string) {
+        const { token } = await ask<{ token: string }>('POST', '/email/code', undefined, { email, code })
+        const saved = (await readSetting('account')) as Kept | undefined
+        await keep({ token, email, code: saved?.code })
+        show({ state: 'loading', email, problem: '' })
+        await look().catch(() => show({ problem: UNREACHABLE }))
+      },
       async begin(proof: Proof | false | undefined) {
         if (!hasAccounts) return
         await loadWifiOnly()
@@ -316,7 +333,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
   }, [account, proof])
 
   return useMemo(() => {
-    const { call, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
-    return { ...shown, call, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
+    const { call, canEmail, sendCode, signInWithCode, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
+    return { ...shown, call, canEmail, sendCode, signInWithCode, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
   }, [shown, account])
 }

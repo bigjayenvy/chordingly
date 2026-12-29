@@ -1,16 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { buildTimeline, lengthInSeconds } from '../src/player/timeline'
 import { demoSong, librarySongs } from '../src/songs/library'
 
 const all = [...librarySongs, demoSong]
 
 it('includes every file in songs/', () => {
-  const files = readdirSync('songs').map((f) => f.replace('.cho', ''))
+  const files = readdirSync('songs').filter((f) => f.endsWith('.cho')).map((f) => f.replace('.cho', ''))
   expect(all.map((s) => s.id).sort()).toEqual(files.sort())
 })
 
 it('only ships songs we may share', () => {
-  expect(librarySongs.map((s) => s.rights)).toEqual(['public-domain', 'public-domain', 'public-domain'])
+  expect(new Set(librarySongs.map((s) => s.rights))).toEqual(new Set(['public-domain']))
+  // Each one has its reason written down.
+  const reasons = readFileSync('songs/README.md', 'utf8')
+  for (const { title } of librarySongs) expect(reasons).toContain(`| ${title} |`)
   expect(demoSong.rights).toBe('original')
 })
 
@@ -23,6 +27,14 @@ it.each([
   const song = all.find((s) => s.title === title)!
   expect(song).toMatchObject({ key: 'G', capo: 0, bpm, beatsPerBar, barsPerLine, pickupBeats })
   expect(song.sections.map((s) => s.lines.length)).toEqual(lines)
+})
+
+it.each(librarySongs.map((s) => [s.title, s] as const))('%s has a sensible length, in order of title', (title, song) => {
+  const seconds = lengthInSeconds(buildTimeline(song), song.bpm)
+  expect(seconds).toBeGreaterThan(25)
+  expect(seconds).toBeLessThan(180)
+  expect(librarySongs.map((s) => s.title)).toContain(title)
+  expect([...librarySongs].sort((a, b) => a.title.localeCompare(b.title))).toEqual(librarySongs)
 })
 
 it.each(all.map((s) => [s.title, s] as const))('%s keeps every chord and word', (_, song) => {

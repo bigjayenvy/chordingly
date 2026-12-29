@@ -72,40 +72,40 @@ export function PlayerControls(props: Props) {
         ))}
       </div>
       {(!running || props.menu) && (
-        <div className="controls-links">
+        <div className="controls-more">
           <button
-            className="link label"
+            className="small"
             onClick={() => {
               transport.goToLine(0)
               transport.play()
             }}
           >
-            <Icon name="top" /> From the top
+            <Icon name="top" /> Start Again
           </button>
           {props.tabs !== undefined && (
-            <button className="link label tab-link" onClick={() => props.onTabs(!props.tabs)}>
+            <button className="small tab-link" onClick={() => props.onTabs(!props.tabs)}>
               <Icon name="view" /> {props.tabs ? 'Chords' : 'Tabs'}
             </button>
           )}
           {!props.tabs && (
-            <button className="link label" onClick={() => props.onView(otherView)}>
-              <Icon name="view" /> {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
+            <button className="small" aria-label={otherView === 'sheet' ? 'Sheet View' : 'Campfire View'} onClick={() => props.onView(otherView)}>
+              <Icon name="view" /> {otherView === 'sheet' ? 'Sheet' : 'Campfire'}
             </button>
           )}
           {props.listening && (
-            <button className="link label" onClick={props.onStopListening}>
+            <button className="small" onClick={props.onStopListening}>
               <Icon name="mute" /> Stop listening
             </button>
           )}
           {props.onNext && (
-            <button className="link label" onClick={props.onNext}>
+            <button className="small" onClick={props.onNext}>
               <Icon name="next" /> Next song
             </button>
           )}
-          <button className="link label" onClick={props.onStop}>
+          <button className="small" onClick={props.onStop}>
             <Icon name="stop" /> Stop
           </button>
-          <a className="link label" href={address({ screen: 'home' })}>
+          <a className="small" href={address({ screen: 'home' })}>
             <Icon name="home" /> Home
           </a>
         </div>

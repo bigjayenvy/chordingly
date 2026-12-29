@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Listed } from '../published/protocol'
 import { searchSongs, webSearchUrl } from '../songs/search'
 import { Icon } from './Icon'
@@ -16,14 +16,28 @@ type Props = {
   morePlayers: boolean
   query: string
   onQuery: (query: string) => void
+  onOpen: (open: boolean) => void
 }
 
 /** More than this doesn't help, and hides the page. */
 const MOST = 8
 
 /** The search box, with a list below it that follows what is typed. */
-export function SearchSongs({ songs, suggested, morePlayers, query, onQuery }: Props) {
+export function SearchSongs({ songs, suggested, morePlayers, query, onQuery, onOpen }: Props) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    onOpen(open)
+  }, [open, onOpen])
+  // A tap anywhere else closes the list. Only once it is a whole tap, as the
+  // page moves when the list goes, and would slip away from under the finger.
+  useEffect(() => {
+    if (!open) return
+    const away = (event: MouseEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('click', away)
+    return () => document.removeEventListener('click', away)
+  }, [open])
   const box = useRef<HTMLDivElement>(null)
   const typed = query.trim() !== ''
   const found = typed ? searchSongs(songs, query).slice(0, MOST) : suggested
@@ -48,7 +62,9 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery }: P
       className="search-box"
       ref={box}
       onFocus={() => setOpen(true)}
-      onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
+      // Only when the focus goes somewhere else, as with Tab. On an iPhone a
+      // tap on a link takes it nowhere, and closing now would lose that tap.
+      onBlur={(event) => event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
       onKeyDown={onKey}
     >
       <form
@@ -58,6 +74,8 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery }: P
           // Enter opens the best match.
           const first = typed && found[0]
           if (first) location.hash = address({ screen: 'song', id: first.id })
+          // Nothing to open, so at least put the keyboard away.
+          else (document.activeElement as HTMLElement | null)?.blur()
         }}
       >
         <Icon name="search" />
@@ -94,15 +112,22 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery }: P
             </ul>
           ) : (
             <>
-              <p className="body muted">Find the chords on the web, copy them, then come back and add them here.</p>
-              <a className="button label" href={webSearchUrl(query)} target="_blank" rel="noopener noreferrer">
-                Search the web
-              </a>
-              {/* The list covers the one on the page. */}
-              <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
-                Add a Song
-              </a>
+              <p className="small muted">Find the chords on the web, copy them, then add them here.</p>
+              {/* Side by side, to stay clear of a phone's keyboard. */}
+              <div className="controls-main">
+                <a className="button label" href={webSearchUrl(query)} target="_blank" rel="noopener noreferrer">
+                  Search the web
+                </a>
+                <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
+                  Add a Song
+                </a>
+              </div>
             </>
+          )}
+          {!typed && (
+            <a className="link label" href={address({ screen: 'songs', list: 'everyone' })}>
+              See all songs for everyone
+            </a>
           )}
           {!typed && morePlayers && (
             <a className="link label" href={address({ screen: 'players' })}>

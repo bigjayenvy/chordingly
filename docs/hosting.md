@@ -26,6 +26,15 @@ In the Google Cloud console, open the Chordingly client under **Clients**:
 
 Under **Audience**, press **Publish app** so that anyone can sign in.
 
+## Signing in by email
+
+Until this is set up, only Google shows. It needs the domain, as nobody can send mail from a `vercel.app` or `workers.dev` address.
+
+1. Make an account at [resend.com](https://resend.com) and add the domain `chordingly.com`. It shows a few DNS records. Add those in Cloudflare, under the domain's **DNS**, and wait until Resend says **Verified**.
+2. In Resend, make an API key that may only send.
+3. In Cloudflare, open the Worker `chordingly-group`, then **Settings**, **Variables and Secrets**. Add `RESEND_API_KEY` with the type **Secret**. Never put the key in a chat or a screenshot.
+4. The sender is `EMAIL_FROM` in `server/wrangler.jsonc`. Change it if you want another address.
+
 ## 4. Songs
 
 Songs are kept for each web address. On the old address, open Your Account and use **Save a copy**. On chordingly.com, use **Open a copy**. Anyone who syncs only has to sign in and enter their recovery code.

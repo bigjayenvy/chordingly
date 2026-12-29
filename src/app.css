@@ -174,16 +174,6 @@ h1:focus-visible {
   min-height: var(--space-12);
 }
 
-/* Four links side by side on a phone. */
-.controls .link {
-  padding-inline: 0;
-}
-
-.controls .link .icon {
-  width: var(--space-4);
-  height: var(--space-4);
-}
-
 .button.main {
   border-color: var(--ember);
   background: var(--ember);
@@ -438,6 +428,21 @@ h1:focus-visible {
   gap: var(--space-3);
 }
 
+/* A phone's keyboard takes half the screen, so the search gets the rest. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .home.searching .top-bar {
+    display: none;
+  }
+
+  .home.searching > header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* The list below the search box */
 
 .search-box {
@@ -473,6 +478,11 @@ h1:focus-visible {
 
 .search-list li a:hover {
   background: var(--surface-raised);
+}
+
+/* Between two ways to sign in. */
+.or {
+  text-align: center;
 }
 
 /* Before someone pays more than they do now. */
@@ -1698,8 +1708,11 @@ button.song {
 .menu-button {
   grid-row: 1 / span 3;
   grid-column: 3;
-  min-height: var(--space-16);
-  padding-inline: var(--space-4);
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--ground);
@@ -1917,7 +1930,7 @@ button.song {
 }
 
 /* The switch above does the same, except where there is no room for it. */
-.controls-links .tab-link {
+.controls-more .tab-link {
   display: none;
 }
 
@@ -1926,7 +1939,7 @@ button.song {
     display: none;
   }
 
-  .controls-links .tab-link {
+  .controls-more .tab-link {
     display: flex;
   }
 }
@@ -2269,6 +2282,35 @@ button.song {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+}
+
+/* Small and side by side, however many there are, like the menu on Home. */
+.controls-more {
+  display: flex;
+  justify-content: space-between;
+}
+
+.controls-more > * {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--space-12);
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-muted);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.controls-more .icon {
+  width: var(--space-4);
+  height: var(--space-4);
 }
 
 /* The room above and below each link makes it easier to tap. */

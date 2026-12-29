@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { goToGoogle } from '../account/signIn'
 import { loadDevices, type Device } from '../account/devices'
 import { hasAccounts, useAccount } from '../account/useAccount'
 import type { Profile } from '../account/useProfile'
@@ -10,10 +9,10 @@ import { Preferences, RowLink } from './Preferences'
 import { ProfileCard } from './ProfileCard'
 import { PlanReminder } from './Subscribe'
 import { SongFile } from './SongFile'
+import { SignIn } from './SignIn'
 import { useScreen } from './useScreen'
 import { CopyButton, QrCode } from './QrCode'
 import { usePremium } from '../premium/usePremium'
-import { AgreeBySigningIn } from './Legal'
 import { PartOfPremium } from './Premium'
 import { address, type SongsList } from './useRoute'
 
@@ -35,7 +34,13 @@ type Props = {
   onRestored: () => void
 }
 
-export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs, synced, onRestored }: Props) {
+export function AccountScreen(props: Props) {
+  const { state } = useAccount()
+  // The page is about an account, so that comes first.
+  return hasAccounts && state === 'out' ? <SignIn /> : <AccountPage {...props} />
+}
+
+function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, onRestored }: Props) {
   useScreen('Your account')
   const { state, email, problem, syncing, lastSync, toReview, number } = useAccount()
   const [editing, setEditing] = useState(false)
@@ -82,7 +87,6 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
       <Problem>{problem}</Problem>
       <PlanReminder />
 
-      {hasAccounts && state === 'out' && <SignIn />}
       {state === 'new' && (
         <PartOfPremium why="Sync keeps your songs and sets the same on every device. Without it, they stay safe on this one.">
           <SetUp />
@@ -105,6 +109,7 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
         <h2 className="heading">Your Music</h2>
         <div className="panel">
           <RowLink name="Set-lists" value={sets} href={address({ screen: 'sets' })} />
+          <RowLink name="Songs for everyone" value={songs.everyone} href={address({ screen: 'songs', list: 'everyone' })} />
           <RowLink name="Your songs" value={songs.own} href={address({ screen: 'songs', list: 'own' })} />
           <RowLink name="Starred" value={songs.starred} href={address({ screen: 'songs', list: 'starred' })} />
           <RowLink name="Recently played" value={songs.recent} href={address({ screen: 'songs', list: 'recent' })} />
@@ -116,22 +121,6 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
       {signedIn && <Leave />}
       {signedIn && number && <p className="small muted account-number">Account number: {number}</p>}
     </main>
-  )
-}
-
-function SignIn() {
-  return (
-    <section className="panel step" aria-label="Sign in">
-      <p className="body">Keep your songs and sets the same on every device.</p>
-      <p className="body muted">
-        Your songs are locked on your device before they are sent, so nobody else can read them. That includes us.
-      </p>
-      <button type="button" className="button main label" onClick={goToGoogle}>
-        Continue with Google
-      </button>
-      <AgreeBySigningIn />
-      <p className="body muted">You don't need an account to play, add songs or make sets.</p>
-    </section>
   )
 }
 

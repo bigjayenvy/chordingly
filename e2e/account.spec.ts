@@ -17,7 +17,7 @@ const code = async (page: Page) => {
 /** Opens the player's own songs, without a reload. */
 async function toOwnSongs(page: Page) {
   await page.goto('/#/songs/own')
-  await expect(page.getByRole('heading', { name: 'Your songs' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your songs')
 }
 const own = (page: Page, title: string) => page.locator('.song-card').getByText(title, { exact: true })
 const synced = (page: Page) => expect(page.getByText(/^Connected · Synced at/)).toBeVisible()
@@ -286,13 +286,14 @@ for (const theme of ['Campfire', 'Daylight']) {
     await chooseTheme(page, theme)
     await page.goto('/#/account')
     await expect(button(page, 'Continue with Google')).toBeVisible()
-    await button(page, 'Edit Profile').click()
+    await expect(button(page, 'Email me a code')).toBeVisible()
     await check('signed out')
-    await page.locator('.photo-change input').setInputFiles('public/icon-192.png')
-    await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible()
     await googleSignsIn(context, randomUUID())
     await signIn(page)
     await expect(button(page, 'Turn on sync')).toBeVisible()
+    await button(page, 'Edit Profile').click()
+    await page.locator('.photo-change input').setInputFiles('public/icon-192.png')
+    await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible()
     await check('new')
     await button(page, 'Turn on sync').click()
     await synced(page)
@@ -305,3 +306,80 @@ for (const theme of ['Campfire', 'Daylight']) {
     await check('locked')
   })
 }
+
+test.describe('signing in by email', () => {
+  const at = 'http://localhost:8787/account'
+  const site = { Origin: 'http://localhost:4173' }
+  const codeFor = async (page: Page, to: string) =>
+    ((await (await page.request.get(`http://localhost:8790/test/mail?to=${encodeURIComponent(to)}`)).json()) as { text: string }).text.match(/\d{6}/)![0]
+
+  test('Your Account asks for it first, and a code from the mail is enough', async ({ page }) => {
+    const email = `sam-${randomUUID()}@example.com`
+    await page.goto('/')
+    await link(page, 'Your Account').click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in or sign up')
+    await expect(page.getByText('Personalize Accent')).toHaveCount(0)
+    await button(page, 'Email me a code').click()
+    await expect(page.getByText('Type your email address first.')).toBeVisible()
+    await page.getByRole('textbox', { name: 'Email' }).fill(` ${email.toUpperCase()} `)
+    await button(page, 'Email me a code').click()
+    await expect(page.getByLabel('Code')).toBeFocused()
+    const code = await codeFor(page, email)
+    await page.getByLabel('Code').fill(code === '000000' ? '000001' : '000000')
+    await button(page, 'Sign in').click()
+    await expect(page.getByText("That code isn't right")).toBeVisible()
+    await page.getByLabel('Code').fill(code)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account')
+    await expect(page.locator('.email')).toHaveText(email)
+    await button(page, 'Turn on sync').click()
+    await synced(page)
+    await page.reload()
+    await synced(page)
+    await button(page, 'Sign out').click()
+    await button(page, 'Sign out').click()
+    await expect(button(page, 'Continue with Google')).toBeVisible()
+  })
+
+  test('the same person has one account, by email and with Google', async ({ request, page }) => {
+    const byEmail = async (email: string) => {
+      expect((await request.post(`${at}/email`, { headers: site, data: { email } })).status()).toBe(200)
+      const answer = await request.post(`${at}/email/code`, { headers: site, data: { email, code: await codeFor(page, email) } })
+      return ((await answer.json()) as { token: string }).token.split('.')[0]
+    }
+    const byGoogle = async (person: string, email: string) => {
+      const token = idToken(person, 'n', { email, email_verified: true })
+      const answer = await request.post(`${at}/sign-in`, { headers: site, data: { idToken: token, nonce: 'n' } })
+      return ((await answer.json()) as { token: string }).token.split('.')[0]
+    }
+    // Google first, and email first.
+    const [ann, ben, cat] = [randomUUID(), randomUUID(), randomUUID()]
+    const first = await byGoogle(ann, `${ann}@gmail.com`)
+    expect(await byEmail(`${ann}@gmail.com`)).toBe(first)
+    const second = await byEmail(`${ben}@gmail.com`)
+    expect(await byGoogle(ben, `${ben}@gmail.com`)).toBe(second)
+    expect(await byGoogle(ben, `${ben}@gmail.com`)).toBe(second)
+    // An address that Google doesn't look after may be someone else's by now.
+    expect(await byEmail(`${cat}@example.com`)).not.toBe(await byGoogle(cat, `${cat}@example.com`))
+  })
+
+  test('a code works once, not for others, and not after five guesses', async ({ request, page }) => {
+    const email = `${randomUUID()}@example.com`
+    const ask = (to = email) => request.post(`${at}/email`, { headers: site, data: { email: to } })
+    const tryIt = async (code: string, by = email) => (await request.post(`${at}/email/code`, { headers: site, data: { email: by, code } })).status()
+    expect((await ask('nonsense')).status()).toBe(400)
+    expect((await ask(`broken-${email}`)).status()).toBe(502)
+    await ask()
+    const code = await codeFor(page, email)
+    expect(await tryIt(code, `x${email}`)).toBe(401)
+    expect(await tryIt(code)).toBe(200)
+    expect(await tryIt(code)).toBe(401)
+    await ask()
+    const next = await codeFor(page, email)
+    for (let i = 0; i < 5; i++) expect(await tryIt(next === '111111' ? '222222' : '111111')).toBe(401)
+    expect(await tryIt(next)).toBe(401)
+    // Five an hour to one address.
+    for (let i = 0; i < 3; i++) expect((await ask()).status()).toBe(200)
+    expect((await ask()).status()).toBe(429)
+  })
+})

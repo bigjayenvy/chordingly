@@ -8,6 +8,7 @@ import { useWakeLock } from '../player/useWakeLock'
 import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { ChordPopup } from './ChordPopup'
+import { Icon } from './Icon'
 import { PlayerControls } from './PlayerControls'
 import { PlayerHeader, SongStage } from './SongStage'
 import { useChordPopup } from './useChordPopup'
@@ -198,8 +199,8 @@ export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTem
         note={microphone === 'on' ? 'Listening' : microphone === 'failed' ? "Can't hear you" : ''}
       >
         {running && !counting && (
-          <button className="menu-button label" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            {menu ? 'Close' : 'Menu'}
+          <button className="menu-button" aria-label={menu ? 'Close' : 'Menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <Icon name={menu ? 'close' : 'menu'} />
           </button>
         )}
       </PlayerHeader>

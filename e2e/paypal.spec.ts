@@ -3,7 +3,7 @@ import type { APIRequestContext } from '@playwright/test'
 import { accountNumber, googleSignsIn, idToken } from './google'
 import { expect, test, type Page } from './test'
 
-// The real app and server, with PayPal played by e2e/paypal.mjs.
+// The real app and server, with PayPal played by e2e/outside.mjs.
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const account = 'http://localhost:8787/account'

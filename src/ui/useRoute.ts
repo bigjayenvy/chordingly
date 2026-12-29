@@ -11,7 +11,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
   | { step: 'song' | 'next' | 'play'; songId: string }
 )
 /** The lists of songs that have a page. */
-export type SongsList = 'recent' | 'starred' | 'own'
+export type SongsList = 'everyone' | 'recent' | 'starred' | 'own'
 
 export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'players' } | { screen: 'publish'; id: string } | { screen: 'adjust'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
@@ -30,7 +30,7 @@ export function useRoute(): Route {
   if (code) return { screen: 'join', code: code.toLowerCase() }
   if (hash === '#/account') return { screen: 'account' }
   if (hash === '#/sets') return { screen: 'sets' }
-  const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
+  const list = /^#\/songs\/(everyone|recent|starred|own)$/.exec(hash)?.[1]
   if (list) return { screen: 'songs', list: list as SongsList }
   if (hash === '#/review') return { screen: 'review' }
   if (hash === '#/premium') return { screen: 'premium' }

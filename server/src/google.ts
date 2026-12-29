@@ -30,8 +30,12 @@ const bytes = (part: string) =>
   Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 const json = (part: string) => JSON.parse(new TextDecoder().decode(bytes(part))) as Record<string, unknown>
 
-/** The person's lasting number at Google, or undefined when anything is off. */
-export async function whoSignedIn(token: string, nonce: string, env: SignInEnv): Promise<string | undefined> {
+/**
+ * The person's lasting number at Google, or undefined when anything is off.
+ * `email` is there only when Google itself looks after that address. Anywhere
+ * else someone new could have it by now.
+ */
+export async function whoSignedIn(token: string, nonce: string, env: SignInEnv): Promise<{ person: string; email?: string } | undefined> {
   const clientId = env.TEST_CLIENT_ID ?? GOOGLE_CLIENT_ID
   const [head, body, signature, extra] = token.split('.')
   if (!clientId || !nonce || !head || !body || !signature || extra !== undefined) return undefined
@@ -54,7 +58,9 @@ export async function whoSignedIn(token: string, nonce: string, env: SignInEnv):
       said.exp > now &&
       typeof said.sub === 'string' &&
       said.sub !== ''
-    return good ? (said.sub as string) : undefined
+    if (!good) return undefined
+    const googles = said.email_verified === true && typeof said.email === 'string' && (said.email.endsWith('@gmail.com') || Boolean(said.hd))
+    return { person: said.sub as string, ...(googles && { email: said.email as string }) }
   } catch (error) {
     // Not being able to reach Google is our trouble, and not a bad sign-in.
     if (error instanceof Error && error.message.startsWith("Google's keys")) throw error
