@@ -1,4 +1,5 @@
 import { GROUP_URL } from '../group/connection'
+import { withoutChordWords } from '../songs/paste'
 import type { Song } from '../songs/types'
 import { cleanSong, cleanText, PUBLISHED_ID, type Listed } from './protocol'
 
@@ -20,7 +21,8 @@ export async function fetchSong(id: string): Promise<Song | 'gone'> {
   const response = await fetch(`${SONGS}/${id}`, plain)
   if (response.status === 404) return 'gone'
   if (!response.ok) throw new Error(`The song answered ${response.status}`)
-  return cleanSong(await response.json(), id) ?? 'gone'
+  const song = cleanSong(await response.json(), id)
+  return song ? { ...song, sections: withoutChordWords(song.sections) } : 'gone'
 }
 
 export async function report(id: string, reason: string) {

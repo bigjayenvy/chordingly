@@ -27,11 +27,12 @@ export type Pasted = {
 }
 
 export function readPasted(pasted: string): Pasted {
-  const text = pasted
+  const plain = pasted
     .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
     .replace(/[\u00A0\u2000-\u200A\u202F]/g, ' ')
     .replace(/\r\n?/g, '\n')
-  const lines = text.split('\n').map(expandTabs)
+  const lines = withoutMarks(plain.split('\n').map(expandTabs))
+  const text = lines.join('\n')
   return lines.some(hasInlineChords) ? readChordPro(text) : readSheet(lines, text)
 }
 
@@ -43,6 +44,73 @@ function expandTabs(line: string) {
   let out = ''
   for (const ch of line) out += ch === '\t' ? ' '.repeat(8 - (out.length % 8)) : ch
   return out
+}
+
+// Text copied from a chat or a note often keeps the marks for bold and italic:
+// "***E G#m7***", "**[Chorus]**", "## Verse". They are no part of the song.
+const MARKED = /(?<![\p{L}\p{N}*_])(\*{1,3}|_{1,3})(?=[^\s*_])(.*?[^\s*_])\1(?![\p{L}\p{N}*_])/gu
+
+function withoutMark(line: string) {
+  const plain = line.replace(/^\s*#{2,6}\s+/, '').replace(MARKED, '$2')
+  // A mark that was opened on one line and closed on another.
+  const inside = plain.replace(/^\s*[*_]+/, '').replace(/[*_]+\s*$/, '')
+  return inside !== plain && isChordLine(inside) ? inside : plain
+}
+
+function withoutMarks(lines: string[]): string[] {
+  const plain = lines.map(withoutMark)
+  return plain.map((line, i) => {
+    if (line === lines[i] || !isChordLine(line)) return line
+    // Blank lines between every two lines are common in such text.
+    const below = plain.slice(i + 1, i + 3).find((l) => l.trim())
+    return below && !isChordLine(below) && !looseHeading(below) ? spreadOut(line, below) : line
+  })
+}
+
+/**
+ * Marked text also loses its double spaces, which leaves every chord above the
+ * first word. Then nobody knows where they belong, so share the words between
+ * them. The player can move each one while checking.
+ */
+function spreadOut(chordLine: string, lyric: string): string {
+  const chords = readChords(chordLine)
+  if (chords.length < 2 || /\s{2}/.test(chordLine.trim()) || lyric.trimEnd().length < chordLine.trim().length * 1.5) return chordLine
+  const starts = [...lyric.matchAll(/\S+/g)].map((word) => word.index)
+  const [first = 0] = starts
+  const length = lyric.trimEnd().length - first
+  let last = -1
+  const placed = chords.map((chord, i) => {
+    const wanted = first + (length * i) / chords.length
+    const free = starts.filter((at) => at > last)
+    const at = free.length ? free.reduce((best, s) => (Math.abs(s - wanted) < Math.abs(best - wanted) ? s : best)) : last + 1
+    last = at
+    return { ...chord, at }
+  })
+  return chordText(placed)
+}
+
+/** Repairs songs saved before marks were understood, when chords became words. */
+export function withoutChordWords(sections: Section[]): Section[] {
+  const isMistake = ({ lyric, chords }: Line) => !chords.length && withoutMark(lyric) !== lyric && isChordLine(withoutMark(lyric))
+  if (!sections.some((section) => section.lines.some(isMistake))) return sections
+  return sections.map((section) => {
+    const lines: Line[] = []
+    for (let i = 0; i < section.lines.length; i++) {
+      const line = section.lines[i]!
+      const next = section.lines[i + 1]
+      if (!isMistake(line)) {
+        lines.push(line)
+        continue
+      }
+      const chordLine = withoutMark(line.lyric)
+      if (next && !next.chords.length && next.lyric.trim() && !isMistake(next)) {
+        const lyric = withoutMark(next.lyric)
+        lines.push({ ...next, ...joined(readChords(spreadOut(chordLine, lyric)), lyric) })
+        i++
+      } else lines.push({ ...line, lyric: '', chords: readChords(chordLine) })
+    }
+    return { ...section, lines }
+  })
 }
 
 /** True for "A[G]mazing grace", but not for "[Verse 1]" or a row of "[G] [D]". */

@@ -315,3 +315,16 @@ test('a lookup that fails leaves the form as it was', async ({ page }) => {
   await expect(page.getByText("We couldn't look this song up.")).toBeVisible()
   await expect(page.getByLabel('Composed by')).toHaveValue('')
 })
+
+test('a song pasted with stars around its chords plays chords and words as one line', async ({ page }) => {
+  await paste(page, 'Lanterns\n\n**[Chorus]**\n***E G#m7***\nLanterns drifting over the quiet water\n***C#m7 Bsus4 A***\nNobody hurries tonight')
+  await expect(page.getByText('*')).toHaveCount(0)
+  await expect(page.locator('.check-line')).toHaveCount(2)
+  for (const name of ['Looks right', 'Next']) await button(page, name).click()
+  await tapTempo(page)
+  await button(page, 'Use this tempo').click()
+  await button(page, 'Play').click()
+  const first = page.getByTestId('line-now')
+  await expect(first).toContainText('G#m7')
+  await expect(first).toContainText('quiet')
+})
