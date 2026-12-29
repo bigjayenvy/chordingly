@@ -1,6 +1,6 @@
 ## The short version
 
-Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **[Date]**.
+Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **30 December 2026**.
 
 - We don't show ads, sell your data, or use analytics or tracking tools.
 - We don't set cookies.
@@ -109,4 +109,4 @@ If we change this policy, we will update the date at the top. If a change affect
 
 ## Contact
 
-**Big Cave Studios**, **[business address]**, **admin@bigcavestudios.com**
+**Big Cave Studios**, **Makati, Philippines**, **admin@bigcavestudios.com**

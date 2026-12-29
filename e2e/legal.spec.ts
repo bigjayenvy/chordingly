@@ -10,7 +10,8 @@ for (const theme of ['Campfire', 'Daylight']) {
     for (const [name, heading] of [['Terms of use', 'Songs you publish'], ['Privacy policy', 'What we receive, and why']] as const) {
       await link(page, name).click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
-      await expect(page.getByText("It isn't in force yet.")).toBeVisible()
+      await expect(page.getByText('30 December 2026').first()).toBeVisible()
+      await expect(page.getByText("It isn't in force yet.")).toHaveCount(0)
       await expect(page.getByRole('heading', { name: heading })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       const { violations } = await new AxeBuilder({ page }).analyze()

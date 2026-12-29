@@ -8,7 +8,7 @@ Cloudflare's free plan may be used for a business, and Vercel's may not. Check b
 
 1. In the Cloudflare dashboard, open **Workers & Pages**, create a Worker and import `bigjayenvy/chordingly` again. This is a second one, beside `chordingly-group`.
 2. Name it `chordingly`. Leave the root directory empty. Use `npm run build` to build and `npx wrangler deploy` to deploy.
-3. Under the build variables, add `VITE_GROUP_URL` with `wss://chordingly-group.vistafrommanila.workers.dev`.
+3. No build variables are needed. The live site knows the server's address.
 4. Deploy. The app opens at `https://chordingly.vistafrommanila.workers.dev`. Try it there first.
 
 ## 2. The domain
@@ -41,10 +41,10 @@ Songs are kept for each web address. On the old address, open Your Account and u
 
 ## 5. Turning things on
 
+Accounts, publishing and the legal pages are on. Google has to list `https://chordingly.com/` as an authorized redirect URI before anyone can sign in there.
+
 | What | Where | When |
 | --- | --- | --- |
-| Accounts and publishing | `ON_LIVE_SITE` in `src/account/google.ts` | Once sign-in works on chordingly.com |
-| Terms and privacy policy | `LEGAL_READY` in `src/legal/legal.ts` | Once no blank is left in either. This comes before accounts |
 | Limits of the free plan | `FREE_FOR_ALL` in `src/premium/limits.ts` | Only once people can pay |
 | GetSongBPM | `VITE_GETSONGBPM_KEY` in the build variables | Once the site is on its own domain |
 

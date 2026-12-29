@@ -10,7 +10,7 @@ This summary is only a guide. The sections below are the agreement.
 
 ## Who this agreement is with
 
-These terms are between you and **Big Cave Studios** ("we"), and they start on **[Date]**. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
+These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
 
 ## Using Chordingly
 
@@ -114,4 +114,4 @@ If one part of these terms turns out not to be valid, the rest still applies.
 
 ## Contact
 
-**Big Cave Studios**, **[business address]**, **admin@bigcavestudios.com**
+**Big Cave Studios**, **Makati, Philippines**, **admin@bigcavestudios.com**

@@ -1,7 +1,9 @@
 import type { FromApp, FromServer } from './protocol'
 
-/** Set when the app is built. Without it, playing together stays hidden. */
-export const GROUP_URL: string = import.meta.env.VITE_GROUP_URL ?? ''
+// Built in for the live site, so it can't be forgotten on a new host.
+const LIVE_SERVER = 'wss://chordingly-group.vistafrommanila.workers.dev'
+/** Other builds are told. Without it, playing together stays hidden. */
+export const GROUP_URL: string = import.meta.env.VITE_GROUP_URL || (import.meta.env.VITE_LIVE_SITE ? LIVE_SERVER : '')
 
 const LONGEST_WAIT = 8000
 const PINGS_AT_START = 5
