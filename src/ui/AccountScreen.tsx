@@ -8,6 +8,7 @@ import { Problem, TextField } from './AddSong'
 import { Icon } from './Icon'
 import { Preferences, RowLink } from './Preferences'
 import { ProfileCard } from './ProfileCard'
+import { SongFile } from './SongFile'
 import { useScreen } from './useScreen'
 import { CopyButton, QrCode } from './QrCode'
 import { usePremium } from '../premium/usePremium'
@@ -30,9 +31,10 @@ type Props = {
   songs: Record<SongsList, number>
   /** Counts the syncs that changed something here. */
   synced: number
+  onRestored: () => void
 }
 
-export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs, synced }: Props) {
+export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs, synced, onRestored }: Props) {
   useScreen('Your account')
   const { state, email, problem, syncing, lastSync, toReview, number } = useAccount()
   const [editing, setEditing] = useState(false)
@@ -106,6 +108,7 @@ export function AccountScreen({ profile, onProfile, theme, onTheme, sets, songs,
           <RowLink name="Recently played" value={songs.recent} href={address({ screen: 'songs', list: 'recent' })} />
         </div>
       </section>
+      <SongFile onRestored={onRestored} />
       <Preferences songs={songs.own} signedIn={signedIn} />
 
       {signedIn && <Leave />}

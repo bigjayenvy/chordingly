@@ -23,6 +23,9 @@ export function onStored(callback: (name: StoreName) => void) {
   return () => void watchers.delete(callback)
 }
 
+/** For something written with withStores that wasn't a sync. */
+export const tellStored = (name: StoreName) => watchers.forEach((tell) => tell(name))
+
 /** Runs one request. Resolves only when it is safely stored. Can throw. */
 export async function withStore<T>(
   name: StoreName,

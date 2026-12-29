@@ -1,0 +1,8 @@
+{
+  // The site itself on Cloudflare. The server has its own file in server/.
+  // See docs/hosting.md.
+  "name": "chordingly",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "assets": { "directory": "./dist" }
+}

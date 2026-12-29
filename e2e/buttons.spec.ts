@@ -14,6 +14,7 @@ const cramped = (page: Page) =>
       range.selectNodeContents(el)
       // It lies over the whole button, unseen.
       if (el.matches('.segment-option') && el.querySelector('input')) range.setStartAfter(el.querySelector('input')!)
+      if (el.matches('.file')) range.setEndBefore(el.querySelector('input')!)
       const words = range.getBoundingClientRect()
       const beside = Math.min(words.left - box.left, box.right - words.right)
       const above = Math.min(words.top - box.top, box.bottom - words.bottom)
@@ -70,7 +71,7 @@ test('every button has room around its words', async ({ page, context }) => {
   await button(page, 'Turn on sync').click()
   await button(page, 'Pair Device').click()
   await button(page, 'Edit Profile').click()
-  await page.locator('input[type=file]').setInputFiles('public/icon-192.png')
+  await page.locator('.photo-change input').setInputFiles('public/icon-192.png')
   await expect(button(page, 'Remove photo')).toBeVisible()
   await check('account')
   await button(page, 'Sign out').click()

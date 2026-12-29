@@ -1,6 +1,6 @@
 ## The short version
 
-Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **[Business name]** ("we") runs Chordingly from **[Country]**. This policy starts on **[Date]**.
+Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **[Country]**. This policy starts on **[Date]**.
 
 - We don't show ads, sell your data, or use analytics or tracking tools.
 - We don't set cookies.
@@ -21,7 +21,7 @@ These are saved in your browser, and we don't receive them unless you use sync o
 - The songs you starred
 - If you have an account, your email address, your sign-in and your recovery code
 
-Clearing your browser's data for Chordingly deletes all of this from that device.
+Clearing your browser's data for Chordingly deletes all of this from that device. You can save your songs and set-lists to a file first. We never receive that file. It isn't locked, so anyone who has it can read it.
 
 **Microphone.** If you turn on "Pause when I stop", Chordingly listens while a song plays. It turns the sound into a loudness number on your device straight away. The sound is not recorded, saved or sent to anyone.
 
@@ -95,7 +95,7 @@ Connections to Chordingly are encrypted, and synced songs are also locked on you
 
 ## Children
 
-Accounts and publishing are for people aged **[13 or the age your country requires]** or older. If you think a child has an account, write to us and we will delete it.
+Accounts and publishing are for people aged **13** or older. If you think a child has an account, write to us and we will delete it.
 
 ## Changes to this policy
 
@@ -103,4 +103,4 @@ If we change this policy, we will update the date at the top. If a change affect
 
 ## Contact
 
-**[Business name]**, **[business address]**, **[Privacy email]**
+**Big Cave Studios**, **[business address]**, **[Privacy email]**
