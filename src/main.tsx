@@ -15,3 +15,10 @@ createRoot(document.getElementById('root')!).render(
     <App initialTheme={theme} initialSongs={ownSongs} />
   </StrictMode>,
 )
+
+// Keeps the app on the device for next time. Waits, so the first visit is quick.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const keep = () => void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  if (document.readyState === 'complete') keep()
+  else window.addEventListener('load', keep, { once: true })
+}

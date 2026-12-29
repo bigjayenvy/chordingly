@@ -11,6 +11,14 @@ export async function readSetting(key: string): Promise<unknown> {
   }
 }
 
+export async function clearSetting(key: string): Promise<void> {
+  try {
+    await withStore('settings', 'readwrite', (store) => store.delete(key))
+  } catch {
+    // Nothing was stored, or it can't be reached.
+  }
+}
+
 export async function writeSetting(key: string, value: unknown): Promise<void> {
   try {
     await withStore('settings', 'readwrite', (store) => store.put(value, key))

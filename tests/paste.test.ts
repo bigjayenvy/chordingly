@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { guessKey } from '../src/chords/guessKey'
 import { addTap, tappedBpm } from '../src/player/tapTempo'
 import { changeKind, isClear, moveChord, readPasted, toSections } from '../src/songs/paste'
+import { draftOf, toSong } from '../src/songs/draft'
+import { demoSong, librarySongs } from '../src/songs/library'
 import tinySun from '../songs/tiny-sun.cho?raw'
 
 const kinds = (text: string) => readPasted(text).rows.map((r) => r.kind[0]).join('')
@@ -150,6 +152,13 @@ describe('fixing what we read', () => {
     expect(rows[0]!.chords.map((c) => c.name)).toEqual(['D', 'G', 'C'])
     expect(chord).toBe(1)
   })
+})
+
+it('opens a saved song for changes and gives the same song back', () => {
+  for (const song of [...librarySongs, demoSong]) {
+    const again = toSong(draftOf(song, song.bpm), song.bpm, song.id)
+    expect(again).toEqual({ ...song, rights: 'private', pickupBeats: 0 })
+  }
 })
 
 it('guesses the key', () => {

@@ -151,3 +151,57 @@ test('every step fits a small phone', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tap along' })).toBeVisible()
   await fits()
 })
+
+async function addSong(page: Page) {
+  await paste(page, '{title: Mine}\n{tempo: 100}\n{key: G}\n[G]Sparks are [D]climbing')
+  await button(page, 'Looks right').click()
+  await button(page, 'Next').click()
+  await button(page, 'Use this tempo').click()
+  await expect(page.getByRole('heading', { name: 'Mine' })).toBeVisible()
+}
+
+test('a saved song can be edited, without touching a song being added', async ({ page }) => {
+  await addSong(page)
+  await button(page, 'Edit song').click()
+  await button(page, 'D').click()
+  await page.getByRole('textbox', { name: 'Chord' }).fill('Em')
+  await button(page, 'Looks right').click()
+  await page.getByLabel('Title').fill('Ours')
+  await button(page, 'Next').click()
+  await button(page, 'Faster').click()
+  await button(page, 'Use this tempo').click()
+  await expect(page.getByRole('heading', { name: 'Ours' })).toBeVisible()
+  await expect(page.getByText('102 BPM')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Ours' })).toBeVisible()
+  await button(page, 'Play').click()
+  await expect(button(page, 'Em').first()).toBeVisible()
+  await page.goBack()
+  await button(page, 'Back').click()
+  await expect(page.getByRole('region', { name: 'Ready to play' }).getByText('Ours')).toHaveCount(1)
+  await page.getByRole('link', { name: 'Add a Song' }).click()
+  await expect(page.getByRole('textbox')).toHaveValue('')
+})
+
+test('a saved song can be deleted, after asking', async ({ page }) => {
+  await addSong(page)
+  await button(page, 'Delete song').click()
+  await expect(button(page, 'Keep it')).toBeFocused()
+  await button(page, 'Keep it').click()
+  await button(page, 'Delete song').click()
+  await button(page, 'Delete').click()
+  await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Ready to play' })).toBeVisible()
+  await expect(page.getByText('Mine')).toHaveCount(0)
+})
+
+test('included songs cannot be edited or deleted', async ({ page }) => {
+  await page.goto('/#/song/amazing-grace')
+  await expect(button(page, 'Play')).toBeVisible()
+  await expect(button(page, 'Edit song')).toHaveCount(0)
+  await expect(button(page, 'Delete song')).toHaveCount(0)
+  await page.goto('/#/edit/amazing-grace/check')
+  await expect(page.getByRole('heading', { name: 'Does this look right?' })).toHaveCount(0)
+})

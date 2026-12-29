@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { saved } from './saved'
 
 test('starts dark, switches to Daylight and remembers it', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
@@ -12,6 +13,7 @@ test('starts dark, switches to Daylight and remembers it', async ({ page }) => {
   await expect(html).toHaveCSS('background-color', 'rgb(241, 246, 241)')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f1f6f1')
 
+  await expect.poll(() => saved(page, 'theme')).toBe('light')
   await page.reload()
   await expect(page.getByRole('radio', { name: 'Daylight' })).toBeChecked()
   await expect(html).toHaveAttribute('data-theme', 'light')

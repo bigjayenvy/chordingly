@@ -1,4 +1,4 @@
-import { readSetting, writeSetting } from '../storage/settings'
+import { clearSetting, readSetting, writeSetting } from '../storage/settings'
 
 export type View = 'campfire' | 'sheet'
 
@@ -27,6 +27,9 @@ export async function loadKey(songId: string): Promise<string | undefined> {
 
 export const saveKey = (songId: string, key: string) => writeSetting(`key:${songId}`, key)
 
+export const clearTempo = (songId: string) => clearSetting(`tempo:${songId}`)
+export const clearKey = (songId: string) => clearSetting(`key:${songId}`)
+
 export type SongPreferences = { view: View; bpm?: number; key?: string }
 
 export async function loadPreferences(songId: string): Promise<SongPreferences> {
@@ -45,4 +48,8 @@ export async function loadRecent(): Promise<string[]> {
 export async function addRecent(songId: string) {
   const others = (await loadRecent()).filter((id) => id !== songId)
   await writeSetting('recent', [songId, ...others].slice(0, RECENT_LIMIT))
+}
+
+export async function removeRecent(songId: string) {
+  await writeSetting('recent', (await loadRecent()).filter((id) => id !== songId))
 }

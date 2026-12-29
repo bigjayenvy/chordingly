@@ -2,18 +2,25 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
-import { EMPTY_DRAFT, readDraft, toSong, type Details, type Draft } from '../songs/draft'
+import { readDraft, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
-import { finishSteps, goTo, replaceWith, type AddStep } from './useRoute'
+import { finishSteps, goTo, replaceWith, type AddStep, type EditStep } from './useRoute'
 
 type StepProps = { draft: Draft; onDraft: (draft: Draft) => void }
-type Props = StepProps & { step: AddStep; onSave: (song: Song) => Promise<void> }
-
-const next = (step: AddStep) => goTo({ screen: 'add', step })
+type Props = StepProps & {
+  step: AddStep
+  /** Set when changing a saved song, which starts at the check. */
+  editing?: string
+  onSave: (song: Song) => Promise<void>
+  onSaved: () => void
+}
+type NextProps = { onNext: () => void }
 
 /** Paste, check, details, tempo. Nothing here is ever sent anywhere. */
-export function AddSong({ step, draft, onDraft, onSave }: Props) {
+export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Props) {
+  const next = (step: EditStep) =>
+    goTo(editing ? { screen: 'edit', id: editing, step } : { screen: 'add', step })
   // A reload loses the draft, so there is nothing to check yet.
   const lost = step !== 'paste' && !draft.rows.length
   useEffect(() => {
@@ -22,9 +29,9 @@ export function AddSong({ step, draft, onDraft, onSave }: Props) {
   if (lost) return null
 
   if (step === 'check') return <CheckSong draft={draft} onDraft={onDraft} onNext={() => next('details')} />
-  if (step === 'details') return <DetailsStep draft={draft} onDraft={onDraft} />
-  if (step === 'tempo') return <TempoStep draft={draft} onDraft={onDraft} onSave={onSave} />
-  return <PasteStep draft={draft} onDraft={onDraft} />
+  if (step === 'details') return <DetailsStep draft={draft} onDraft={onDraft} onNext={() => next('tempo')} />
+  if (step === 'tempo') return <TempoStep {...{ draft, onDraft, editing, onSave, onSaved }} />
+  return <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} />
 }
 
 export function StepPage({ title, intro, back, children }: {
@@ -54,7 +61,7 @@ export const Problem = ({ children }: { children?: ReactNode }) => (
   </p>
 )
 
-function PasteStep({ draft, onDraft }: StepProps) {
+function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const [problem, setProblem] = useState('')
   return (
     <StepPage title="Add a song" intro="Paste a song from the web." back={() => goTo({ screen: 'home' })}>
@@ -72,7 +79,7 @@ function PasteStep({ draft, onDraft }: StepProps) {
             )
           }
           onDraft(read)
-          next('check')
+          onNext()
         }}
       >
         {/* Spell checking is off because some browsers send the text away for it. */}
@@ -100,7 +107,7 @@ function PasteStep({ draft, onDraft }: StepProps) {
 const TIMES = [2, 3, 4, 5, 6, 7, 9, 12]
 const timeName = (beats: number) => `${beats}/${beats > 5 ? 8 : 4}`
 
-function DetailsStep({ draft, onDraft }: StepProps) {
+function DetailsStep({ draft, onDraft, onNext }: StepProps & NextProps) {
   const [problem, setProblem] = useState(false)
   const { details } = draft
   const set = (change: Partial<Details>) => onDraft({ ...draft, details: { ...details, ...change } })
@@ -116,7 +123,7 @@ function DetailsStep({ draft, onDraft }: StepProps) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (details.title.trim()) return next('tempo')
+          if (details.title.trim()) return onNext()
           setProblem(true)
           event.currentTarget.querySelector('input')?.focus()
         }}
@@ -218,7 +225,7 @@ function Choice({ name, value, onChange, children }: {
 // Where Slower and Faster start from when nobody has tapped yet.
 const MIDDLE_BPM = 90
 
-function TempoStep({ draft, onDraft, onSave }: StepProps & Pick<Props, 'onSave'>) {
+function TempoStep({ draft, onDraft, editing, onSave, onSaved }: Omit<Props, 'step'>) {
   const [taps, setTaps] = useState<number[]>([])
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
@@ -239,10 +246,10 @@ function TempoStep({ draft, onDraft, onSave }: StepProps & Pick<Props, 'onSave'>
     if (!bpm) return setProblem('Tap the circle four times first, in time with the song.')
     if (saving) return
     setSaving(true)
-    const song = toSong(draft, Math.round(bpm), `my-${crypto.randomUUID()}`)
+    const song = toSong(draft, Math.round(bpm), editing ?? `my-${crypto.randomUUID()}`)
     try {
       await onSave(song)
-      finishSteps(3, { screen: 'song', id: song.id }, () => onDraft(EMPTY_DRAFT))
+      finishSteps(3, { screen: 'song', id: song.id }, onSaved)
     } catch {
       setSaving(false)
       setProblem("We couldn't save this song. Your browser may be in private mode, or out of space.")
