@@ -276,10 +276,12 @@ test('a line can be made longer or shorter', async ({ page }) => {
 
 test('a title and artist fill in the composer and tempo, and send nothing else', async ({ page }) => {
   const sent: string[] = []
-  await page.route(/https:\/\/(music|acoustic)brainz\.org\//, (route) => {
+  await page.route(/https:\/\/((music|acoustic)brainz\.org|api\.getsong\.co)\//, (route) => {
     const url = decodeURIComponent(route.request().url())
     sent.push(url)
-    const json = url.includes('acousticbrainz')
+    const json = url.includes('getsong')
+      ? { search: [{ title: 'Tiny Sun', time_sig: '3/4', tempo: '96', artist: { name: 'The Embers' } }] }
+      : url.includes('acousticbrainz')
       ? { a: { 0: { rhythm: { bpm: 184 } } } }
       : url.includes('/recording/a')
         ? { relations: [{ work: { relations: [{ type: 'composer', artist: { name: 'Kit Coal' } }] } }] }
@@ -291,11 +293,12 @@ test('a title and artist fill in the composer and tempo, and send nothing else',
   await expect(page.getByPlaceholder('Artist or band name who originally played this song')).toBeVisible()
   await page.getByLabel('Originally played by').fill('The Embers')
   await expect(page.getByLabel('Composed by')).toHaveValue('Kit Coal')
-  await expect(page.getByText('the tempo (92 BPM)')).toBeVisible()
+  await expect(page.getByText('the tempo (96 BPM), the time signature (3/4)')).toBeVisible()
+  await expect(page.getByLabel('Time signature')).toHaveValue('3')
   await button(page, 'Next').click()
-  await expect(page.locator('.tap-circle')).toContainText('92')
+  await expect(page.locator('.tap-circle')).toContainText('96')
   await expect(page.getByText('We found this tempo for you.')).toBeVisible()
-  expect(sent).toHaveLength(3)
+  expect(sent).toHaveLength(4)
   expect(sent.join()).not.toMatch(/sparks|climbing|coal a|GM7/i)
 })
 

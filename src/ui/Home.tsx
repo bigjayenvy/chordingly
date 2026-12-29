@@ -85,6 +85,11 @@ export function Home({ songs, library, recent, demo, query, onQuery, onDemo, the
           {recent.length > 0 && <SongList name="Recent" songs={recent} />}
           <SongList name="Ready to play" songs={library} />
           <ThemeSwitch theme={theme} onChange={onTheme} />
+          {/* GetSongBPM asks for this link in return for its data. */}
+          <p className="small muted credits">
+            Song details come from <a href="https://musicbrainz.org">MusicBrainz</a>,{' '}
+            <a href="https://acousticbrainz.org">AcousticBrainz</a> and <a href="https://getsongbpm.com">GetSongBPM</a>.
+          </p>
         </>
       )}
     </main>

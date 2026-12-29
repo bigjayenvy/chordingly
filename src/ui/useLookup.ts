@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { usualBars } from '../player/timeline'
-import type { Draft } from '../songs/draft'
+import { EMPTY_DRAFT, type Draft } from '../songs/draft'
 import { guessBarsPerLine, lookUp, lookupKey, type Found } from '../songs/lookup'
 import { toSections } from '../songs/paste'
 
@@ -8,13 +8,14 @@ import { toSections } from '../songs/paste'
 const TYPING = 1000
 
 /** What a lookup may still fill in: anything empty, or that a lookup filled. */
-const open = ({ details, bpm, barsKnown, found }: Draft) => ({
+const open = ({ details, bpm, barsKnown, timeKnown, found }: Draft) => ({
   composer: !details.composer.trim() || details.composer === found?.composer,
   bpm: !bpm || bpm === found?.bpm,
   bars: !barsKnown,
+  time: !timeKnown,
 })
 
-export function withFound(draft: Draft, key: string, { composer, bpm, seconds, busy }: Found): Draft {
+export function withFound(draft: Draft, key: string, { composer, bpm, time, seconds, busy }: Found): Draft {
   const can = open(draft)
   const details = { ...draft.details }
   const found: Draft['found'] = { key }
@@ -23,13 +24,17 @@ export function withFound(draft: Draft, key: string, { composer, bpm, seconds, b
     found.busy = busy
   }
   if (can.bpm) found.bpm = bpm
+  if (can.time) {
+    details.beatsPerBar = time?.beats ?? EMPTY_DRAFT.details.beatsPerBar
+    found.time = time?.name
+  }
   if (can.bars) {
     const lines = toSections(draft.rows).flatMap((section) => section.lines)
     const usual = usualBars(toSections(draft.rows), 1)
     const count = lines.reduce((sum, line) => sum + (line.bars ? 0 : usual(line)), 0)
     const bars = seconds && bpm && guessBarsPerLine(seconds, bpm, details.beatsPerBar, count)
     found.bars = Boolean(bars)
-    if (bars) details.barsPerLine = bars
+    details.barsPerLine = bars || EMPTY_DRAFT.details.barsPerLine
   }
   return { ...draft, details, bpm: can.bpm ? bpm : draft.bpm, found }
 }
@@ -89,6 +94,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
   const names = [
     found.composer && 'who composed it',
     found.bpm && `the tempo (${found.bpm} BPM)`,
+    found.time && `the time signature (${found.time})`,
     found.bars && 'a guess at the bars per line',
   ].filter(Boolean) as string[]
   const busy = found.busy ? 'The song database was too busy to say who composed it.' : ''

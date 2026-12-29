@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_DRAFT, readDraft } from '../src/songs/draft'
-import { composerFrom, guessBarsPerLine, lookUp, lookupKey, sameSong, tempoFrom } from '../src/songs/lookup'
+import { composerFrom, entryFrom, guessBarsPerLine, lookUp, lookupKey, sameSong, tempoFrom, timeFrom } from '../src/songs/lookup'
 import { withFound } from '../src/ui/useLookup'
 
 describe('reading the answers', () => {
@@ -59,6 +59,41 @@ it('says when the composer is missing only because the database was busy', () =>
   expect(withFound(draft, 'k', { bpm: 90, busy: true }).found).toMatchObject({ bpm: 90, busy: true })
 })
 
+describe('time signature', () => {
+  const entry = (time_sig: string, artist = 'The Embers', tempo = '96') => ({
+    title: 'Tiny Sun', tempo, time_sig, artist: { name: artist },
+  })
+  it('reads only times we can count in', () => {
+    expect(['3/4', '6/8', '2/2', '1/4', '', undefined].map((t) => timeFrom(t)?.beats)).toEqual([3, 6, ...Array(4)])
+  })
+  it('takes the right artist, and copes with no result', () => {
+    const search = [entry('4/4', 'Someone Else', '200'), entry('3/4')]
+    expect(entryFrom({ search }, 'Tiny Sun', 'Embers')).toEqual({ time: { beats: 3, name: '3/4' }, bpm: 96 })
+    expect(entryFrom({ search: { error: 'no result' } }, 'Tiny Sun', 'Embers')).toEqual({})
+    expect(entryFrom({ search }, 'Other', 'Embers')).toEqual({})
+  })
+  it('fills the draft unless the time was chosen', () => {
+    const draft = readDraft({ ...EMPTY_DRAFT, text: '[Verse]\nG   D\none two' })
+    const time = { beats: 3, name: '3/4' }
+    expect(withFound(draft, 'k', { time }).details.beatsPerBar).toBe(3)
+    expect(withFound({ ...draft, timeKnown: true }, 'k', { time }).details.beatsPerBar).toBe(4)
+    expect(withFound(withFound(draft, 'k', { time }), 'k2', {}).details.beatsPerBar).toBe(4)
+  })
+  it('still answers when MusicBrainz is down, without a tempo in 6/8', async () => {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      return url.includes('getsong') ? new Response(JSON.stringify({ search: [entry('6/8')] })) : new Response('', { status: 404 })
+    })
+    const signal = new AbortController().signal
+    expect(await lookUp('Tiny Sun', 'The Embers', signal, 'test-key')).toMatchObject({ time: { beats: 6 }, bpm: undefined, busy: true })
+    asked.length = 0
+    await expect(lookUp('Tiny Sun', 'The Embers', signal, '')).rejects.toThrow()
+    expect(asked.join()).not.toContain('getsong')
+    vi.unstubAllGlobals()
+  })
+})
+
 describe('asking', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -77,7 +112,7 @@ describe('asking', () => {
       }
       return json({ recordings: [{ id: 'a', title: 'Tiny Sun', length: 200_000 }] })
     })
-    const result = lookUp('Tiny "Sun', 'The Sparks', new AbortController().signal)
+    const result = lookUp('Tiny "Sun', 'The Sparks', new AbortController().signal, '')
     await vi.runAllTimersAsync()
     // The stray quote mark is taken out, so the search still works.
     expect(await result).toEqual({ composer: 'Sam', bpm: 90, seconds: 200 })

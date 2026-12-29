@@ -4,14 +4,23 @@
  *
  * MusicBrainz knows who wrote a song and how long recordings of it last.
  * AcousticBrainz holds tempos that were measured from those recordings.
- * Neither knows the time signature.
+ * GetSongBPM has the time signature, and needs a key and a link to its site.
  */
 const MUSICBRAINZ = 'https://musicbrainz.org/ws/2/recording'
 const ACOUSTICBRAINZ = 'https://acousticbrainz.org/api/v1/low-level'
+const GETSONGBPM = 'https://api.getsong.co/search/'
+/**
+ * Set when the app is built, and left out it only turns this source off. It is
+ * no secret: anyone can read it in the app, as there is no server to hide it on.
+ */
+const GETSONGBPM_KEY: string = import.meta.env.VITE_GETSONGBPM_KEY ?? ''
+
+export type Time = { beats: number; name: string }
 
 export type Found = {
   composer?: string
   bpm?: number
+  time?: Time
   /** How long the song lasts. */
   seconds?: number
   /** MusicBrainz was too busy to say who composed it, so it's worth asking again. */
@@ -26,6 +35,8 @@ export type Recording = {
 }
 type Credit = { type: string; artist?: { name: string } }
 type RecordingDetails = { relations?: { work?: { relations?: Credit[] } }[] }
+type Entry = { title?: string; tempo?: string | number; time_sig?: string; artist?: { name?: string } }
+type Entries = { search?: Entry[] | { error: string } }
 type Tempos = Record<string, Record<string, { rhythm?: { bpm?: number } }>>
 
 const plain = (text: string) =>
@@ -74,6 +85,22 @@ export function tempoFrom(measured: number[]): number | undefined {
   return bpm && Math.round(bpm)
 }
 
+/** "3/4" is three beats a bar. Anything we can't count in is left alone. */
+export function timeFrom(name: unknown): Time | undefined {
+  const [, top, bottom] = /^(\d+)\/([48])$/.exec(String(name).trim()) ?? []
+  const beats = Number(top)
+  return bottom && beats >= 2 && beats <= 12 ? { beats, name: `${beats}/${bottom}` } : undefined
+}
+
+/** The time signature and tempo of this very song by this very artist. */
+export function entryFrom({ search }: Entries, title: string, artist: string): Pick<Found, 'time' | 'bpm'> {
+  if (!Array.isArray(search)) return {}
+  const same = search.filter((e) => plain(e.title ?? '') === plain(title) && plain(e.artist?.name ?? '') === plain(artist))
+  const entry = same.find((e) => timeFrom(e.time_sig)) ?? same[0]
+  const bpm = Math.round(Number(entry?.tempo))
+  return { time: timeFrom(entry?.time_sig), bpm: bpm >= 30 && bpm <= 300 ? bpm : undefined }
+}
+
 /**
  * Bars per line, guessed by sharing the song's length between its lines.
  * `lines` counts a line that lasts twice as long as two.
@@ -111,7 +138,40 @@ async function get<T>(address: string, query: Record<string, string>, signal: Ab
   }
 }
 
-export async function lookUp(title: string, artist: string, signal: AbortSignal): Promise<Found> {
+export async function lookUp(
+  title: string,
+  artist: string,
+  signal: AbortSignal,
+  key = GETSONGBPM_KEY,
+): Promise<Found> {
+  // One source failing is no reason to lose the others.
+  const [music, listed] = await Promise.allSettled([
+    askMusicBrainz(title, artist, signal),
+    findEntry(title, artist, key, signal),
+  ])
+  signal.throwIfAborted()
+  const entry: Found = listed.status === 'fulfilled' ? listed.value : {}
+  if (music.status === 'rejected') {
+    if (!entry.time && !entry.bpm) throw music.reason
+    return withTempo({ ...entry, busy: true })
+  }
+  return withTempo({ ...music.value, time: entry.time, bpm: entry.bpm ?? music.value.bpm })
+}
+
+/**
+ * In 6/8 and the like, a tempo may count every beat or every third one. We
+ * can't tell which, so the player taps it instead.
+ */
+const withTempo = (found: Found): Found => (found.time?.name.endsWith('/8') ? { ...found, bpm: undefined } : found)
+
+async function findEntry(title: string, artist: string, key: string, signal: AbortSignal): Promise<Found> {
+  if (!key) return {}
+  const lookup = `song:${title.trim()} artist:${artist.trim()}`
+  // In the address, as their server refuses a browser that puts it in a header.
+  return entryFrom(await get<Entries>(GETSONGBPM, { api_key: key, type: 'both', lookup }, signal), title, artist)
+}
+
+async function askMusicBrainz(title: string, artist: string, signal: AbortSignal): Promise<Found> {
   const words = (text: string) => text.replace(/["\\]/g, ' ').trim()
   const query = `recording:"${words(title).replace(/\s+/g, ' ')}" AND artist:"${words(artist).replace(/^the\s+/i, '')}"`
   const { recordings = [] } = await get<{ recordings?: Recording[] }>(
@@ -126,7 +186,6 @@ export async function lookUp(title: string, artist: string, signal: AbortSignal)
     // One of the two failing is no reason to lose the other.
     findTempo(same, signal).catch(() => undefined),
   ])
-  signal.throwIfAborted()
   const length = middle(same.flatMap((recording) => recording.length ?? []))
   return { composer, busy, bpm, seconds: length && length / 1000 }
 }

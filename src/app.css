@@ -852,6 +852,12 @@ h1:focus-visible {
   justify-content: space-between;
 }
 
+/* The room above and below each link makes it easier to tap. */
+.credits a {
+  padding-block: var(--space-2);
+  color: inherit;
+}
+
 .link {
   display: flex;
   align-items: center;
