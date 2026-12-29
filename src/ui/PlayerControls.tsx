@@ -9,6 +9,10 @@ type Props = {
   menu: boolean
   status: Status
   bpm: number
+  /** Paused because the player stopped. */
+  heardStop: boolean
+  listening: boolean
+  onStopListening: () => void
   sections: { name: string }[]
   section: number
   view: View
@@ -38,7 +42,7 @@ export function PlayerControls(props: Props) {
   return (
     <div className={running ? 'controls running' : 'controls'} ref={props.ref} inert={!visible} data-testid="controls">
       <p className="controls-message body muted">
-        {!running && `${message[status]} `}
+        {!running && `${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]} `}
         <span className="bpm">{bpm} BPM</span>
       </p>
       <div className="controls-main">
@@ -78,6 +82,11 @@ export function PlayerControls(props: Props) {
           <button className="link label" onClick={() => props.onView(otherView)}>
             {otherView === 'sheet' ? 'Sheet View' : 'Campfire View'}
           </button>
+          {props.listening && (
+            <button className="link label" onClick={props.onStopListening}>
+              Stop listening
+            </button>
+          )}
           {props.onNext && (
             <button className="link label" onClick={props.onNext}>
               Next song

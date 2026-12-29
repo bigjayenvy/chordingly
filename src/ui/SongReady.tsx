@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { keyChoices } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
-import { saveKey, saveView, type SongPreferences, type View } from '../player/preferences'
+import { askForMicrophone, canListen } from '../listen/microphone'
+import { saveKey, saveListening, saveView, type SongPreferences, type View } from '../player/preferences'
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
@@ -29,6 +30,16 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
   const keys = keyChoices(song.key)
   const [key, setKey] = useState(saved.key && keys.includes(saved.key) ? saved.key : song.key)
   const [view, setView] = useState(saved.view)
+  const [listening, setListening] = useState(saved.listen ?? false)
+  const [refused, setRefused] = useState(false)
+
+  async function changeListening(on: boolean) {
+    setRefused(false)
+    // Ask now, with a hand free, and not once the song has started.
+    if (on && !(await askForMicrophone().then(() => true, () => false))) return setRefused(true)
+    setListening(on)
+    void saveListening(on)
+  }
 
   return (
     <main className="page ready">
@@ -80,7 +91,29 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
             </select>
           </dd>
         </div>
+        {canListen() && (
+          <div>
+            <dt id="listen-row">Pause when I stop</dt>
+            <dd>
+              <select
+                className="body"
+                aria-labelledby="listen-row"
+                value={listening ? 'on' : 'off'}
+                onChange={(e) => void changeListening(e.target.value === 'on')}
+              >
+                <option value="off">Off</option>
+                <option value="on">On</option>
+              </select>
+            </dd>
+          </div>
+        )}
       </dl>
+      {listening && (
+        <p className="small muted">
+          The microphone is on only while a song plays. The sound stays on this device and is never recorded.
+        </p>
+      )}
+      <Problem>{refused && "We can't use the microphone. Allow it for this site in your browser's settings, then try again."}</Problem>
       <div className="controls-main">
         <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
           Add to set

@@ -4,7 +4,7 @@
 
 Someone at a campfire can open the site, choose or add a song, and play it from start to finish without touching the screen.
 
-**First audience:** campfire players. **Not built yet:** payments, tabs, microphone listening. Hide any button for these rather than showing it disabled.
+**First audience:** campfire players. **Not built yet:** payments, tabs, licensed songs. Hide any button for these rather than showing it disabled.
 
 ## Stack
 
@@ -32,7 +32,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 5. Save on the device and open Song ready.
 
 ### 3. Song ready
-Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View. Then one large `Play` button.
+Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View, `Pause when I stop`. Then one large `Play` button.
 - Hide a credit row when it is empty.
 - Changing the key transposes the chords.
 
@@ -190,6 +190,14 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 - **Payments,** with the move to chordingly.com: prices, a payment provider, terms and a privacy policy.
 
+## Phase 5: listening
+
+- **Off until asked for.** `Pause when I stop` on Song ready turns it on. While it is on, the player's controls have `Stop listening`. The choice is kept on the device, for songs and sets alike.
+- **Pausing:** after two bars of quiet, and at least 3.5 seconds, the song pauses and goes back to where the playing stopped. The player reads `We heard you stop. Ready when you are.` In a group, everyone pauses.
+- **When unsure, it plays on.** It learns the background during the countdown and the playing in the first seconds. Without a clear difference between the two it never pauses. Singing counts as playing on.
+- **Private:** the microphone is on only while a song plays, and the player shows `Listening`. The sound becomes a loudness number at once, and is never recorded, kept or sent.
+- Needs testing outdoors, where voices and wind get in the way.
+
 ## Later phases, for context only
 
-5. **Licensed songs, tabs with lyrics below them, and listening for when the player stops.**
+5. **Licensed songs, and tabs with lyrics below them.**

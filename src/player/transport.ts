@@ -84,6 +84,15 @@ export class Transport {
     this.#onChange?.()
   }
 
+  /** Pauses at the place the song was at a while ago, when the player stopped. */
+  pauseBack(ago: number) {
+    this.#settle()
+    if (this.#status !== 'running') return
+    this.#beat = Math.max(this.#entry, this.#position(this.#now() - ago))
+    this.#status = 'paused'
+    this.#onChange?.()
+  }
+
   toggle() {
     this.#settle()
     if (this.#status === 'running') this.pause()

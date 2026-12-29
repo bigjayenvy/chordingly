@@ -28,6 +28,8 @@ Write down the phone, its system version and what happened.
 | 18 | Turn on sync, add a song, then add a second device with the QR code | The song is on both, and an edit on one reaches the other |
 | 19 | Change a song in aeroplane mode, then turn the signal on | The change reaches the other device by itself |
 | 20 | Publish a song you wrote, and approve it from the owner's account | It shows under `Songs by players` on another phone only after you approve it |
+| 21 | Turn on `Pause when I stop`, play a song, and stop playing halfway | It pauses within a few seconds, at the place where you stopped |
+| 22 | Do the same outdoors, with people talking and some wind | It never pauses while you play. It may miss that you stopped |
 
 On an iPhone, install the app before adding songs. The installed app doesn't share songs with Safari.
 
