@@ -368,7 +368,8 @@ export function ReviewSongs() {
   if (state === 'loading' || (state !== 'out' && !number)) return page(<p className="body muted">One moment…</p>)
   if (!reviewer) return page(<p className="body">This page is only for people who approve songs.</p>)
   if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
-  const { waiting, reported, stopped } = answer
+  // A server from before this list existed leaves it out.
+  const { waiting, reported, stopped = [] } = answer
   return page(
     <>
       {!waiting.length && !reported.length && <p className="heading">All done.</p>}
