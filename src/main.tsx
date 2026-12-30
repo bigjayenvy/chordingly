@@ -5,6 +5,8 @@ import './app.css'
 import { takeAnswer } from './account/signIn'
 import { takePayPalReturn } from './premium/comeBack'
 import { App } from './App'
+import { hasMoved, samePage } from './moved'
+import { Moved } from './ui/Moved'
 import { GroupProvider } from './ui/GroupProvider'
 import { loadSets } from './storage/sets'
 import { loadPublished } from './storage/published'
@@ -19,13 +21,22 @@ takePayPalReturn()
 const [theme, ownSongs, sets, published] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets(), loadPublished()])
 applyTheme(theme)
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <GroupProvider>
-      <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} initialPublished={published} proof={proof} />
-    </GroupProvider>
-  </StrictMode>,
-)
+const leaving = hasMoved() && proof === undefined && navigator.onLine
+const nothingHere = !ownSongs.length && !sets.length
+if (leaving && nothingHere) location.replace(samePage())
+else {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      {leaving ? (
+        <Moved songs={ownSongs.length} sets={sets.length} />
+      ) : (
+        <GroupProvider>
+          <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} initialPublished={published} proof={proof} />
+        </GroupProvider>
+      )}
+    </StrictMode>,
+  )
+}
 
 // Keeps the app on the device for next time. Waits, so the first visit is quick.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
