@@ -60,11 +60,10 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 | Tap an empty area | Pause and show controls |
 | Tap a line while paused | Move to that line |
 | Tap a section | Jump to that section |
-| Slower / Faster | Change by 2 BPM |
+| Slower / Faster, only in the player's own song | One bar more or less for the line that is lit, from 1 to 8. The song keeps its tempo and its place |
 | The small row at the bottom | `Start Again`, the other view, `Stop` and `Home`, each an icon above a word. Also `Tabs`, `Stop listening` and `Next song` when they apply |
-| Type over the BPM | Change to that speed, from 20 to 300, and remember it |
-| Either of these in the player's own song | The new speed becomes the song's own BPM. In a set it stays with the set. For any other song it lasts until the player is left |
-| Either of these in a song whose sections differ | The number is for the section you are in. The other sections change in proportion |
+| Type over the bars, only in the player's own song | The same for the line that was lit when typing began |
+| Either of these | Saved in the song at once, also from a set. In any other song the bars only show, and there is no `Slower` or `Faster` |
 | Space, or a page-turn pedal | Pause or resume |
 
 ### 5. Chord pop-up
@@ -150,7 +149,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 
 - **Set:** a name, and songs in the order they are played. Each song is in a set once. Shows `3 songs, 11 minutes`, and the time of each song at its tempo in this set.
 - **Order:** drag `Move`, use its arrow keys, or `Earlier` and `Later` on the song's page.
-- **Per set:** key, capo, tempo and a note. What isn't changed here follows the song. `Slower` and `Faster` while a set plays change that set only.
+- **Per set:** key, capo, tempo and a note. What isn't changed here follows the song. The tempo is changed on the song's page in the set. While a set plays, bars can be changed as anywhere else, and belong to the song.
 - **Playing:** `Start set` plays the first song. Two seconds after a song ends, `Next up` shows the next one, its details and the note. `Play` or a pedal starts it. The screen stays awake. The last screen says `That's the set. Nice one.`
 - Sets stay on the device, like songs, and work offline. Deleting a song takes it out of every set.
 

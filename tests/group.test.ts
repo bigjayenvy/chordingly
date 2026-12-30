@@ -58,7 +58,6 @@ it('shows the same moment on two devices whose clocks differ', () => {
   for (const step of [
     () => (now += 1200),
     () => (now += 14_321),
-    () => leader.faster(),
     () => (now += 9000),
     () => leader.pause(),
     () => (now += 60_000),

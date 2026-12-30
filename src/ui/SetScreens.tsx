@@ -9,9 +9,13 @@ import { PlayTogether } from './Together'
 import { goTo, replaceWith, type SetRoute } from './useRoute'
 import type { Sets } from './useSets'
 
-type Props = { route: SetRoute; sets: Sets; set: SetList; songs: Song[] }
+type Props = { route: SetRoute; sets: Sets; set: SetList; songs: Song[]
+  /** Whether the player added this song, and may change it. */
+  isOwn: (id: string) => boolean
+  onBars: (id: string, line: number, bars: number) => void
+}
 
-export function SetScreens({ route, sets, set, songs }: Props) {
+export function SetScreens({ route, sets, set, songs, isOwn, onBars }: Props) {
   // Playing began from the set's own page, so leaving can go back to it,
   // past the page with the link if that was used.
   const [running, setRunning] = useState(false)
@@ -75,12 +79,8 @@ export function SetScreens({ route, sets, set, songs }: Props) {
         listen={own.listen}
         tabs={own.tabs}
         playNow={started === route.songId}
-        onTempo={(bpm) =>
-          sets.change(set.id, (old) => ({
-            ...old,
-            songs: old.songs.map((s) => (s.songId === route.songId ? { ...s, bpm } : s)),
-          }))
-        }
+        // A line is as long in every set, as it belongs to the song.
+        onBars={isOwn(route.songId) ? (line, bars) => onBars(route.songId, line, bars) : undefined}
         onNext={() =>
           replaceWith(
             next
@@ -106,11 +106,11 @@ function SetPlayer({ item, view, listen, tabs, ...rest }: {
   listen: boolean
   tabs: boolean
   playNow: boolean
-  onTempo: (bpm: number) => void
+  onBars?: (line: number, bars: number) => void
   onNext: () => void
   onStop: () => void
 }) {
-  // Held as it was at the start: a new tempo must not begin the song again.
+  // Held as it was at the start: a longer line must not begin the song again.
   const [{ song, key, bpm }] = useState(item)
   const [saved] = useState({ view, key, bpm, listen, tabs })
   return <Player song={song} saved={saved} onPlayed={() => void addRecent(song.id)} {...rest} />

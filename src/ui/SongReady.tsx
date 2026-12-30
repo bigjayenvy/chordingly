@@ -18,7 +18,7 @@ import { useScreen } from './useScreen'
 export type OwnSongActions = {
   /** Whether to go back to what was typed, or to keep what the lookup made of it. */
   onTyped: (use: boolean) => void
-  onTempo: (bpm: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
+  onBars: (line: number, bars: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
 
 type Props = {
   song: Song

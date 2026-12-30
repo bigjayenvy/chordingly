@@ -478,48 +478,91 @@ test('how to make a line slower or faster shows on each visit, until it is turne
   await expect(guide).toHaveCount(0)
 })
 
-test('a speed set while playing becomes the song\'s own, without stopping it', async ({ page }) => {
+test('the bars of a line can be changed while playing, without stopping the song', async ({ page }) => {
+  test.slow()
   await page.clock.install()
-  await addSong(page)
+  await page.goto('/#/add')
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[Verse]\n[G]Sparks are [D]climbing\n[Em]Every [C]coal\n[Chorus]\n[G]Home')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
   await button(page, 'Play').click()
   const player = page.locator('.player')
+  const bars = page.getByRole('textbox', { name: 'Bars for this line' })
+  const lit = (words: string) => expect(page.locator('.sheet-line.line-box')).toContainText(words)
   await expect(async () => {
     await page.clock.runFor(50)
     await expect(player).toHaveAttribute('data-status', 'count-in', { timeout: 100 })
   }).toPass()
   await page.clock.runFor(5_000)
   await expect(player).toHaveAttribute('data-status', 'playing')
-  const menu = button(page, 'Menu')
-  if (await menu.isVisible()) await menu.click()
-  else await page.mouse.move(200, 200)
-  await page.getByRole('textbox', { name: 'Speed in BPM' }).fill('72')
-  await page.keyboard.press('Enter')
-  await page.clock.runFor(100)
+  const controls = async () => {
+    const menu = button(page, 'Menu')
+    if (await menu.isVisible()) await menu.click()
+    else await page.mouse.move(200 + Math.random() * 50, 200)
+  }
+  // The first line has 4 bars of 2 seconds. One more keeps it for 10 seconds.
+  await controls()
+  await expect(bars).toHaveValue('4')
+  await button(page, 'Slower').click()
+  await page.clock.runFor(50)
+  await expect(bars).toHaveValue('5')
   await expect(player).toHaveAttribute('data-status', 'playing')
-  await expect(page.locator('.player-details')).toContainText('72 BPM')
+  await page.clock.fastForward(4_000)
+  await page.clock.runFor(50)
+  await lit('climbing')
+  await page.clock.fastForward(2_000)
+  await page.clock.runFor(50)
+  await lit('coal')
+  // What is typed goes to the line it was started on, also when the song moves on.
+  await controls()
+  await bars.click()
+  await page.clock.fastForward(8_000)
+  await page.clock.runFor(50)
+  await lit('Home')
+  await bars.fill('2')
+  await page.keyboard.press('Enter')
+  await page.clock.runFor(50)
+  await expect(player).toHaveAttribute('data-status', 'playing')
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await expect(bars).toHaveValue('4')
 
-  const stored = () =>
-    page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          const open = indexedDB.open('chordingly')
-          open.onsuccess = () => {
-            const read = open.result.transaction('songs').objectStore('songs').getAll()
-            read.onsuccess = () => {
-              open.result.close()
-              resolve(read.result[0].bpm)
-            }
-          }
-        }),
-    )
-  await expect.poll(stored).toBe(72)
-  await page.goBack()
-  await expect(page.getByText('72 BPM')).toBeVisible()
+  // From 1 to 8, and Escape or nothing changes nothing.
+  await bars.fill('9')
+  await page.keyboard.press('Enter')
+  await expect(bars).toHaveValue('8')
+  await expect(button(page, 'Slower')).toHaveAttribute('aria-disabled', 'true')
+  await bars.fill('0')
+  await page.keyboard.press('Enter')
+  await bars.fill('3')
+  await page.keyboard.press('Escape')
+  await expect(bars).toHaveValue('8')
+  await button(page, 'Faster').click()
+  await expect(bars).toHaveValue('7')
+
+  // It is part of the song from now on, also after a reload and in a set.
+  await button(page, 'Stop').click()
+  await expect(page.getByText('120 BPM')).toBeVisible()
   await page.reload()
-  await expect(page.getByText('72 BPM')).toBeVisible()
   await button(page, 'Edit song').click()
-  await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Tempo' }).click()
-  await expect(page.locator('.tap-circle')).toContainText('72')
+  await expect(page.locator('.line-bars')).toHaveText(['5 bars', '2 bars', '7 bars'])
+  await button(page, 'Back').click()
+  await page.getByRole('link', { name: 'Add to set' }).click()
+  await page.getByLabel('Name of the set').fill('Friday')
+  await button(page, 'Make a new set').click()
+  await button(page, 'Start set').click()
+  await expect(async () => {
+    await page.clock.runFor(50)
+    await expect(player).toHaveAttribute('data-status', 'count-in', { timeout: 100 })
+  }).toPass()
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await expect(bars).toHaveValue('5')
+  await button(page, 'Faster').click()
+  await expect(bars).toHaveValue('4')
+  await page.goto('/#/songs/own')
+  await page.getByRole('link', { name: /^Mine/ }).click()
+  await button(page, 'Edit song').click()
+  await expect(page.locator('.line-bars')).toHaveText(['4 bars', '2 bars', '7 bars'])
 })
 
 test('words, sections and new lines can be typed, and a line can be duplicated', async ({ page }) => {

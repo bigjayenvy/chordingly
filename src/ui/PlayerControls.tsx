@@ -1,5 +1,6 @@
 import { useEffect, useRef, type Ref } from 'react'
-import { BpmField } from './BpmField'
+import { MOST_BARS } from '../songs/bars'
+import { BarsField } from './BarsField'
 import { Icon } from './Icon'
 import { SlowerFaster } from './SlowerFaster'
 import { address } from './useRoute'
@@ -12,7 +13,9 @@ type Props = {
   /** Opened from the menu button, so show everything. */
   menu: boolean
   status: Status
-  bpm: number
+  /** The line that is lit, and how long it lasts. */
+  line: number
+  bars: number
   /** Paused because the player stopped. */
   heardStop: boolean
   listening: boolean
@@ -24,7 +27,8 @@ type Props = {
   tabs?: boolean
   onTabs: (on: boolean) => void
   transport: Transport
-  onTempo: (change: 'slower' | 'faster' | number) => void
+  /** Only for the player's own song. Anyone else sees the bars, and can't change them. */
+  onBars?: (line: number, bars: number) => void
   onTyping: (typing: boolean) => void
   onView: (view: View) => void
   onNext?: () => void
@@ -32,7 +36,7 @@ type Props = {
 }
 
 export function PlayerControls(props: Props) {
-  const { status, bpm, sections, section, view, transport, visible } = props
+  const { status, line, bars, onBars, sections, section, view, transport, visible } = props
   const running = status === 'playing' || status === 'count-in'
   const otherView: View = view === 'campfire' ? 'sheet' : 'campfire'
   const row = useRef<HTMLDivElement>(null)
@@ -47,18 +51,38 @@ export function PlayerControls(props: Props) {
   const message = { ready: 'Ready when you are.', paused: 'Ready when you are.', ended: "That's the song. Nice one." }
   const main = { ready: 'Play', paused: 'Resume', ended: 'Play again' }
 
+  // Only an icon, as everyone knows these two. Its name is read out.
+  const toggle = (
+    <button className="button main" aria-label={running ? 'Pause' : main[status]} onClick={() => transport.toggle()}>
+      <Icon name={running ? 'pause' : 'play'} />
+    </button>
+  )
+
   return (
     <div className={running ? 'controls running' : 'controls'} ref={props.ref} inert={!visible} data-testid="controls">
       <div className="controls-message body muted">
         {!running && <p>{`${status === 'paused' && props.heardStop ? 'We heard you stop. ' : ''}${message[status]}`}</p>}
-        <BpmField bpm={bpm} onChange={(next) => next && props.onTempo(next)} onTyping={props.onTyping} />
+        {onBars ? (
+          <BarsField line={line} bars={bars} onChange={onBars} onTyping={props.onTyping} />
+        ) : (
+          <p className="bars">
+            {bars} {bars === 1 ? 'bar' : 'bars'}
+          </p>
+        )}
       </div>
-      <SlowerFaster onSlower={() => props.onTempo('slower')} onFaster={() => props.onTempo('faster')}>
-        {/* Only an icon, as everyone knows these two. Its name is read out. */}
-        <button className="button main" aria-label={running ? 'Pause' : main[status]} onClick={() => transport.toggle()}>
-          <Icon name={running ? 'pause' : 'play'} />
-        </button>
-      </SlowerFaster>
+      {onBars ? (
+        // One bar more keeps the line longer, so it moves on slower.
+        <SlowerFaster
+          onSlower={() => bars < MOST_BARS && onBars(line, bars + 1)}
+          onFaster={() => bars > 1 && onBars(line, bars - 1)}
+          slowest={bars >= MOST_BARS}
+          fastest={bars <= 1}
+        >
+          {toggle}
+        </SlowerFaster>
+      ) : (
+        <div className="controls-main">{toggle}</div>
+      )}
       <div className="controls-sections" ref={row}>
         {sections.map(({ name }, i) => (
           <button

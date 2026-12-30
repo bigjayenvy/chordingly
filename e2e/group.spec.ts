@@ -22,7 +22,7 @@ async function join(browser: Browser, address: string) {
   return page
 }
 
-test('a friend follows a song, a pause, a jump, a new speed and the other view', async ({ page, browser }) => {
+test('a friend follows a song, a pause, a jump and the other view', async ({ page, browser }) => {
   // Everything that leaves either device.
   const sent: string[] = []
   const listen = (p: Page) =>
@@ -55,8 +55,7 @@ test('a friend follows a song, a pause, a jump, a new speed and the other view',
   await expect(friend.getByText('Sam paused the song.')).toBeVisible()
   await button(page, 'Chorus').click()
   await expect(friend.getByTestId('section')).toHaveText('Paused at Chorus')
-  await button(page, 'Faster').click()
-  await expect(friend.locator('.player-details')).toContainText('94 BPM')
+  await expect(friend.locator('.player-details')).toContainText('92 BPM')
   const other = (await button(page, 'Sheet View').isVisible()) ? 'Sheet View' : 'Campfire View'
   await button(page, other).click()
   await expect(friend.locator(other === 'Sheet View' ? '.sheet-view' : '.campfire')).toBeVisible()
