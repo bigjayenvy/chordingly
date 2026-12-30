@@ -120,6 +120,14 @@ test('a stuck old version can be thrown away, and the songs stay', async ({ page
   expect(await page.evaluate(async () => (await caches.match('/update.html')) === undefined)).toBe(true)
 })
 
+test('a file that is missing for a moment does not leave the page empty', async ({ page }) => {
+  let missing = 2
+  await page.route('**/assets/index-*.js', (route) => (missing-- > 0 ? route.fulfill({ status: 404 }) : route.continue()))
+  await page.goto('/')
+  await expect(page.getByRole('searchbox')).toBeVisible({ timeout: 10_000 })
+  expect(await page.evaluate(() => sessionStorage.getItem('load-tries'))).toBeNull()
+})
+
 test('can be installed', async ({ page }) => {
   await page.goto('/')
   const href = await page.locator('link[rel=manifest]').getAttribute('href')

@@ -12,6 +12,21 @@
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <!-- The old address shows the same app, and searches should lead here. -->
     <link rel="canonical" href="https://chordingly.com/" />
+    <script>
+      // While a new version spreads, one of its files can be missing for a moment.
+      // Then the page would stay empty, so try again a few times.
+      addEventListener(
+        'error',
+        (event) => {
+          if (!event.target || !/^(SCRIPT|LINK)$/.test(event.target.tagName)) return
+          const tried = Number(sessionStorage.getItem('load-tries') || 0)
+          if (tried >= 5) return
+          sessionStorage.setItem('load-tries', tried + 1)
+          setTimeout(() => location.reload(), 1000 * (tried + 1))
+        },
+        true,
+      )
+    </script>
     <title>Chordingly</title>
   </head>
   <body>
