@@ -1,25 +1,19 @@
-// What premium costs, for the app and the server. Dollars, before any tax.
+// What premium costs, for the app and the server. Dollars.
 
-export const PRICE = { trialDays: 7, first: 5, firstMonths: 6, after: 15 }
+export const PRICE = { month: 9 }
 
 export type Plan = {
-  /**
-   * trial: free for now. first: the lower price. full: the usual price.
-   * ending: cancelled, but paid for until `until`. stopped: no longer paid.
-   */
-  state: 'trial' | 'first' | 'full' | 'ending' | 'stopped'
-  /** The next payment, or the end. */
+  /** paid: has premium until `until`. stopped: it ran out then. */
+  state: 'paid' | 'stopped'
   until: number
-  /** When the usual price starts, for someone who pays less now. */
-  rises?: number
 }
 
 /** What this person can buy. */
 export type Sale = {
   /** PayPal's test mode, where no real money moves. */
   test: boolean
-  /** They had the trial and the lower price before. */
-  again: boolean
+  /** PayPal still holds a payment, so nobody should pay a second time. */
+  held?: boolean
 }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -34,36 +28,33 @@ export function addMonths(time: number, months: number): number {
   return date.getTime()
 }
 
-/** What PayPal said about a subscription, as far as it matters. */
-export type Paid = {
+/** One payment, for one month. */
+export type Payment = {
+  /** The order's number at PayPal. */
   id: string
-  /** Without the trial and the lower price. */
-  again: boolean
-  active: boolean
-  start: number
-  /** The next payment PayPal plans. Missing once it is cancelled. */
-  next?: number
-  /** The last time money was paid. */
-  paid?: number
+  time: number
+  /** Made in PayPal's test mode. It counts only there. */
+  test: boolean
 }
 
-const trialEnd = ({ start, again }: Paid) => (again ? start : start + PRICE.trialDays * DAY)
-const paidUntil = (paid: Paid) => Math.max(trialEnd(paid), paid.paid ? addMonths(paid.paid, 1) : 0)
-
-export const isPaid = (paid: Paid | undefined, now: number) => Boolean(paid && (paid.active || now < paidUntil(paid)))
-
-export function planOf(paid: Paid, now: number): Plan {
-  if (!paid.active) return { state: now < paidUntil(paid) ? 'ending' : 'stopped', until: paidUntil(paid) }
-  const until = paid.next ?? paidUntil(paid)
-  if (paid.again) return { state: 'full', until }
-  const rises = addMonths(trialEnd(paid), PRICE.firstMonths)
-  if (now < trialEnd(paid)) return { state: 'trial', until: trialEnd(paid), rises }
-  return now < rises ? { state: 'first', until, rises } : { state: 'full', until }
+/** Until when these payments last. Paying early loses no days. */
+export function paidUntil(payments: Payment[]): number | undefined {
+  let until: number | undefined
+  for (const { time } of [...payments].sort((a, b) => a.time - b.time)) until = addMonths(Math.max(until ?? 0, time), 1)
+  return until
 }
 
-/** Worth a reminder: a payment that is new, or higher than people are used to. */
-export function reminder(plan: Plan | undefined, now: number): 'trial' | 'rises' | undefined {
-  if (plan?.state === 'trial' && plan.until - now < 3 * DAY) return 'trial'
-  if (plan?.state === 'first' && plan.rises! - now < 14 * DAY) return 'rises'
-  return undefined
+export function planOf(payments: Payment[], now: number): Plan | undefined {
+  const until = paidUntil(payments)
+  return until === undefined ? undefined : { state: now < until ? 'paid' : 'stopped', until }
+}
+
+/** Someone who has paid can pay for the next month from a week before the end. */
+export const canPayNow = (plan: Plan | undefined, now: number) => plan?.state !== 'paid' || plan.until - now < 7 * DAY
+
+/** Nothing renews by itself, so people hear it shortly before and after the end. */
+export function reminder(plan: Plan | undefined, now: number): 'ends' | 'ended' | undefined {
+  if (!plan) return undefined
+  if (now < plan.until) return plan.until - now < 3 * DAY ? 'ends' : undefined
+  return now - plan.until < 7 * DAY ? 'ended' : undefined
 }

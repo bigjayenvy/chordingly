@@ -45,6 +45,8 @@ const FREE = [
   'Songs by other players',
 ]
 const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs you wrote', 'As many set-lists as you like']
+/** Said plainly, so nobody pays for what isn't there yet. */
+const LATER = ['Add songs by playing it']
 
 export function PremiumPage() {
   const has = usePremium()
@@ -54,7 +56,7 @@ export function PremiumPage() {
       <Subscribe />
       <section>
         <h2 className="heading">In premium</h2>
-        <List items={PREMIUM} />
+        <List items={PREMIUM} later={LATER} />
       </section>
       <section>
         <h2 className="heading">Always free</h2>
@@ -78,10 +80,15 @@ export function PremiumPage() {
   )
 }
 
-const List = ({ items }: { items: string[] }) => (
+const List = ({ items, later = [] }: { items: string[]; later?: string[] }) => (
   <ul className="reasons body">
     {items.map((item) => (
       <li key={item}>{item}</li>
+    ))}
+    {later.map((item) => (
+      <li key={item}>
+        {item} <span className="muted">(coming later)</span>
+      </li>
     ))}
   </ul>
 )
