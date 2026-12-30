@@ -23,6 +23,26 @@ export async function loadProfile(): Promise<Profile> {
   return { name: typeof name === 'string' ? name.slice(0, LONGEST_NAME) : '', ...(isPhoto(photo) && { photo }), ...(isAccent(accent) && { accent }) }
 }
 
+/**
+ * A name and photo belong to an account, and not to whoever holds the phone. When
+ * someone else signs in here, the last one's are put aside until they come back.
+ * Says whether anything changed.
+ */
+export async function profileOf(number: string): Promise<boolean> {
+  const owner = await readSetting('profile-owner')
+  if (owner === number) return false
+  await writeSetting('profile-owner', number)
+  // From before accounts had one of their own.
+  if (typeof owner !== 'string') return false
+  const [last, own] = await Promise.all([readSetting('profile'), readSetting(`profile-of:${number}`)])
+  if (last === undefined) await clearSetting(`profile-of:${owner}`)
+  else await writeSetting(`profile-of:${owner}`, last)
+  if (own === undefined) await clearSetting('profile')
+  else await writeSetting('profile', own)
+  await clearSetting(`profile-of:${number}`)
+  return true
+}
+
 /** `synced` counts the syncs that changed something on this device. */
 export function useProfile(synced: number) {
   const [profile, setProfile] = useState<Profile>({ name: '' })

@@ -9,6 +9,7 @@ import { ON_LIVE_SITE } from './google'
 import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
 import { CLIENT_ID, type Proof } from './signIn'
 import { sync } from './sync'
+import { profileOf } from './useProfile'
 import { loadWifiOnly, waitForWifi } from './wifiOnly'
 import { makeCheck, makeCode, opens, openVault, readCode, type Vault } from './vault'
 
@@ -152,6 +153,8 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     async function look() {
       if (!kept) return
       const { check, number, toReview, ...info } = await ask<AccountInfo>('GET', '', kept.token)
+      // Before anything syncs, so that one account's never ends up in another.
+      if (await profileOf(number)) changed.current()
       premium = info.premium !== false
       show({ number, toReview, premium, plan: info.plan, sale: info.sale })
       const vault = kept.code ? await openVault(kept.code) : undefined

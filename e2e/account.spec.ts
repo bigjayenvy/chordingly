@@ -152,6 +152,43 @@ test('a name and photo show on every device, and leave it only locked', async ({
   await other.context().close()
 })
 
+test('two accounts on one phone each have their own name and photo', async ({ page, context }) => {
+  const [ann, ben] = [randomUUID(), randomUUID()]
+  const name = page.locator('.profile-name')
+  const leave = async () => {
+    await button(page, 'Sign out').click()
+    await button(page, 'Sign out').click()
+    await expect(button(page, 'Continue with Google')).toBeVisible()
+  }
+  const enter = async (person: string) => {
+    await context.unroute('https://accounts.google.com/**')
+    await googleSignsIn(context, person)
+    await signIn(page)
+    await expect(page.locator('.email')).toHaveText(`${person}@example.com`)
+  }
+  const rename = async (to: string) => {
+    await button(page, 'Edit Profile').click()
+    await page.getByLabel('Your name').fill(to)
+    await button(page, 'Save profile').click()
+    await expect(name).toHaveText(to)
+  }
+  await enter(ann)
+  await rename('Ann')
+  await button(page, 'Turn on sync').click()
+  await synced(page)
+  await leave()
+  await enter(ben)
+  await expect(page.getByRole('heading', { name: 'Turn on sync' })).toBeVisible()
+  await expect(name).toHaveText('Your name')
+  await rename('Ben')
+  await leave()
+  await enter(ann)
+  await expect(name).toHaveText('Ann')
+  await leave()
+  await enter(ben)
+  await expect(name).toHaveText('Ben')
+})
+
 test('syncing can wait for Wi-Fi, where the browser can tell', async ({ page, context }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { type: 'cellular' } }))
   await googleSignsIn(context, randomUUID())
