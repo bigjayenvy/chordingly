@@ -178,7 +178,8 @@ export function guessBarsPerLine(seconds: number, bpm: number, beatsPerBar: numb
   return 2 ** Math.round(Math.log2(bars))
 }
 
-const TRIES = 5
+/** It often answers only on the sixth or seventh. Nobody has to wait for it. */
+const TRIES = 12
 /** Busy or having trouble, which often passes. MusicBrainz says 503 a lot. */
 const PASSING = [429, 500, 502, 503, 504]
 const wait = (ms: number, signal: AbortSignal) =>

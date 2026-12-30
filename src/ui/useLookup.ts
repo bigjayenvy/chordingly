@@ -116,7 +116,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
     if (found) onDraft({ ...draft, found: { ...found, key: '' } })
     setAgain(again + 1)
   }
-  if (state === 'failed') return { message: "We couldn't look this song up. Fill in the rest yourself, or try again.", retry }
+  if (state === 'failed') return { message: "The song database didn't answer. Fill in the rest yourself, or try again.", retry }
   if (!found || found.key !== key) return { message: '', wait }
   const { typed } = draft
   if (typed) {
