@@ -225,6 +225,23 @@ test('above a phone keyboard there is room for the search and its buttons', asyn
     const box = (await page.getByRole('region', { name: 'Songs found' }).getByRole('link', { name }).boundingBox())!
     expect(box.y + box.height).toBeLessThan(380)
   }
+  // Before typing, the list is long. It scrolls by itself, and the box stays.
+  await page.getByRole('searchbox').fill('')
+  await page.setViewportSize({ width: 390, height: 400 })
+  const list = page.getByRole('region', { name: 'Songs to choose from' })
+  await expect.poll(async () => (await list.boundingBox())!.y + (await list.boundingBox())!.height).toBeLessThanOrEqual(400)
+  // All of the room is used.
+  expect((await list.boundingBox())!.y + (await list.boundingBox())!.height).toBeGreaterThan(360)
+  await list.getByRole('link', { name: 'See all songs for everyone' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('searchbox')).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
+  await page.getByRole('button', { name: 'Close' }).tap()
+  await expect(list).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Add a Song' })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('searchbox').tap()
+  await page.getByRole('searchbox').fill('Goat on the Ferry')
+  await expect(page.getByRole('searchbox')).toHaveValue('Goat on the Ferry')
   // Anywhere else closes it, and the page is as it was.
   await page.mouse.click(200, 800)
   await expect(page.getByRole('region', { name: 'Songs found' })).toHaveCount(0)

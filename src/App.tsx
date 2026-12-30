@@ -277,7 +277,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
             onTyped: (use) => {
               const { typed, ...rest } = song
               const names = { ...rest, ...(use && typed) }
-              void saveChecked({ ...names, composer: names.composer || undefined, checked: lookupKey(names.title, names.originalArtist ?? '') })
+              void saveChecked({ ...names, composer: names.composer || undefined, lookedUp: lookupKey(names.title, names.originalArtist ?? '') })
             },
             onDelete: () => deleteSong(song.id),
           }

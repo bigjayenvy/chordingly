@@ -21,6 +21,9 @@ type Props = {
   onOpen: (open: boolean) => void
 }
 
+/** As in app.css, where the rest of the page steps aside. */
+const ON_A_PHONE = '(max-width: 767px) and (pointer: coarse)'
+
 /** More than this doesn't help, and hides the page. */
 const MOST = 8
 
@@ -41,6 +44,26 @@ export function SearchSongs({ songs, recent, suggested, morePlayers, query, onQu
     return () => document.removeEventListener('click', away)
   }, [open])
   const box = useRef<HTMLDivElement>(null)
+  // The list fills the room that is left, above a phone's keyboard, and scrolls
+  // by itself. So the search box always stays in sight.
+  useEffect(() => {
+    if (!open) return
+    const screen = window.visualViewport
+    const fit = () => {
+      // An iPhone moves the page up when its keyboard opens.
+      if (matchMedia(ON_A_PHONE).matches) window.scrollTo(0, 0)
+      const room = (screen?.height ?? innerHeight) + (screen?.offsetTop ?? 0) - box.current!.getBoundingClientRect().bottom
+      box.current!.style.setProperty('--room', `${Math.round(room)}px`)
+    }
+    // At once, and again when the rest of the page has stepped aside.
+    const page = new ResizeObserver(fit)
+    page.observe(document.body)
+    screen?.addEventListener('resize', fit)
+    return () => {
+      page.disconnect()
+      screen?.removeEventListener('resize', fit)
+    }
+  }, [open])
   const typed = query.trim() !== ''
   const found = typed ? searchSongs(songs, query).slice(0, MOST) : suggested
   const shown = found.length + (typed ? 0 : recent.length)
@@ -97,7 +120,19 @@ export function SearchSongs({ songs, recent, suggested, morePlayers, query, onQu
         />
       </form>
       {open && (
-        <div className="search-list" role="region" aria-label={typed ? 'Songs found' : 'Songs to choose from'}>
+        <button
+          type="button"
+          className="link label search-close"
+          onClick={() => {
+            ;(document.activeElement as HTMLElement | null)?.blur()
+            setOpen(false)
+          }}
+        >
+          Close
+        </button>
+      )}
+      {open && (
+        <div key={typed ? 'found' : 'start'} className="search-list" role="region" aria-label={typed ? 'Songs found' : 'Songs to choose from'}>
           <p role="status" className={found.length ? 'visually-hidden' : 'body'}>
             {found.length ? `${shown} ${shown === 1 ? 'song' : 'songs'}` : 'Not in your songs yet'}
           </p>

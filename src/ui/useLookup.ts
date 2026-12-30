@@ -38,7 +38,7 @@ export function withFound(draft: Draft, key: string, answer: Found): Draft {
     found.bars = Boolean(bars)
     details.barsPerLine = bars || EMPTY_DRAFT.details.barsPerLine
   }
-  return { ...draft, details, bpm: can.bpm ? bpm : draft.bpm, found, typed, checked: busy ? undefined : now }
+  return { ...draft, details, bpm: can.bpm ? bpm : draft.bpm, found, typed, lookedUp: busy ? undefined : now }
 }
 
 /** "We changed the artist to Green Day and the composer to Sam." */
@@ -86,7 +86,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
     setState('')
     setWait(false)
     const { draft } = latest.current
-    if (!begun || !key || draft.found?.key === key || draft.checked === key || !navigator.onLine) return
+    if (!begun || !key || draft.found?.key === key || draft.lookedUp === key || !navigator.onLine) return
     const stop = new AbortController()
     setWait(true)
     const enough = setTimeout(() => setWait(false), TYPING + LONGEST_WAIT)
@@ -126,7 +126,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
       retry: () => {
         const details = { ...draft.details, ...typed }
         const mine = lookupKey(details.title, details.originalArtist)
-        onDraft({ ...draft, details, typed: undefined, checked: mine, found: { ...found, composer: undefined, key: mine } })
+        onDraft({ ...draft, details, typed: undefined, lookedUp: mine, found: { ...found, composer: undefined, key: mine } })
       },
     }
   }

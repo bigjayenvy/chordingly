@@ -15,7 +15,7 @@ export function useCheckSongs(songs: Song[], active: boolean, onChecked: (song: 
   const [turn, setTurn] = useState(0)
   const keyOf = (song: Song) => lookupKey(song.title, song.originalArtist ?? '')
   const next = active
-    ? songs.find((song) => keyOf(song) && song.checked !== keyOf(song) && !missed.current.has(`${song.id} ${keyOf(song)}`))
+    ? songs.find((song) => keyOf(song) && song.lookedUp !== keyOf(song) && !missed.current.has(`${song.id} ${keyOf(song)}`))
     : undefined
   const wanted = next && `${next.id} ${keyOf(next)}`
 
@@ -27,7 +27,7 @@ export function useCheckSongs(songs: Song[], active: boolean, onChecked: (song: 
       if (found.busy) throw new Error('Busy')
       const { names, typed } = corrected({ originalArtist: next.originalArtist ?? '', composer: next.composer ?? '' }, found)
       const song: Song = { ...next, originalArtist: names.originalArtist, composer: names.composer || undefined, ...(typed && { typed }) }
-      await onChecked({ ...song, checked: keyOf(song) })
+      await onChecked({ ...song, lookedUp: keyOf(song) })
     } catch {
       if (signal.aborted) return
       missed.current.add(wanted)

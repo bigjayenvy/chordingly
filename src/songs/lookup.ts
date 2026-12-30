@@ -39,6 +39,8 @@ export type Recording = {
   title: string
   length?: number | null
   disambiguation?: string
+  /** The albums it is on. */
+  releases?: unknown[]
   'artist-credit'?: { name: string; artist?: { name: string } }[]
 }
 type Credit = { type: string; artist?: { name: string } }
@@ -83,9 +85,15 @@ export function closest<T>(typed: string, from: T[], names: (one: T) => string[]
 
 const isLive = (recording: Recording) => /\blive\b/i.test(recording.disambiguation ?? '')
 
-/** Recordings of this very song, with live ones last as their timing varies. */
+/**
+ * Recordings of this very song, with live ones last as their timing varies. The
+ * one on the most albums is the one everybody knows, and is best described. A hit
+ * can have hundreds from concerts.
+ */
 export function sameSong(recordings: Recording[], title: string): Recording[] {
-  return recordings.filter((r) => plain(r.title) === plain(title)).sort((a, b) => Number(isLive(a)) - Number(isLive(b)))
+  return recordings.filter((r) => plain(r.title) === plain(title)).sort(
+    (a, b) => Number(isLive(a)) - Number(isLive(b)) || (b.releases?.length ?? 0) - (a.releases?.length ?? 0),
+  )
 }
 
 /** Prefers whoever wrote the music, and adds the words if someone else did. */
@@ -231,7 +239,7 @@ async function askMusicBrainz(title: string, artist: string, signal: AbortSignal
   const query = `recording:"${words(title).replace(/\s+/g, ' ')}" AND artist:"${words(artist).replace(/^the\s+/i, '')}"`
   const { recordings = [] } = await get<{ recordings?: Recording[] }>(
     MUSICBRAINZ,
-    { query, fmt: 'json', limit: '25' },
+    { query, fmt: 'json', limit: '100' },
     signal,
   )
   // The search also finds Queen Latifah when asked for Queen.
@@ -266,7 +274,7 @@ async function findNearly(title: string, artist: string, signal: AbortSignal): P
   await wait(1100, signal)
   const { recordings = [] } = await get<{ recordings?: Recording[] }>(
     MUSICBRAINZ,
-    { query: `arid:${meant.id} AND recording:(${alike(title)})`, fmt: 'json', limit: '50' },
+    { query: `arid:${meant.id} AND recording:(${alike(title)})`, fmt: 'json', limit: '100' },
     signal,
   )
   const song = closest(title, recordings, (r) => [r.title])
@@ -290,7 +298,8 @@ async function findComposer(recordings: Recording[], signal: AbortSignal): Promi
 
 async function findTempo(recordings: Recording[], signal: AbortSignal) {
   const studio = recordings.filter((recording) => !isLive(recording))
-  const ids = (studio.length ? studio : recordings).map((recording) => recording.id).join(';')
+  // It takes no more than 25 at once.
+  const ids = (studio.length ? studio : recordings).slice(0, 25).map((recording) => recording.id).join(';')
   const answer = await get<Tempos>(ACOUSTICBRAINZ, { recording_ids: ids, features: 'rhythm.bpm' }, signal)
   return tempoFrom(Object.values(answer).flatMap((copies) => Object.values(copies).flatMap((c) => c?.rhythm?.bpm ?? [])))
 }

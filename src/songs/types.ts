@@ -41,7 +41,7 @@ export type Song = {
   pickupBeats: number
   sections: Section[]
   /** Only on this player's own songs: the title and artist that were looked up, so it happens once. */
-  checked?: string
+  lookedUp?: string
   /** What the player typed, when the lookup knew better. */
   typed?: Typed
 }

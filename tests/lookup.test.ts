@@ -12,9 +12,11 @@ describe('reading the answers', () => {
     const list = [
       { id: 'a', title: 'Tiny Sun', disambiguation: 'live, 1999' },
       { id: 'b', title: 'Tiny Sun (remix)' },
-      { id: 'c', title: 'tiny sun' },
+      { id: 'c', title: 'tiny sun', releases: [{}] },
+      { id: 'd', title: 'Tiny Sun', releases: [{}, {}] },
     ]
-    expect(sameSong(list, 'Tiny Sun').map((r) => r.id)).toEqual(['c', 'a'])
+    // The one on the most albums comes first.
+    expect(sameSong(list, 'Tiny Sun').map((r) => r.id)).toEqual(['d', 'c', 'a'])
   })
   it('forgives a slip in a name, but not another name', () => {
     const names = (name: string) => [name]
@@ -58,13 +60,13 @@ describe('filling in a draft', () => {
   it('puts a wrong composer and artist right, and remembers what was typed', () => {
     const own = { ...draft, details: { ...draft.details, title: 'A', originalArtist: 'Greenday', composer: 'Billy Joel' } }
     const right = withFound(own, 'k', { artist: 'Green Day', composer: 'Sam, Kit' })
-    expect(right).toMatchObject({ details: { originalArtist: 'Green Day', composer: 'Sam, Kit' }, typed: { originalArtist: 'Greenday', composer: 'Billy Joel' }, checked: 'a greenday' })
+    expect(right).toMatchObject({ details: { originalArtist: 'Green Day', composer: 'Sam, Kit' }, typed: { originalArtist: 'Greenday', composer: 'Billy Joel' }, lookedUp: 'a greenday' })
     // Someone who is among them was right.
     const some = { ...own, details: { ...own.details, originalArtist: 'green day', composer: 'kit' } }
     expect(withFound(some, 'k', { artist: 'Green Day', composer: 'Sam, Kit' })).toMatchObject({ details: { originalArtist: 'Green Day', composer: 'kit' }, typed: undefined })
     // Not knowing is no reason to change anything.
     expect(withFound(own, 'k', {})).toMatchObject({ details: own.details, typed: undefined })
-    expect(withFound(own, 'k', { busy: true }).checked).toBeUndefined()
+    expect(withFound(own, 'k', { busy: true }).lookedUp).toBeUndefined()
   })
   it('replaces its own answer when the artist is corrected', () => {
     const second = withFound(withFound(draft, 'k', found), 'k2', { composer: 'Kit' })
