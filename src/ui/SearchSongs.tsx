@@ -102,7 +102,7 @@ export function SearchSongs({ songs, query, onQuery, onOpen }: Props) {
         <input
           type="search"
           className="search body"
-          placeholder="Search a song, artist, or chords…"
+          placeholder="Song, artist, chords…"
           aria-label="Search a song, artist or chords"
           enterKeyHint="search"
           autoComplete="off"

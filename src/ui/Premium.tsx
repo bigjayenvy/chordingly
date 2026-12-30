@@ -48,9 +48,9 @@ const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs 
 
 export function PremiumPage() {
   const has = usePremium()
-  const { state, plan, sale } = useAccount()
+  const { state, plan, sale, toReview } = useAccount()
   return (
-    <StepPage title="Premium" intro={FREE_FOR_ALL ? 'Free for everyone while we test Chordingly.' : has ? 'You have premium. Thank you.' : ''}>
+    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : FREE_FOR_ALL ? 'Free for everyone while we test Chordingly.' : has ? 'You have premium. Thank you.' : ''}>
       <Subscribe />
       <section>
         <h2 className="heading">In premium</h2>

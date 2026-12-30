@@ -171,15 +171,15 @@ export function JoinGroup({ code }: { code: string }) {
           <h1 className="title">That's the set. Nice one.</h1>
         ) : shared?.stage === 'private' ? (
           <>
-            <h1 className="title">{name} is playing a song of their own.</h1>
-            <p className="body muted">It stays on their phone. The next shared song shows here by itself.</p>
+            <h1 className="title">A private song</h1>
+            <p className="body muted">{name} is playing a song of their own. It stays on their phone. The next shared song shows here by itself.</p>
           </>
         ) : place && !song && isPublished(place.songId) ? (
           <h1 className="title">Getting the song…</h1>
         ) : place && !song ? (
           <>
-            <h1 className="title">This phone doesn't have that song yet.</h1>
-            <p className="body muted">Close Chordingly and open the link again to update it.</p>
+            <h1 className="title">Song not found</h1>
+            <p className="body muted">This phone doesn't have that song yet. Close Chordingly and open the link again to update it.</p>
           </>
         ) : shared?.stage === 'next' && song && place ? (
           <>

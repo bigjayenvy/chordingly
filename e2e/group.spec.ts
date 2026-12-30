@@ -162,10 +162,10 @@ test('a set moves everyone on together, and an added song stays private', async 
     await button(page, 'Next song').click()
   }
   await next()
-  await expect(heading(friend)).toHaveText('Sam is playing a song of their own.')
+  await expect(friend.getByText('Sam is playing a song of their own.')).toBeVisible()
   await button(page, 'Play').click()
   await expect(player(page)).toBeVisible()
-  await expect(heading(friend)).toHaveText('Sam is playing a song of their own.')
+  await expect(friend.getByText('Sam is playing a song of their own.')).toBeVisible()
   await expect(friend.getByText(/Secret|Whisper/)).toHaveCount(0)
   await next()
   await expect(friend.getByText('Next up')).toBeVisible()
