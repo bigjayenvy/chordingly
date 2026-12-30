@@ -38,6 +38,7 @@ import { Player } from './ui/Player'
 import { AddToSet, NewSet } from './ui/SetList'
 import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
+import { NeedsAccount } from './ui/NeedsAccount'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { lookupKey } from './songs/lookup'
 import { withBars } from './songs/bars'
@@ -261,8 +262,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     )
   }
   if (route.screen === 'join') return <JoinGroup key={route.code} code={route.code} />
-  if (route.screen === 'new-set') return <NewSet sets={sets} />
-  if (route.screen === 'add-to-set' && song) return <AddToSet sets={sets} song={song} />
+  if (route.screen === 'new-set') return <NeedsAccount why={FOR_SETS}><NewSet sets={sets} /></NeedsAccount>
+  if (route.screen === 'add-to-set' && song) return <NeedsAccount why={FOR_SETS}><AddToSet sets={sets} song={song} /></NeedsAccount>
   if (song) {
     return (
       <SongScreens
@@ -294,7 +295,11 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     )
   }
   if (route.screen === 'add') {
-    return <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} onSaved={() => setDraft(EMPTY_DRAFT)} />
+    return (
+      <NeedsAccount why="It's free, and you need it to add songs.">
+        <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} onSaved={() => setDraft(EMPTY_DRAFT)} />
+      </NeedsAccount>
+    )
   }
   if (!played) return null
   return (
@@ -320,6 +325,8 @@ function Unlock({ code }: { code: string }) {
   }, [code])
   return null
 }
+
+const FOR_SETS = "It's free, and you need it to make set-lists."
 
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)
 

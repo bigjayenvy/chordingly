@@ -123,8 +123,19 @@ export function samePeople(typed: string, found: string): boolean {
 
 const middle = (numbers: number[]) => [...numbers].sort((a, b) => a - b)[Math.floor((numbers.length - 1) / 2)]
 
+export type TempoFound = {
+  bpm: number
+  /** Listed by people, or most of several measurements agree. */
+  sure: boolean
+  /** Measurements that say so, of how many. None when it was listed. */
+  agree: number
+  of: number
+}
+
+export const tempoFrom = (measured: number[]): number | undefined => measuredTempo(measured)?.bpm
+
 /** Measured tempos are often double or half, so bring them all into one range. */
-export function tempoFrom(measured: number[]): number | undefined {
+export function measuredTempo(measured: number[]): TempoFound | undefined {
   const usual = measured
     .filter((bpm) => Number.isFinite(bpm) && bpm > 20 && bpm < 400)
     .map((bpm) => {
@@ -136,7 +147,8 @@ export function tempoFrom(measured: number[]): number | undefined {
   const near = (bpm: number) => usual.filter((other) => Math.abs(other - bpm) <= bpm * 0.03)
   const most = Math.max(...usual.map((bpm) => near(bpm).length))
   const bpm = middle(usual.filter((bpm) => near(bpm).length === most))
-  return bpm && Math.round(bpm)
+  if (!bpm) return undefined
+  return { bpm: Math.round(bpm), agree: most, of: usual.length, sure: most >= 3 && most > usual.length / 2 }
 }
 
 /** "3/4" is three beats a bar. Anything we can't count in is left alone. */
@@ -234,7 +246,20 @@ async function findEntry(title: string, artist: string, key: string, signal: Abo
   return entryFrom(await get<Entries>(GETSONGBPM, { api_key: key, type: 'both', lookup }, signal), title, artist)
 }
 
-async function askMusicBrainz(title: string, artist: string, signal: AbortSignal): Promise<Found> {
+/** Only the tempo, for someone who wants to check theirs. Throws when nobody answers. */
+export async function lookUpTempo(title: string, artist: string, signal: AbortSignal, key = GETSONGBPM_KEY): Promise<TempoFound | undefined> {
+  const [measured, listed] = await Promise.allSettled([
+    findRecordings(title, artist, signal).then(({ same }) => (same.length ? measure(same, signal) : undefined)),
+    findEntry(title, artist, key, signal).then(withTempo),
+  ])
+  signal.throwIfAborted()
+  if (listed.status === 'fulfilled' && listed.value.bpm) return { bpm: listed.value.bpm, sure: true, agree: 0, of: 0 }
+  if (measured.status === 'rejected') throw measured.reason
+  return measured.value
+}
+
+/** Recordings of this song by this artist, also when either was misspelled. */
+async function findRecordings(title: string, artist: string, signal: AbortSignal): Promise<{ same: Recording[]; by?: string; as?: string }> {
   const words = (text: string) => text.replace(/["\\]/g, ' ').trim()
   const query = `recording:"${words(title).replace(/\s+/g, ' ')}" AND artist:"${words(artist).replace(/^the\s+/i, '')}"`
   const { recordings = [] } = await get<{ recordings?: Recording[] }>(
@@ -244,7 +269,11 @@ async function askMusicBrainz(title: string, artist: string, signal: AbortSignal
   )
   // The search also finds Queen Latifah when asked for Queen.
   const exact = sameSong(recordings, title).filter((recording) => creditedAs(recording, artist))
-  const { same, by, as } = exact.length ? { same: exact, by: creditedAs(exact[0]!, artist), as: undefined } : await findNearly(title, artist, signal)
+  return exact.length ? { same: exact, by: creditedAs(exact[0]!, artist) } : findNearly(title, artist, signal)
+}
+
+async function askMusicBrainz(title: string, artist: string, signal: AbortSignal): Promise<Found> {
+  const { same, by, as } = await findRecordings(title, artist, signal)
   if (!same.length) return {}
   const [{ composer, busy }, bpm] = await Promise.all([
     findComposer(same.slice(0, 3), signal),
@@ -296,10 +325,12 @@ async function findComposer(recordings: Recording[], signal: AbortSignal): Promi
   return {}
 }
 
-async function findTempo(recordings: Recording[], signal: AbortSignal) {
+const findTempo = async (recordings: Recording[], signal: AbortSignal) => (await measure(recordings, signal))?.bpm
+
+async function measure(recordings: Recording[], signal: AbortSignal) {
   const studio = recordings.filter((recording) => !isLive(recording))
   // It takes no more than 25 at once.
   const ids = (studio.length ? studio : recordings).slice(0, 25).map((recording) => recording.id).join(';')
   const answer = await get<Tempos>(ACOUSTICBRAINZ, { recording_ids: ids, features: 'rhythm.bpm' }, signal)
-  return tempoFrom(Object.values(answer).flatMap((copies) => Object.values(copies).flatMap((c) => c?.rhythm?.bpm ?? [])))
+  return measuredTempo(Object.values(answer).flatMap((copies) => Object.values(copies).flatMap((c) => c?.rhythm?.bpm ?? [])))
 }

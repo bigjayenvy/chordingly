@@ -10,7 +10,8 @@ const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) 
 
 export function goToGoogle() {
   const kept = { state: random(), nonce: random() }
-  sessionStorage.setItem(KEPT, JSON.stringify(kept))
+  // Some pages ask for an account first. Google's answer leads back to the same one.
+  sessionStorage.setItem(KEPT, JSON.stringify({ ...kept, back: location.hash }))
   const query = new URLSearchParams({
     client_id: CLIENT_ID,
     redirect_uri: `${location.origin}/`,
@@ -33,11 +34,12 @@ export function takeAnswer(): Proof | false | undefined {
   if (!answer.has('id_token') && !(answer.has('error') && answer.has('state'))) return undefined
   history.replaceState(null, '', '#/account')
   try {
-    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as { state: string; nonce: string } | null
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as { state: string; nonce: string; back?: string } | null
     sessionStorage.removeItem(KEPT)
     const idToken = answer.get('id_token')
     // An answer we didn't ask for could sign someone in to a stranger's account.
     if (!kept || !idToken || answer.get('state') !== kept.state) return false
+    if (kept.back?.startsWith('#/')) history.replaceState(null, '', kept.back)
     const body = idToken.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')
     const said = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body), (c) => c.charCodeAt(0)))) as Record<string, unknown>
     if (said.nonce !== kept.nonce) return false

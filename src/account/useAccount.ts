@@ -129,6 +129,9 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     let busy = false
     let again = false
     let timer = 0
+    let toldEmpty = -1
+    /** A device that is gone left a key to nothing. */
+    let leftover = false
     const show = (by: Partial<Shown>) => setShown((old) => ({ ...old, ...by }))
 
     async function keep(next?: Kept) {
@@ -158,10 +161,11 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     /** Looks at the account and at what this device holds, and shows where things stand. */
     async function look() {
       if (!kept) return
-      const { check, number, toReview, ...info } = await ask<AccountInfo>('GET', '', kept.token)
+      const { check, empty, number, toReview, ...info } = await ask<AccountInfo>('GET', '', kept.token)
       // Before anything syncs, so that one account's never ends up in another.
       if (await profileOf(number)) changed.current()
       premium = info.premium !== false
+      leftover = Boolean(check && empty)
       show({ number, toReview, premium, plan: info.plan, sale: info.sale })
       const vault = kept.code ? await openVault(kept.code) : undefined
       if (check && vault && (await opens(vault, check))) {
@@ -175,7 +179,8 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
           // The account was set up again with another key.
           await keep({ token: kept.token, email: kept.email })
         }
-        show({ state: check ? 'locked' : 'new', code: undefined, email: kept.email, problem: '' })
+        // A key to nothing isn't worth asking for. Turning on sync makes a new one.
+        show({ state: check && !empty ? 'locked' : 'new', code: undefined, email: kept.email, problem: '' })
       }
     }
 
@@ -204,6 +209,15 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       return navigator.locks ? navigator.locks.request('chordingly-sync', run) : run()
     }
 
+    /** Only this device can see that there is nothing in the account but its list of devices. */
+    async function tellEmpty() {
+      const state = await records.loadState()
+      if (!open || !kept || !state || state.cursor === toldEmpty) return
+      if (Object.entries(state.known).some(([name, { json }]) => json && !name.startsWith('settings/device:'))) return
+      toldEmpty = state.cursor
+      await ask('PUT', '/empty', kept.token, { cursor: state.cursor })
+    }
+
     function syncNow() {
       if (!open || !kept) return
       if (busy) return void (again = true)
@@ -215,6 +229,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
         .then(syncOnce)
         .then((changedHere) => {
           show({ lastSync: Date.now(), problem: '' })
+          void tellEmpty().catch(() => {})
           if (changedHere) changed.current()
         }, failed)
         .finally(() => {
@@ -289,6 +304,8 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
         const code = makeCode()
         const check = await makeCheck(await openVault(code))
         try {
+          // The server refuses if there is something in the account after all.
+          if (leftover) await ask('DELETE', '/empty', kept!.token)
           await ask('PUT', '/check', kept!.token, { check })
         } catch (error) {
           // Another device was first.

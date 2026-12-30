@@ -24,6 +24,7 @@ const PATHS = {
   leave: 'M10 5H5v14h5M10 12h10M16.500 8.500 20 12l-3.500 3.500',
   link: 'M10 14a4 4 0 0 0 6 .500l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.500l-3 3a4 4 0 0 0 5.700 5.700L12 17',
   person: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.200 18.800C7 16.800 9.200 15.500 12 15.500s5 1.300 5.800 3.300',
+  crown: 'M4 8.500l4 3.500 4-6 4 6 4-3.500-1.500 9.500h-13z',
   playLine: 'M8 5.500v13l10.500-6.500z',
   star: 'M12 4l2.500 5.100 5.600.800-4 4 .900 5.600-5-2.700-5 2.700.900-5.600-4-4 5.600-.800z',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.200 16.200 21 21',
@@ -49,6 +50,14 @@ const PATHS = {
   mute: 'M12 4a2.500 2.500 0 0 1 2.500 2.500V11M9.500 9.500V11a2.500 2.500 0 0 0 4 2M6.500 11a5.500 5.500 0 0 0 9 4.200M12 16.500V20M5 5l14 14',
 }
 export type IconName = keyof typeof PATHS
+
+/** On whatever is part of premium. The link or button says so with `aria-description={IN_PREMIUM}`. */
+export const PremiumMark = () => (
+  <span className="premium-mark">
+    <Icon name="crown" />
+  </span>
+)
+export const IN_PREMIUM = 'Part of premium'
 
 export function Icon({ name, filled = name === 'play' }: { name: IconName; filled?: boolean }) {
   return (

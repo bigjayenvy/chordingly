@@ -1,6 +1,6 @@
 ## The short version
 
-Chordingly works without an account, and the songs you add stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **30 December 2026**.
+You can play songs in Chordingly without an account. To add your own you need one, and they still stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **30 December 2026**.
 
 - We don't show ads, sell your data, or use analytics or tracking tools.
 - We don't set cookies.
@@ -34,7 +34,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Open Chordingly | Your IP address and basic browser details, as with any website | To deliver the app and keep it secure |
 | Add a song's title and artist | The title and artist, to outside song databases. Never the words or chords | To suggest the composer, tempo and time signature |
 | Add a song from a link | A request for that file, to the site it is on | To open the file you asked for |
-| Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title | To show the same moment on your friends' screens |
+| Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title. Also your sign-in, to check that you have premium, which we don't keep with the group | To show the same moment on your friends' screens |
 | Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |
 | Sign in with Google | A sign-in proof from Google, which includes your email address and an account number | To check it is you |
 | Sign up with an email address | Your email address, which we pass to Resend to send you a code, and a scrambled form of your password | To check it is you |
@@ -45,7 +45,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 
 **Your account.** We use the sign-in proof or code once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number or your email address, so we can recognise you next time. If you use a password, your device scrambles it before sending it, and we scramble it again before we keep it. We never receive the password itself.
 
-**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code in a form we can read. When you approve a new device, your other device sends it the code through our server, locked so that only the new device can open it. We delete that message once it is used, or when the next device asks. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
+**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code in a form we can read. When you approve a new device, your other device sends it the code through our server, locked so that only the new device can open it. We delete that message once it is used, or when the next device asks. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, and your device tells us if they hold nothing but the list of your devices. We can't see what is in them. If you lose the code and all your devices, nobody can recover them.
 
 **Premium.** We store the number PayPal gives each payment, and its date. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
 
@@ -86,7 +86,7 @@ These services may handle data in countries other than yours, including the Unit
 
 You can do most things yourself in Chordingly, without asking us:
 
-- **Use it without an account.** Playing, adding songs and making a set-list need none.
+- **Play without an account.** Playing songs and following a group need none.
 - **Take back a published song** from that song's page.
 - **Delete your account** under Your account. This deletes your synced copies and published songs from our server. Songs on your devices stay there.
 - **Turn off the microphone** on a song's page or in the player.

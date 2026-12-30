@@ -35,13 +35,13 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 2. **Check:** `How to make a line slower or faster` opens the guide about bars, with a line to try it on. The link is on the first step too. Each time someone starts adding or editing a song it opens by itself, but not again between the steps, until `Do not show again` is ticked. Every line shows its bars. Show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. The line being edited opens in place, with its chords or words to type, its line type, its duration in bars, `Duplicate`, `Add New Line` and `Remove`. A chord can be added above the words. A section can be renamed, and duplicated with all its lines. A new line that is left empty goes away.
    At the top of this step and the two below, `Chords & lyrics`, `Song details` and `Tempo` lead straight to each.
 3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. When nothing has that exact name, ask MusicBrainz which artist is meant, as it knows other spellings, forgive one slip in five letters, and say which song the answer is for. A wrong artist or composer is replaced, with `Use what I typed` to undo it; naming only some of the writers isn't wrong. Saved songs that weren't looked up yet are looked up in the background, once, with another try each minute while the databases are busy, whenever nothing is being played or edited, and Song ready then says what was changed. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
-4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.  A song has one tempo. Only the bars of a line make it slower or faster.
+4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM. `Check the tempo online` asks the song databases, and changes the tempo only when they are sure: it is listed, or at least three measurements and more than half agree. Otherwise it offers what it found, and a web search. A song has one tempo. Only the bars of a line make it slower or faster.
 5. Save on the device and open Song ready.
 
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
 
 ### 3. Song ready
-Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it.
+Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it. All of it, down to `Play`, fits on a phone without scrolling.
 - Hide a credit row when it is empty.
 - Only who added a song can change its key and tempo, on its edit page. Any other song plays as it was made. A set can still have its own.
 
@@ -63,6 +63,7 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 | Tap a section | Jump to that section |
 | Slower / Faster, only in the player's own song | One bar more or less for the line that is lit, from 1 to 8. The song keeps its tempo and its place |
 | The small row at the bottom | `Start Again`, the other view, `Stop` and `Home`, each an icon above a word. Also `Tabs`, `Stop listening` and `Next song` when they apply |
+| − and + on top of the lit line, only in the player's own song | The same, without opening the controls. In Campfire and Sheet |
 | Type over the bars, only in the player's own song | The same for the line that was lit when typing began |
 | Either of these | Saved in the song at once, also from a set. In any other song the bars only show, and there is no `Slower` or `Faster` |
 | Space, or a page-turn pedal | Pause or resume |
@@ -171,7 +172,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Accounts and sync
 
-- **Optional.** Everything else works without an account. The menu leads to `Your account`.
+- **Needed to add songs and make set-lists.** Whoever opens one of those pages without an account gets `Sign in` there, with why, and then the page they came for. Playing songs, the demo and following a group need no account, and songs that were added before stay and can be played and edited.
 - **Signing in comes first.** Whoever opens `Your account` without being signed in gets `Sign in`, with `Sign up` beside it: an email address and a password first, and `Continue with Google` below. All of it shows on a phone without scrolling. Signing up, and `Forgot password?`, email 6 numbers that show the address is theirs. The code works once, for 10 minutes, and for five guesses. Until it is typed there is no account. The same person has one account either way, when Google itself looks after the address. A password has at least 8 characters. It is stretched on the device (PBKDF2, 600,000 rounds), so it never reaches the server, which scrambles it again with a salt. Five wrong ones lock the login for 15 minutes, and a new password opens it and signs other devices out. Email shows only once the server can send it. Until then the page has only Google and is called `Sign in or sign up`. A password opens the account, not the locked songs.
 - **Your account** shows a profile (photo, name, accent colour, theme), sync with the recovery code hidden until asked for, the player's devices, their music, the plan and the storage used. The accent colours only this page. `Sync over Wi-Fi only` shows only in browsers that can tell, which leaves out Safari.
 - **The old address:** chordingly.vercel.app sends everyone to the same page at chordingly.com. Whoever has songs or sets there first sees `Chordingly has moved`, with `Save a copy`, `Go to chordingly.com` and `Open my songs here for now`.
@@ -182,6 +183,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Unlocking a new device:** the owner chose approving with a tap on 30 December 2026. After signing in, the new device asks. Any other device of the player's that has Chordingly open shows `Unlock this iPhone?` with `Not me` and `Approve`, at the bottom of any screen but the player. Both show the same 4-digit number. An ask lasts 10 minutes, and only one device asks at a time. The recovery code passes through the server locked with a key that only the two devices have. The number comes from both devices' keys, and the new one commits to its key before it sees the other's, so a server that swapped a key would show different numbers.
 - **Recovery code:** 26 letters and digits, made on the first device. It is the key, so we can't recover it. It is the way in when no other device is at hand: a new device takes it by QR code or by typing. `I lost my code` deletes the locked copies and starts again with the songs on that device.
 - **Syncing** happens when the app opens, two seconds after a change, when the signal returns and every five minutes. When two devices changed the same thing, the later change wins. An edit made during a sync is never lost.
+- **Nothing to unlock:** a new device is asked to unlock only when something is locked in the account, such as a song, a set-list, a star or a name. The list of devices doesn't count. The devices say so, as the server can't see it. Otherwise it gets `Turn on sync`, which makes a new key.
 - **Signing out** keeps the songs on the device. **Deleting the account** deletes everything on the server.
 - Hidden until `src/account/google.ts` has a client id. `ON_LIVE_SITE` in that file turns accounts on for the live site.
 
@@ -199,13 +201,13 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Premium
 
-- **In premium:** sync, publishing a new song, and more than one set-list. Everything else is free, including leading and following a group.
+- **In premium:** sync, publishing a new song, leading `Play together`, and more than one set-list. Everything else is free, including following a group. A small crown stands on whatever is part of premium, and screen readers hear `Part of premium`.
 - **Free for everyone until 1 February 2027.** `CHARGE_FROM` in `src/premium/limits.ts` is that day, for the app and the server, and a test checks that the terms name the same one. Until then each part of premium carries a short note, and Home tells everyone what will change. If PayPal isn't set up for real money by then, the server keeps premium free.
 - **Price:** US$9 for one month. No trial, and nothing renews by itself.
 - **Paying** goes through PayPal, on its own page, which shows the form for a card first. The server makes each order with the account number, takes the payment once it is agreed to, and asks PayPal how it stands. Nothing the browser says about a payment counts. A payment that is paid back ends its month. Set up in `docs/payments.md`.
 - **On `Premium`** people see the price, and until when they have paid. Someone can pay for the next month from a week before the end, and loses no days. Home and Your account say so 3 days before the end and for a week after it. `Add songs by playing it` is listed as coming later, so nobody pays for what isn't there.
 - **Nobody loses anything.** Set-lists made before are kept and can be played and changed. When premium ends, changes wait on the device, and everything in the account can still be fetched. A published song stays up, and its writer can still correct it or take it back.
-- **The server holds the limits** on sync and publishing by itself. Set-lists are only on the device, so the app holds that one.
+- **The server holds the limits** on sync, publishing and leading a group by itself. Set-lists are only on the device, so the app holds that one.
 - **Without paying:** reviewers, and the accounts in `PREMIUM_ACCOUNTS` in `server/wrangler.jsonc`. They see no button to pay. Accounts in `TRY_BUYING` can buy before everyone else.
 - Hidden with accounts on the live site.
 

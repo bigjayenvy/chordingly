@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { hasAccounts, useAccount } from '../account/useAccount'
 import { PRICE } from '../premium/plan'
 import { isFree, usePremium } from '../premium/usePremium'
+import { PremiumMark } from './Icon'
 import { chargeDay, Subscribe } from './Subscribe'
 import { StepPage } from './AddSong'
 import { address } from './useRoute'
@@ -16,7 +17,9 @@ export function PartOfPremium({ why, children }: { why: string; children: ReactN
   if (!has) {
     return (
       <section className="publish-card" aria-label="Part of premium">
-        <h2 className="heading">This is part of premium</h2>
+        <h2 className="heading">
+          <PremiumMark /> This is part of premium
+        </h2>
         <p className="body muted">{why}</p>
         <a className="button label" href={address({ screen: 'premium' })}>
           See what's in premium
@@ -28,7 +31,7 @@ export function PartOfPremium({ why, children }: { why: string; children: ReactN
     <>
       {isFree() && (
         <p className="small muted credits">
-          <a href={address({ screen: 'premium' })}>Part of premium</a>. Free for everyone until {chargeDay()}.
+          <PremiumMark /> <a href={address({ screen: 'premium' })}>Part of premium</a>. Free for everyone until {chargeDay()}.
         </p>
       )}
       {children}
@@ -37,14 +40,14 @@ export function PartOfPremium({ why, children }: { why: string; children: ReactN
 }
 
 const FREE = [
-  'Play any song, and add as many as you like',
+  'Play any song',
+  'Add as many songs as you like, with a free account',
   'Chord shapes, keys and speed',
   'Pause by itself when you stop playing',
   'One set-list',
-  'Play together, as the leader or a friend',
   'Songs by other players',
 ]
-const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs you wrote', 'As many set-lists as you like']
+const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs you wrote', 'As many set-lists as you like', 'Lead Play together, and friends see your screen']
 /** Said plainly, so nobody pays for what isn't there yet. */
 const LATER = ['Add songs by playing it']
 
@@ -55,7 +58,9 @@ export function PremiumPage() {
     <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : isFree() ? `Free for everyone until ${chargeDay()}. After that it's US$${PRICE.month} a month.` : has ? 'You have premium. Thank you.' : `US$${PRICE.month} for one month at a time.`}>
       <Subscribe />
       <section>
-        <h2 className="heading">In premium</h2>
+        <h2 className="heading">
+          <PremiumMark /> In premium
+        </h2>
         <List items={PREMIUM} later={LATER} />
       </section>
       <section>

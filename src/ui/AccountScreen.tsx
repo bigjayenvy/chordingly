@@ -4,7 +4,7 @@ import { hasAccounts, useAccount } from '../account/useAccount'
 import type { Profile } from '../account/useProfile'
 import type { Theme } from '../theme/theme'
 import { Problem, TextField } from './AddSong'
-import { Icon } from './Icon'
+import { Icon, PremiumMark } from './Icon'
 import { Preferences, RowLink } from './Preferences'
 import { ProfileCard } from './ProfileCard'
 import { PlanReminder } from './Subscribe'
@@ -144,7 +144,9 @@ function SetUp() {
   const { busy, run, problem } = useWork()
   return (
     <section className="panel step">
-      <h2 className="heading">Turn on sync</h2>
+      <h2 className="heading">
+        Turn on sync <PremiumMark />
+      </h2>
       <p className="body muted">
         You'll get a recovery code. It's the only key to your songs, so keep it somewhere safe. We can't look it up for you.
       </p>
@@ -260,7 +262,7 @@ function Synced({ songs }: { songs: number }) {
   return (
     <section className="panel sync">
       <h2 className="heading with-icon">
-        <Icon name="cloud" /> Sync & Vault Security <Icon name="lock" />
+        <Icon name="cloud" /> Sync & Vault Security <Icon name="lock" /> <PremiumMark />
       </h2>
       <div className="fact">
         <Icon name={premium ? 'done' : 'clock'} />
@@ -385,7 +387,7 @@ function Leave() {
   if (asking === 'delete') {
     return (
       <Sure
-        question="Delete your account, everything synced to it and the songs you published? This also cancels premium. You can't undo this. Songs already on your devices stay there."
+        question="Delete your account, everything synced to it and the songs you published? Any premium you have left is lost. You can't undo this. Songs already on your devices stay there."
         yes="Delete account"
         onYes={deleteAccount}
         onNo={() => setAsking('')}

@@ -10,13 +10,13 @@ This summary is only a guide. The sections below are the agreement.
 
 ## Who this agreement is with
 
-These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We changed the part about premium on 31 December 2026. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
+These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We changed the parts about accounts and premium on 31 December 2026. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
 
 ## Using Chordingly
 
-You may use Chordingly for yourself, with friends, in lessons and at paid gigs. You need no account to play, add songs or make a set-list.
+You may use Chordingly for yourself, with friends, in lessons and at paid gigs. You need no account to play. To add songs or make a set-list you need one, and it's free.
 
-**Your account.** You need an account to sync or publish. You must be at least **13**. You sign in with Google, so keep your Google account secure. You are responsible for what is done with your account.
+**Your account.** You need an account to add songs, make set-lists, lead Play together, sync or publish. You must be at least **13**. Keep your password, or the Google account you sign in with, secure. You are responsible for what is done with your account.
 
 **Your recovery code.** This code is the only key to your synced songs. If you lose the code and all your devices, nobody can open those songs again, including us. Anyone who has both the code and your Google account can read them.
 
@@ -84,7 +84,7 @@ We may stop someone from publishing if they keep sending songs that aren't their
 
 ## Premium
 
-Sync, publishing and more than one set-list are part of premium. It is free for everyone until 1 February 2027. From that day, premium costs US$9 for one month.
+Sync, publishing, leading Play together and more than one set-list are part of premium. It is free for everyone until 1 February 2027. From that day, premium costs US$9 for one month.
 
 You pay once for each month. It doesn't renew by itself, and we never charge you again unless you pay again. You can pay for the next month from a week before the end, and it is added to the days you have left.
 

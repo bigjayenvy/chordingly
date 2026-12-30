@@ -62,7 +62,10 @@ test.describe('at the old address', () => {
   })
 
   test('whoever has songs there can take them along, or go on for now', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('chordingly-bars-guide', 'off'))
+    await page.addInitScript(() => {
+      localStorage.setItem('chordingly-bars-guide', 'off')
+      localStorage.setItem('no-account', 'on')
+    })
     // Nothing is saved yet, so ask to stay first.
     await page.addInitScript(() => sessionStorage.getItem('begun') || (sessionStorage.setItem('begun', 'yes'), sessionStorage.setItem('stays-here', 'yes')))
     await page.goto(`${OLD}#/add`)

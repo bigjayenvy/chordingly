@@ -24,7 +24,7 @@ export function useFollow(code: string): Following {
       if (time !== undefined) change({ shared: { ...sent, playback: { ...sent.playback, time } } })
     }
     const connection = new Connection(code, {
-      hello: { type: 'follow' },
+      hello: () => ({ type: 'follow' }),
       onOnline: (online) => change({ online }),
       onClock: show,
       onMessage: (message) => {

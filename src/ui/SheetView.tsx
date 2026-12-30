@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import type { Timeline } from '../player/timeline'
 import { StackedLine } from './StackedLine'
 
@@ -6,11 +6,13 @@ type Props = {
   timeline: Timeline
   current: number
   running: boolean
+  /** Stands above the current line. */
+  stepper?: ReactNode
   onLine: (index: number, event: MouseEvent) => void
 }
 
 /** The whole song, scrolled so the current line stays in the upper half. */
-export function SheetView({ timeline, current, running, onLine }: Props) {
+export function SheetView({ timeline, current, running, stepper, onLine }: Props) {
   const sheet = useRef<HTMLDivElement>(null)
   const currentLine = useRef<HTMLDivElement>(null)
 
@@ -41,6 +43,7 @@ export function SheetView({ timeline, current, running, onLine }: Props) {
                   data-testid={i === current ? 'line-now' : undefined}
                   onClick={(event) => onLine(i, event)}
                 >
+                  {i === current && stepper}
                   <StackedLine line={line} index={i} />
                 </div>
               ),

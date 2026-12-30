@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import type { Timeline } from '../player/timeline'
 import { StackedLine } from './StackedLine'
 
@@ -16,11 +16,13 @@ type Props = {
   popupHeight: number
   /** How long a line takes to slide in, in seconds. */
   slide: number
+  /** Stands above the current line. */
+  stepper?: ReactNode
   onLine: (index: number, event: MouseEvent) => void
 }
 
 /** Now and next. The current line is as large as fits. */
-export function CampfireView({ timeline, current, running, controlsHeight, popupHeight, slide, onLine }: Props) {
+export function CampfireView({ timeline, current, running, controlsHeight, popupHeight, slide, stepper, onLine }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const now = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLDivElement>(null)
@@ -60,12 +62,13 @@ export function CampfireView({ timeline, current, running, controlsHeight, popup
     const allFits = fits(low)
     // Better no next line than one cut in half by the controls.
     if (next.current) next.current.style.visibility = allFits || running ? '' : 'hidden'
-  }, [timeline, current, running, controlsHeight, popupHeight, resized])
+  }, [timeline, current, running, controlsHeight, popupHeight, resized, Boolean(stepper)])
 
   const following = timeline.lines[current + 1]
   return (
-    <div className="campfire" ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
+    <div className={stepper ? 'campfire with-stepper' : 'campfire'} ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
       <div className="campfire-now lyric-now line-box" ref={now} data-current data-testid="line-now" onClick={(event) => onLine(current, event)}>
+        {stepper}
         <div className="slide" key={current}>
           <StackedLine line={timeline.lines[current]!.line} index={current} />
         </div>

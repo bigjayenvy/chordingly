@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { mayLead, type AccountEnv } from './account'
 import { cleanName, cleanShared, type FromApp, type FromServer, type Shared } from '../../src/group/protocol'
 
 // Links the phones of a group. One Room for each group, which only its leader
@@ -13,7 +14,7 @@ const LONGEST_MESSAGE = 1000
 /** Far more than the app ever sends. */
 const MESSAGES_PER_10S = 100
 
-export class Room extends DurableObject {
+export class Room extends DurableObject<AccountEnv> {
   #heard = new Map<WebSocket, { since: number; count: number }>()
 
   async fetch() {
@@ -60,8 +61,9 @@ export class Room extends DurableObject {
     await this.#end()
   }
 
-  async #lead(socket: WebSocket, { secret, name }: { secret: unknown; name: unknown }) {
+  async #lead(socket: WebSocket, { secret, name, token }: { secret: unknown; name: unknown; token?: unknown }) {
     if (typeof secret !== 'string' || secret.length < 20) return socket.close(1008, 'No secret')
+    if (!(await mayLead(this.env, token))) return this.#tell(socket, { type: 'premium' })
     const kept = await this.#kept()
     if (kept && kept.secret !== secret) return this.#tell(socket, { type: 'taken' })
     // A leader who comes back leaves the old connection behind.

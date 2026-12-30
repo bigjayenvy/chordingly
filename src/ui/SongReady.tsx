@@ -8,7 +8,7 @@ import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
-import { Icon } from './Icon'
+import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { whatChanged } from './useLookup'
@@ -63,7 +63,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
   }
 
   return (
-    <main className="page ready">
+    <main className="page ready song-page">
       <button className="link label back" onClick={onBack}>
         Back
       </button>
@@ -131,8 +131,8 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         </a>
         {canPlayTogether && (canShare(song) || everyones) && (
           // Friends only have the copy that was published, so that is the one to play.
-          <a className="button label" href={address({ screen: 'together', id: canShare(song) ? song.id : everyones! })}>
-            <Icon name="together" /> Play together
+          <a className="button label" aria-description={IN_PREMIUM} href={address({ screen: 'together', id: canShare(song) ? song.id : everyones! })}>
+            <Icon name="together" /> Play together <PremiumMark />
           </a>
         )}
       </div>
@@ -153,8 +153,8 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
           <Icon name="edit" /> Edit
         </button>
         {hasAccounts && (
-          <a className="link label" aria-label="Publish song" href={address({ screen: 'publish', id })}>
-            <Icon name="publish" /> Publish
+          <a className="link label" aria-label="Publish song" aria-description={IN_PREMIUM} href={address({ screen: 'publish', id })}>
+            <Icon name="publish" /> Publish <PremiumMark />
           </a>
         )}
         <button className="link label" aria-label="Delete song" onClick={() => setAsking(true)}>

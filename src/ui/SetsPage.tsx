@@ -1,7 +1,9 @@
 import { songCount, type SetList } from '../songs/sets'
 import { canPlayTogether } from '../group/useGroup'
 import type { Theme } from '../theme/theme'
-import { Icon } from './Icon'
+import { FREE_SETS } from '../premium/limits'
+import { hasAccounts } from '../account/useAccount'
+import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
 import { TopBar } from './TopBar'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
@@ -23,6 +25,8 @@ export function SetLinks({ sets }: { sets: SetList[] }) {
 
 export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: Theme; onTheme: (theme: Theme) => void }) {
   useScreen('Set-lists')
+  // The first one is free.
+  const another = hasAccounts && sets.length >= FREE_SETS
   return (
     <main className="page ready">
       <TopBar at="lists" sets={sets.length} theme={theme} onTheme={onTheme} />
@@ -34,8 +38,8 @@ export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: The
         </p>
       </header>
       {sets.length > 0 && <SetLinks sets={sets} />}
-      <a className="button main label" href={address({ screen: 'new-set' })}>
-        <Icon name="plus" /> Make a set-list
+      <a className="button main label" aria-description={another ? IN_PREMIUM : undefined} href={address({ screen: 'new-set' })}>
+        <Icon name="plus" /> Make a set-list {another && <PremiumMark />}
       </a>
     </main>
   )

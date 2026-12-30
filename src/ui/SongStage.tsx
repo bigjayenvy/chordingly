@@ -1,8 +1,9 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import type { Shown } from '../player/preferences'
 import type { Timeline } from '../player/timeline'
 import type { Snapshot, Transport } from '../player/transport'
 import type { Song } from '../songs/types'
+import { BarsStepper } from './BarsStepper'
 import { CampfireView } from './CampfireView'
 import { LineTimer } from './LineTimer'
 import { SheetView } from './SheetView'
@@ -57,11 +58,28 @@ type StageProps = Playing & {
   controlsHeight: number
   popupHeight: number
   onLine: (index: number, event: MouseEvent) => void
+  /** Only for whoever made the song. */
+  onBars?: (line: number, bars: number) => void
 }
 
+/** Taps on the bars this soon after the song moved on were meant for the line before. */
+const TOO_SOON = 400
+
 /** The song itself, under a countdown while it counts in. */
-export function SongStage({ timeline, now, view, transport, controlsHeight, popupHeight, onLine }: StageProps) {
+export function SongStage({ timeline, now, view, transport, controlsHeight, popupHeight, onLine, onBars }: StageProps) {
   const running = isRunning(now)
+  const movedOn = useRef(-TOO_SOON)
+  const last = useRef(now.line)
+  useEffect(() => {
+    if (last.current !== now.line) movedOn.current = performance.now()
+    last.current = now.line
+  }, [now.line])
+  const stepper = onBars && now.status !== 'count-in' && now.status !== 'ended' && (
+    <BarsStepper
+      bars={timeline.lines[now.line]!.beats / timeline.beatsPerBar}
+      onChange={(bars) => performance.now() - movedOn.current > TOO_SOON && onBars(now.line, bars)}
+    />
+  )
   return (
     <div className="stage">
       {view === 'tabs' ? (
@@ -74,10 +92,11 @@ export function SongStage({ timeline, now, view, transport, controlsHeight, popu
           controlsHeight={controlsHeight}
           popupHeight={popupHeight}
           slide={30 / now.bpm}
+          stepper={stepper}
           onLine={onLine}
         />
       ) : (
-        <SheetView timeline={timeline} current={now.line} running={running} onLine={onLine} />
+        <SheetView timeline={timeline} current={now.line} running={running} stepper={stepper} onLine={onLine} />
       )}
       {/* In Tabs the first notes slide in while it counts, so nothing covers them. */}
       {now.status === 'count-in' && view !== 'tabs' && (

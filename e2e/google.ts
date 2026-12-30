@@ -8,7 +8,7 @@ export const CLIENT_ID = 'test-client'
 /** The person who approves songs in the tests. */
 export const REVIEWER = 'the-owner'
 /** People the limits hold for already, one for each test and kind of device. */
-export const FREE_PLAYERS = ['phone', 'desktop'].flatMap((on) => ['publish', 'server', 'pay', 'again', 'held', 'delete'].map((test) => `free-${test}-${on}`))
+export const FREE_PLAYERS = ['phone', 'desktop'].flatMap((on) => ['publish', 'server', 'pay', 'again', 'held', 'lead', 'delete'].map((test) => `free-${test}-${on}`))
 export const accountNumber = (person: string) => createHash('sha256').update(`google:${person}`).digest('hex')
 
 /** Called by the Playwright config, before the server starts. */

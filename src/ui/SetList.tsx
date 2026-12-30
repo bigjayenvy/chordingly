@@ -19,6 +19,7 @@ import { Choice, Problem, StepPage, TextField } from './AddSong'
 import { PEDAL_KEYS } from './Player'
 import { FREE_SETS } from '../premium/limits'
 import { PartOfPremium } from './Premium'
+import { IN_PREMIUM, PremiumMark } from './Icon'
 import { SlowerFaster } from './SlowerFaster'
 import { useDragOrder } from './useDragOrder'
 import { address, goTo, replaceWith } from './useRoute'
@@ -227,8 +228,8 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
         </button>
       )}
       {canPlayTogether && ready.length > 0 && (
-        <a className="button label" href={address({ screen: 'set', setId: set.id, step: 'together' })}>
-          Play together
+        <a className="button label" aria-description={IN_PREMIUM} href={address({ screen: 'set', setId: set.id, step: 'together' })}>
+          Play together <PremiumMark />
         </a>
       )}
       <a

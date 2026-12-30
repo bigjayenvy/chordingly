@@ -53,6 +53,32 @@ const digest = async (text: string) => hex(await crypto.subtle.digest('SHA-256',
 export const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 export const refuse = (status: number, error: string) => answer({ error }, status)
 
+// Nobody loses premium before they can pay for it.
+const isFreeForAll = (env: AccountEnv) => env.TEST_FREE === 'yes' || isFreeOn(Date.now()) || !canSell(env) || !isLive(env)
+
+/** What someone may do, whatever they paid. */
+function rightsOf(env: AccountEnv, userId: string) {
+  const isIn = (list = '') => list.split(' ').includes(userId)
+  const reviewer = isIn(env.REVIEWERS) || isIn(env.TEST_REVIEWERS)
+  const limited = isIn(env.TEST_LIMITED)
+  // Given to them, so there is nothing for them to buy.
+  const given = reviewer || isIn(env.PREMIUM_ACCOUNTS)
+  return { isIn, reviewer, limited, given, free: (isFreeForAll(env) && !limited) || given }
+}
+const hasPaid = async (env: AccountEnv, mine: DurableObjectStub<Account>) =>
+  planOf((await mine.payments(!isLive(env))).paid, Date.now())?.state === 'paid'
+
+const TOKEN = /^([0-9a-f]{64})\.([0-9a-f]{64})$/
+
+/** Whether someone may lead a group, which is part of premium. */
+export async function mayLead(env: AccountEnv, token: unknown): Promise<boolean> {
+  const [, userId, secret] = (typeof token === 'string' && token.match(TOKEN)) || []
+  if (!userId || !secret) return isFreeForAll(env)
+  if (rightsOf(env, userId).free && isFreeForAll(env)) return true
+  const mine = account(env, userId)
+  return (await mine.isSignedIn(await digest(secret))) && (rightsOf(env, userId).free || (await hasPaid(env, mine)))
+}
+
 /** Everything under /account. */
 export async function handleAccount(request: Request, env: AccountEnv): Promise<Response> {
   const what = `${request.method} ${new URL(request.url).pathname}`
@@ -128,17 +154,10 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   const mine = account(env, userId)
   if (!(await mine.isSignedIn(session))) return refuse(401, 'Not signed in')
 
-  const isIn = (list = '') => list.split(' ').includes(userId)
-  const reviewer = isIn(env.REVIEWERS) || isIn(env.TEST_REVIEWERS)
-  const limited = isIn(env.TEST_LIMITED)
-  // Given to them, so there is nothing for them to buy.
-  const given = reviewer || isIn(env.PREMIUM_ACCOUNTS)
-  // Nobody loses premium before they can pay for it.
-  const forAll = env.TEST_FREE === 'yes' || isFreeOn(Date.now()) || !canSell(env) || !isLive(env)
-  const free = (forAll && !limited) || given
-  const premium = free || planOf((await mine.payments(!isLive(env))).paid, Date.now())?.state === 'paid'
+  const { isIn, reviewer, limited, given, free } = rightsOf(env, userId)
+  const premium = free || (await hasPaid(env, mine))
   // While it is free for all, only for those who try it out.
-  const selling = canSell(env) && !given && (limited || isIn(env.TRY_BUYING) || !forAll)
+  const selling = canSell(env) && !given && (limited || isIn(env.TRY_BUYING) || !isFreeForAll(env))
   const shelf = theShelf(env)
   const [, source] = what.match(/^DELETE \/account\/published\/([\w-]{1,64})$/) ?? []
   if (source) {
@@ -168,6 +187,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       const { plan, held } = await lookAtPayPal(env, mine, userId)
       return answer({
         check: await mine.check(),
+        ...((await mine.isEmpty()) && { empty: true }),
         number: userId,
         premium: free || plan?.state === 'paid',
         ...(plan && !given && { plan }),
@@ -235,6 +255,14 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     case 'POST /account/sign-out':
       await mine.signOut(session)
       return answer({})
+    case 'PUT /account/empty': {
+      const { cursor } = (await body()) ?? {}
+      if (typeof cursor !== 'number') return refuse(400, 'Not understood')
+      await mine.setEmpty(cursor)
+      return answer({})
+    }
+    case 'DELETE /account/empty':
+      return (await mine.startAgainIfEmpty()) ? answer({}) : refuse(409, 'Not empty')
     case 'DELETE /account/songs':
       await mine.startAgain()
       return answer({})
@@ -574,10 +602,32 @@ export class Account extends DurableObject<AccountEnv> {
     return [(await this.ctx.storage.get<Payment[]>('months')) ?? [], (await this.ctx.storage.get<Waiting>('orders')) ?? []]
   }
 
+  #latest = () => this.#sql.exec<{ rev: number }>('SELECT COALESCE(MAX(rev), 0) AS rev FROM items').one().rev
+
+  /**
+   * A device says that only the list of devices is locked here, up to this
+   * version. Only they can tell. Anything newer undoes it.
+   */
+  async setEmpty(cursor: number) {
+    if (cursor === this.#latest()) await this.ctx.storage.put('empty-at', cursor)
+  }
+
+  /** Nothing would be lost by starting again. */
+  async isEmpty(): Promise<boolean> {
+    const latest = this.#latest()
+    return latest === 0 || (await this.ctx.storage.get('empty-at')) === latest
+  }
+
+  async startAgainIfEmpty(): Promise<boolean> {
+    if (!(await this.isEmpty())) return false
+    await this.startAgain()
+    return true
+  }
+
   /** For someone who lost their code. The account stays, empty. */
   async startAgain() {
     this.#sql.exec('DELETE FROM items')
-    await this.ctx.storage.delete('check')
+    await this.ctx.storage.delete(['check', 'empty-at'])
   }
 
   async deleteAll() {
