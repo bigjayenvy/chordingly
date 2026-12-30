@@ -41,6 +41,7 @@ import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { lookupKey } from './songs/lookup'
 import { withBars } from './songs/bars'
+import { useMyPublished } from './published/useMyPublished'
 import { useCheckSongs } from './ui/useCheckSongs'
 import { UnlockRequest } from './ui/UnlockRequest'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
@@ -118,6 +119,9 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   useEffect(() => {
     if (atHome) refreshList()
   }, [atHome, refreshList])
+  // To its writer a published song is one song: their own copy, when it is here.
+  const myPublished = useMyPublished(atHome ? 'home' : route.screen === 'song' ? route.id : '')
+  const twice = new Set(ownSongs.flatMap((s) => myPublished[s.id] ?? []))
   // Its newest version, but never while it is being played.
   const looking = route.screen === 'song' ? route.id : opening
   useEffect(() => {
@@ -267,6 +271,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         screen={route.screen}
         started={started === song.id}
         onStart={(yes) => setStarted(yes ? song.id : undefined)}
+        everyones={myPublished[song.id]}
         onDevice={(id) => ownSongs.some((s) => s.id === id)}
         onEditHere={editHere}
         own={
@@ -294,10 +299,10 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (!played) return null
   return (
     <Home
-      songs={songs}
+      songs={songs.filter((s) => !twice.has(s.id))}
       sets={sets.all.length}
       demo={demoSong}
-      published={published.list}
+      published={published.list.filter((s) => !twice.has(s.id))}
       query={query}
       onQuery={setQuery}
       onPlay={setStarted}
@@ -341,10 +346,12 @@ function SongScreens(props: {
   started: boolean
   onStart: (started: boolean) => void
   own: OwnSongActions | false
+  /** The id of the copy everyone has, when this is the writer's own. */
+  everyones?: string
   onDevice: (id: string) => boolean
   onEditHere: (published: Song, source: string) => Promise<void>
 }) {
-  const { song, screen, started, onStart, own, onDevice, onEditHere } = props
+  const { song, screen, started, onStart, own, everyones, onDevice, onEditHere } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
 
   useEffect(() => {
@@ -395,6 +402,7 @@ function SongScreens(props: {
       song={song}
       saved={saved.preferences}
       own={own}
+      everyones={everyones}
       onDevice={onDevice}
       onEditHere={onEditHere}
       onPlay={play}
