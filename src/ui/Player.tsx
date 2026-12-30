@@ -5,6 +5,7 @@ import { addPlay, saveListening, saveTabs, saveView, type Shown, type SongPrefer
 import { useListening } from '../listen/useListening'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
+import { withBars } from '../songs/bars'
 import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { ChordPopup } from './ChordPopup'
@@ -25,18 +26,20 @@ type Props = {
   saved: SongPreferences
   playNow: boolean
   onPlayed: () => void
-  onTempo: (bpm: number) => void
+  /** Only for the player's own song: keeps how long a line lasts. */
+  onBars?: (line: number, bars: number) => void
   /** Only in a set: goes on to the next song. */
   onNext?: () => void
   onStop: () => void
 }
 
-export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTempo, onNext, onStop }: Props) {
-  // As it was when it was opened. A new speed is saved to the song while it
+export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, onStop }: Props) {
+  // As it was when it was opened. A longer line is saved to the song while it
   // plays, and that must not start it over.
   const [original] = useState(given)
   const song = useMemo(() => transposeSong(original, saved.key), [original, saved.key])
-  const { timeline, transport, now } = useTransport(song, saved.bpm)
+  const { timeline, transport, now, change } = useTransport(song, saved.bpm)
+  const [latest, setLatest] = useState(song)
   const [view, setView] = useState(saved.view)
   const withTab = hasTab(song)
   const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
@@ -127,7 +130,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTem
   })
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    // Typing a speed moves the cursor, not the song.
+    // Typing a number moves the cursor, not the song.
     if (event.target instanceof HTMLInputElement) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     // Space on a focused button presses that button, except on a chord, where
@@ -164,10 +167,11 @@ export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTem
     transport.goToLine(index)
   }
 
-  function onTempo(change: 'slower' | 'faster' | number) {
-    if (typeof change === 'number') transport.setBpm(change)
-    else transport[change]()
-    keepTempo(transport.songBpm)
+  function changeBars(line: number, bars: number) {
+    const next = withBars(latest, line, bars)
+    setLatest(next)
+    change(next)
+    onBars!(line, bars)
   }
 
   function showTabs(on: boolean) {
@@ -227,7 +231,8 @@ export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTem
         visible={(visible || menu || typing) && !counting}
         menu={menu}
         status={now.status}
-        bpm={now.bpm}
+        line={now.line}
+        bars={timeline.lines[now.line]!.beats / timeline.beatsPerBar}
         heardStop={heardStop}
         listening={listening}
         onStopListening={() => {
@@ -240,7 +245,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onTempo: keepTem
         tabs={withTab ? tabs : undefined}
         onTabs={showTabs}
         transport={transport}
-        onTempo={onTempo}
+        onBars={onBars && changeBars}
         onTyping={(on) => {
           setTyping(on)
           // From here it fades again, as after any other use.

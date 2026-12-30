@@ -117,17 +117,13 @@ test('plays the whole set without a touch between a song and the next screen', a
   await expect(link(page, 'Make a set-list')).toBeVisible()
 })
 
-test('a song can be skipped, and a new speed stays with the set', async ({ page }) => {
+test('a song can be skipped, and only the player\'s own can be changed there', async ({ page }) => {
   await startSet(page)
   await page.keyboard.press('PageDown')
   await page.clock.runFor(50)
-  await button(page, 'Slower').click()
-  await page.clock.runFor(50)
-  await expect(page.locator('.bpm input')).toHaveValue('78')
+  await expect(button(page, 'Slower')).toHaveCount(0)
   await button(page, 'Next song').click()
   await expect(page.getByText('Friday at the beach, 1 of 3 done')).toBeVisible()
-  await button(page, 'See the whole set').click()
-  await expect(page.getByText('Key of G, 78 BPM')).toBeVisible()
 })
 
 test('a song can go into a set from its own page, and leaves with the song', async ({ page }) => {

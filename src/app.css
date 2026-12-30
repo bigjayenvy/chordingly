@@ -2381,7 +2381,7 @@ button.song {
   gap: var(--space-3);
 }
 
-.bpm {
+.bars {
   display: flex;
   flex: none;
   align-items: center;
@@ -2390,7 +2390,7 @@ button.song {
   color: var(--ink);
 }
 
-.bpm input {
+.bars input {
   width: 3.6em;
   min-height: var(--space-12);
   border: 1px solid var(--line);

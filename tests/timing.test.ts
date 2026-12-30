@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildTimeline, lengthInSeconds, usualBars } from '../src/player/timeline'
 import { MAX_BPM, MIN_BPM, Transport } from '../src/player/transport'
+import { withBars } from '../src/songs/bars'
 import { librarySongs } from '../src/songs/library'
 import type { Song } from '../src/songs/types'
 
@@ -69,8 +70,6 @@ describe('the fill along a line', () => {
     expect(t.lineProgress()).toBeCloseTo(0.25)
     t.pause()
     clock += 9000
-    expect(t.lineProgress()).toBeCloseTo(0.25)
-    t.setBpm(60)
     expect(t.lineProgress()).toBeCloseTo(0.25)
   })
 
@@ -229,30 +228,67 @@ describe('jumping', () => {
 })
 
 describe('tempo', () => {
-  it('changes by 2 BPM and stays within limits', () => {
-    const t = start(song())
-    t.faster()
-    t.faster()
-    t.slower()
-    expect(t.snapshot().bpm).toBe(122)
-    t.setBpm(0)
-    expect(t.snapshot().bpm).toBe(MIN_BPM)
-    t.setBpm(9999)
-    expect(t.snapshot().bpm).toBe(MAX_BPM)
-    t.setBpm(NaN)
-    expect(t.snapshot().bpm).toBe(MAX_BPM)
+  it('stays within limits', () => {
+    for (const [bpm, kept] of [[1, MIN_BPM], [120, 120], [9999, MAX_BPM]] as const) {
+      expect(new Transport(buildTimeline(song()), bpm, () => clock).snapshot().bpm).toBe(kept)
+    }
+  })
+})
+
+describe('a line made longer or shorter while playing', () => {
+  // Each line has two bars of four beats, and lasts 4 seconds.
+  const change = (t: Transport, s: Song, line: number, bars: number) => {
+    const next = withBars(s, line, bars)
+    t.setTimeline(buildTimeline(next))
+    return next
+  }
+
+  it('changes that line only, whichever section it is in', () => {
+    const bars = (s: Song) => s.sections.flatMap((section) => section.lines.map((line) => line.bars))
+    expect(bars(withBars(song(), 1, 3))).toEqual([undefined, 3, undefined, undefined, undefined, undefined])
+    expect(bars(withBars(song(), 5, 1))).toEqual([undefined, undefined, undefined, undefined, undefined, 1])
   })
 
-  it('keeps the place in the line', () => {
+  it('keeps the place in the line, and the next one comes later or sooner', () => {
     const t = start(song())
     t.play()
-    clock += COUNT_IN + 2000 // Halfway through line 0.
-    t.setBpm(60)
-    expect(t.snapshot()).toMatchObject({ line: 0, beat: 0 })
-    clock += 3999 // The other half now takes 4 seconds.
-    expect(t.snapshot().line).toBe(0)
-    clock += 1
+    clock += COUNT_IN + 5000 // Two beats into line 1.
+    const longer = change(t, song(), 1, 3)
+    expect(t.snapshot()).toMatchObject({ status: 'playing', line: 1, beat: 2 })
+    clock += 4999
     expect(t.snapshot().line).toBe(1)
+    clock += 1
+    expect(t.snapshot()).toMatchObject({ line: 2, beat: 0 })
+    // A line that is over already leaves this one alone.
+    clock += 1000
+    change(t, longer, 0, 8)
+    expect(t.snapshot()).toMatchObject({ line: 2, beat: 2 })
+  })
+
+  it('goes on to the next line when this one is now over', () => {
+    const t = start(song())
+    t.play()
+    clock += COUNT_IN + 3000 // Into the second bar of line 0.
+    change(t, song(), 0, 1)
+    expect(t.snapshot()).toMatchObject({ status: 'playing', line: 1, beat: 0 })
+  })
+
+  it('leaves a count-in and a paused song as they are', () => {
+    const t = start(song())
+    t.goToLine(2)
+    const s = change(t, song(), 1, 5)
+    expect(t.snapshot()).toMatchObject({ status: 'paused', line: 2 })
+    t.play()
+    clock += 1500
+    change(t, s, 0, 4)
+    expect(t.snapshot()).toMatchObject({ status: 'count-in', line: 2, count: 3 })
+    clock += 2500
+    expect(t.snapshot()).toMatchObject({ status: 'playing', line: 2, beat: 0 })
+    // Paused past the new end, so it starts that line again.
+    clock += 3000
+    t.pause()
+    change(t, s, 2, 1)
+    expect(t.snapshot()).toMatchObject({ status: 'paused', line: 2, beat: 0 })
   })
 })
 

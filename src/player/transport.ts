@@ -124,25 +124,29 @@ export class Transport {
     if (section) this.goToLine(section.firstLine)
   }
 
-  /** Changes the speed from this moment and keeps the place in the line. */
-  setBpm(bpm: number) {
-    if (!Number.isFinite(bpm)) return
+  /**
+   * Goes on with the same lines, some of them longer or shorter. The song keeps
+   * its place in the line. In a line that is now over, it goes on to the next.
+   */
+  setTimeline(next: Timeline) {
     this.#settle()
-    if (this.#status === 'running') {
-      const now = this.#now()
-      this.#beat = this.#position(now)
-      this.#time = now
+    const old = this.#timeline
+    const now = this.#now()
+    const running = this.#status === 'running'
+    const move = (beat: number) => {
+      const index = lineAt(old, beat)
+      const into = beat - (old.lines[index]?.start ?? 0)
+      const { start, beats } = next.lines[index] ?? { start: 0, beats: 0 }
+      return start + (into < beats ? into : running ? beats : 0)
     }
-    this.#bpm = clampBpm(bpm)
+    const position = this.#position(now)
+    const entry = move(this.#entry)
+    // The count-in leads to the same place as before, in the same time.
+    this.#beat = running && position < this.#entry ? entry - (this.#entry - position) : move(position)
+    this.#entry = entry
+    this.#time = now
+    this.#timeline = next
     this.#onChange?.()
-  }
-
-  slower() {
-    this.setBpm(Math.round(this.#bpm) - BPM_STEP)
-  }
-
-  faster() {
-    this.setBpm(Math.round(this.#bpm) + BPM_STEP)
   }
 
   snapshot(): Snapshot {

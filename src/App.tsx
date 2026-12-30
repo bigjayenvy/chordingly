@@ -40,6 +40,7 @@ import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { lookupKey } from './songs/lookup'
+import { withBars } from './songs/bars'
 import { useCheckSongs } from './ui/useCheckSongs'
 import { UnlockRequest } from './ui/UnlockRequest'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
@@ -165,13 +166,14 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   const busyWithSong = ['play', 'add', 'edit', 'set', 'together', 'publish'].includes(route.screen) || session !== undefined
   useCheckSongs(ownSongs, !busyWithSong, saveChecked)
 
-  /** From the player: the speed of the player's own song is part of the song. */
-  async function changeTempo(playing: Song, bpm: number) {
-    const changed = { ...playing, bpm }
-    // What was being edited has the old speed, so start from the song again.
+  /** From the player: how long one line of the player's own song lasts. */
+  async function changeBars(id: string, line: number, bars: number) {
+    const mine = ownSongs.find((s) => s.id === id)
+    if (!mine) return
+    const changed = withBars(mine, line, bars)
+    // What was being edited has the old bars, so start from the song again.
     setEdit(undefined)
-    setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
-    await clearTempo(changed.id)
+    setOwnSongs((own) => own.map((s) => (s.id === id ? changed : s)))
     // Without room to save, it still counts until the app is closed.
     await saveOwnSong(changed).catch(() => {})
   }
@@ -212,7 +214,10 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     )
   }
   if (route.screen === 'set' && set) {
-    return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong, published.songs)} />
+    return <SetScreens key={set.id} route={route} sets={sets} set={set} songs={[...ownSongs].sort(byTitle).concat(librarySongs, demoSong, published.songs)}
+        isOwn={(id) => ownSongs.some((s) => s.id === id)}
+        onBars={(id, line, bars) => void changeBars(id, line, bars)}
+      />
   }
   if (route.screen === 'unlock') return <Unlock code={route.code} />
   if (opening) return <OpeningSong state={published.missing[opening]} onAgain={() => open(opening)} />
@@ -273,7 +278,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
               setEdit({ id: song.id, draft: draftOf(transposeSong(song, key), bpm) })
               goTo({ screen: 'edit', id: song.id, step: 'check' })
             },
-            onTempo: (bpm) => void changeTempo(song, bpm),
+            onBars: (line, bars) => void changeBars(song.id, line, bars),
             onTyped: (use) => {
               const { typed, ...rest } = song
               const names = { ...rest, ...(use && typed) }
@@ -369,7 +374,7 @@ function SongScreens(props: {
         saved={saved.preferences}
         playNow={started}
         onPlayed={() => void addRecent(song.id)}
-        onTempo={own ? own.onTempo : () => {}}
+        onBars={own ? own.onBars : undefined}
         onStop={() => {
           if (started) history.back()
           else replaceWith({ screen: 'song', id: song.id })

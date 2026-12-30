@@ -144,45 +144,15 @@ test('the bar runs empty over each line, and starts full on the next', async ({ 
   expect(await left()).toBe(paused)
 })
 
-test('a speed can be typed, also while the song plays', async ({ page }) => {
-  await open(page)
+test("someone else's song shows its bars, and can't be changed", async ({ page }) => {
+  await open(page, 'amazing-grace')
   await page.keyboard.press('PageDown')
   await page.clock.runFor(50)
-  const speed = page.getByRole('textbox', { name: 'Speed in BPM' })
-  const enter = async (text: string, key = 'Enter') => {
-    await speed.click()
-    await page.keyboard.type(text)
-    await page.keyboard.press(key)
-    await page.clock.runFor(50)
-  }
-  await enter('120')
-  await expect(speed).toHaveValue('120')
-  await expect(page.locator('.player-details')).toContainText('120 BPM')
-  // Escape and an empty field change nothing. Too fast becomes the fastest.
-  await enter('75', 'Escape')
-  await expect(speed).toHaveValue('120')
-  await speed.fill('')
-  await speed.press('Enter')
-  await expect(speed).toHaveValue('120')
-  await enter('999')
-  await expect(speed).toHaveValue('300')
-
-  await button(page, 'Resume').click()
-  await pass(page, 4_000)
-  await expect(status(page)).toHaveAttribute('data-status', 'playing')
-  // On a phone the menu shows the controls, and with a mouse moving it does.
-  const menu = button(page, 'Menu')
-  if (await menu.isVisible()) await menu.click()
-  else await page.mouse.move(200, 200)
-  await speed.click()
-  // They stay while typing, and the arrows don't pause the song.
-  await page.clock.runFor(4_000)
-  await page.keyboard.press('ArrowLeft')
-  await speed.fill('60')
-  await page.keyboard.press('Enter')
-  await page.clock.runFor(50)
-  await expect(status(page)).toHaveAttribute('data-status', 'playing')
-  await expect(page.locator('.player-details')).toContainText('60 BPM')
+  await expect(page.locator('.bars')).toHaveText('4 bars')
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(button(page, 'Slower')).toHaveCount(0)
+  await expect(button(page, 'Faster')).toHaveCount(0)
+  await expect(button(page, 'Resume')).toBeVisible()
 })
 
 test('controls are hidden while playing, and a tap that pauses brings them back', async ({ page }) => {
@@ -213,7 +183,7 @@ test('a phone has a menu button that shows every control without pausing', async
   // It stays, unlike the controls a mouse brings back.
   await pass(page, 6_000)
   await expect(button(page, 'Stop')).toBeVisible()
-  await expect(button(page, 'Slower')).toBeVisible()
+  await expect(page.locator('.bars')).toBeVisible()
   await expect(status(page)).toHaveAttribute('data-status', 'playing')
   await button(page, 'Close').click()
   await pass(page, 3_100)
@@ -248,22 +218,6 @@ test('jumps to a section, and Resume counts in', async ({ page }) => {
   await button(page, 'Resume').click()
   await page.clock.runFor(50)
   await expect(status(page)).toHaveAttribute('data-status', 'count-in')
-})
-
-test("a new speed for someone else's song lasts while it is played", async ({ page }) => {
-  await open(page)
-  await page.keyboard.press('PageDown')
-  await page.clock.runFor(50)
-  await button(page, 'Slower').click()
-  await button(page, 'Slower').click()
-  await page.clock.runFor(50)
-  await expect(page.locator('.bpm input')).toHaveValue('88')
-  await button(page, 'Resume').click()
-  await page.clock.runFor(50)
-  await expect(page.locator('.player-details')).toContainText('88 BPM')
-  await page.reload()
-  await page.clock.runFor(50)
-  await expect(page.locator('.bpm input')).toHaveValue('92')
 })
 
 test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {

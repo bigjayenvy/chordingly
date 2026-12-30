@@ -56,7 +56,7 @@ test('every button has room around its words', async ({ page, context }) => {
   await expect(button(page, 'Start set')).toBeVisible()
   await check('set')
   await page.goto('/#/play/amazing-grace')
-  await expect(button(page, 'Slower')).toBeVisible()
+  await expect(button(page, 'Play')).toBeVisible()
   await check('player')
   await page.goto('/#/together/amazing-grace')
   await expect(button(page, 'Make a link')).toBeVisible()
