@@ -248,3 +248,30 @@ test('above a phone keyboard there is room for the search and its buttons', asyn
   await expect(page.getByRole('region', { name: 'Songs found' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Set-lists' })).toBeVisible()
 })
+
+test('the search box follows when a phone moves the page up for its keyboard', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto('/')
+  // What an iPhone reports: less room, and the page moved up without a word.
+  await page.evaluate(() => {
+    const seen = { height: 700, offsetTop: 0, pageTop: 0, addEventListener() {}, removeEventListener() {} }
+    Object.defineProperty(window, 'visualViewport', { value: seen })
+    ;(window as unknown as { seen: typeof seen }).seen = seen
+  })
+  await page.getByRole('searchbox').tap()
+  const list = page.getByRole('region', { name: 'Songs to choose from' })
+  const inSight = async (top: number, height: number) => {
+    await page.evaluate((now) => Object.assign((window as unknown as { seen: object }).seen, now), { height, offsetTop: top, pageTop: top })
+    await expect.poll(async () => Math.round((await page.getByRole('searchbox').boundingBox())!.y - top)).toBe(32)
+    const below = async () => {
+      const box = (await list.boundingBox())!
+      return top + height - box.y - box.height
+    }
+    await expect.poll(below).toBeLessThan(30)
+    expect(await below()).toBeGreaterThanOrEqual(0)
+  }
+  await inSight(0, 388)
+  await inSight(114, 388)
+  await inSight(0, 300)
+})

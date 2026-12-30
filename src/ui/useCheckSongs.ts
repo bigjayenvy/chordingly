@@ -4,11 +4,13 @@ import type { Song } from '../songs/types'
 
 /** Long enough not to get in the way of a screen that is opening. */
 const FIRST = 3000
+/** The databases are often busy for a while. */
+const AGAIN = 60_000
 
 /**
  * Looks up the player's own songs that weren't yet, one after the other, and
- * puts a wrong artist or composer right. A song that can't be reached now gets
- * another try when the app is next opened.
+ * puts a wrong artist or composer right. When that fails, the song gets another
+ * try after the others, and not before a minute has passed.
  */
 export function useCheckSongs(songs: Song[], active: boolean, onChecked: (song: Song) => Promise<void>) {
   const missed = useRef(new Set<string>())
@@ -42,5 +44,14 @@ export function useCheckSongs(songs: Song[], active: boolean, onChecked: (song: 
       clearTimeout(timer)
       stop.abort()
     }
-  }, [wanted, turn])
+  }, [wanted])
+  // Nothing left but those that failed.
+  useEffect(() => {
+    if (!active || wanted || !missed.current.size) return
+    const timer = setTimeout(() => {
+      missed.current.clear()
+      setTurn((n) => n + 1)
+    }, AGAIN)
+    return () => clearTimeout(timer)
+  }, [active, wanted, turn])
 }

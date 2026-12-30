@@ -45,24 +45,25 @@ export function SearchSongs({ songs, recent, suggested, morePlayers, query, onQu
   }, [open])
   const box = useRef<HTMLDivElement>(null)
   // The list fills the room that is left, above a phone's keyboard, and scrolls
-  // by itself. So the search box always stays in sight.
+  // by itself. An iPhone also moves the page up when its keyboard opens, and
+  // doesn't always say so. So look at each frame, and follow what can be seen.
   useEffect(() => {
     if (!open) return
-    const screen = window.visualViewport
-    const fit = () => {
-      // An iPhone moves the page up when its keyboard opens.
-      if (matchMedia(ON_A_PHONE).matches) window.scrollTo(0, 0)
-      const room = (screen?.height ?? innerHeight) + (screen?.offsetTop ?? 0) - box.current!.getBoundingClientRect().bottom
-      box.current!.style.setProperty('--room', `${Math.round(room)}px`)
+    const here = box.current!
+    const phone = matchMedia(ON_A_PHONE)
+    if (phone.matches) window.scrollTo(0, 0)
+    let last = ''
+    let frame = 0
+    const follow = () => {
+      frame = requestAnimationFrame(follow)
+      const { height = innerHeight, offsetTop = 0, pageTop = 0 } = window.visualViewport ?? {}
+      const shift = phone.matches ? Math.max(0, Math.round(pageTop)) : 0
+      if (here.style.getPropertyValue('--shift') !== `${shift}px`) here.style.setProperty('--shift', `${shift}px`)
+      const room = `${Math.round(offsetTop + height - here.getBoundingClientRect().bottom)}px`
+      if (room !== last) here.style.setProperty('--room', (last = room))
     }
-    // At once, and again when the rest of the page has stepped aside.
-    const page = new ResizeObserver(fit)
-    page.observe(document.body)
-    screen?.addEventListener('resize', fit)
-    return () => {
-      page.disconnect()
-      screen?.removeEventListener('resize', fit)
-    }
+    follow()
+    return () => cancelAnimationFrame(frame)
   }, [open])
   const typed = query.trim() !== ''
   const found = typed ? searchSongs(songs, query).slice(0, MOST) : suggested

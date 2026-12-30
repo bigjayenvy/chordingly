@@ -494,6 +494,7 @@ h1:focus-visible {
   }
 
   .home.searching .search-box {
+    top: var(--shift, 0);
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -506,11 +507,6 @@ h1:focus-visible {
 
   .search-box .search-close {
     display: flex;
-  }
-
-  /* So the last song can be moved clear of the buttons above the keyboard. */
-  .search-list {
-    padding-bottom: var(--space-16);
   }
 }
 
