@@ -1,12 +1,10 @@
 // Plays PayPal and the mail service for the tests, with the few answers the
-// server needs. A test can change a subscription with PUT /test/<id>, as time and
-// payments would, and read the last mail to someone with GET /test/mail?to=.
+// server needs. A test can change a payment with PUT /test/<id>, as time and
+// PayPal would, and read the last mail to someone with GET /test/mail?to=.
 import { createServer } from 'node:http'
 
 const PORT = 8790
-const subscriptions = new Map()
-const plans = new Map()
-const made = new Map()
+const orders = new Map()
 const mail = new Map()
 let count = 0
 const id = (start) => `${start}${String(++count).padStart(4, '0')}${Date.now().toString(36).toUpperCase()}`
@@ -29,27 +27,21 @@ createServer(async (request, response) => {
     mail.set(sent.to[0], sent)
     return send(200, { id: 'mail' })
   }
-  if (what === 'GET /test/plans') return send(200, [...plans.values()])
   const [, tested] = what.match(/^PUT \/test\/([\w-]+)$/) ?? []
   if (tested) {
-    subscriptions.set(tested, { ...subscriptions.get(tested), ...JSON.parse(text) })
-    return send(200, subscriptions.get(tested))
+    const order = orders.get(tested)
+    Object.assign((order.capture ??= {}), JSON.parse(text))
+    return send(200, order)
   }
-  if (what === 'GET /approve') {
-    const subscription = subscriptions.get(url.searchParams.get('id'))
-    const { return_url, cancel_url } = subscription.back
-    return send(200, `<h1>PayPal</h1><a href="/agree?id=${subscription.id}">Agree</a> <a href="${cancel_url}">Leave</a><!--${return_url}-->`, 'text/html')
+  if (what === 'GET /pay') {
+    const order = orders.get(url.searchParams.get('id'))
+    const { cancel_url } = order.payment_source.paypal.experience_context
+    return send(200, `<h1>PayPal</h1><a href="/agree?id=${order.id}">Pay</a> <a href="${cancel_url}">Leave</a>`, 'text/html')
   }
   if (what === 'GET /agree') {
-    const subscription = subscriptions.get(url.searchParams.get('id'))
-    const now = Date.now()
-    subscriptions.set(subscription.id, {
-      ...subscription,
-      status: 'ACTIVE',
-      start_time: new Date(now).toISOString(),
-      billing_info: { next_billing_time: new Date(now + 7 * 864e5).toISOString() },
-    })
-    response.writeHead(302, { location: `${subscription.back.return_url}&subscription_id=${subscription.id}` })
+    const order = orders.get(url.searchParams.get('id'))
+    order.status = 'APPROVED'
+    response.writeHead(302, { location: `${order.payment_source.paypal.experience_context.return_url}&token=${order.id}` })
     return response.end()
   }
   if (what === 'POST /v1/oauth2/token') {
@@ -57,33 +49,27 @@ createServer(async (request, response) => {
     return good ? send(200, { access_token: 'pass', expires_in: 3600 }) : send(401, {})
   }
   if (request.headers.authorization !== 'Bearer pass') return send(401, {})
-  const once = request.headers['paypal-request-id']
-  if (once && made.has(once)) return send(200, made.get(once))
-  const body = text ? JSON.parse(text) : {}
-  if (what === 'POST /v1/catalogs/products') {
-    made.set(once, { id: id('PROD-') })
-    return send(201, made.get(once))
+  const show = ({ capture, ...order }) => ({
+    ...order,
+    purchase_units: order.purchase_units.map((unit) => ({ ...unit, ...(order.status === 'COMPLETED' && { payments: { captures: [capture] } }) })),
+  })
+  if (what === 'POST /v2/checkout/orders') {
+    // PayPal wants this header with a way to pay.
+    if (!request.headers['paypal-request-id']) return send(400, {})
+    const order = { ...JSON.parse(text), id: id('ORDER'), status: 'PAYER_ACTION_REQUIRED' }
+    orders.set(order.id, order)
+    return send(200, { id: order.id, status: order.status, links: [{ rel: 'self', href: '' }, { rel: 'payer-action', href: `http://localhost:${PORT}/pay?id=${order.id}` }] })
   }
-  if (what === 'POST /v1/billing/plans') {
-    const plan = { ...body, id: id('P-') }
-    plans.set(plan.id, plan)
-    made.set(once, plan)
-    return send(201, plan)
-  }
-  if (what === 'POST /v1/billing/subscriptions') {
-    if (!plans.has(body.plan_id)) return send(422, {})
-    const subscription = { id: id('I-'), status: 'APPROVAL_PENDING', plan_id: body.plan_id, custom_id: body.custom_id, back: body.application_context }
-    subscriptions.set(subscription.id, subscription)
-    return send(201, { id: subscription.id, links: [{ rel: 'approve', href: `http://localhost:${PORT}/approve?id=${subscription.id}` }] })
-  }
-  const [, which, act] = url.pathname.match(/^\/v1\/billing\/subscriptions\/([\w-]+)(\/cancel)?$/) ?? []
-  const subscription = subscriptions.get(which)
-  if (!subscription) return send(404, {})
+  const [, which, act] = url.pathname.match(/^\/v2\/checkout\/orders\/([\w-]+)(\/capture)?$/) ?? []
+  const order = orders.get(which)
+  if (!order) return send(404, {})
   if (act) {
-    const { next_billing_time: _, ...info } = subscription.billing_info ?? {}
-    subscriptions.set(which, { ...subscription, status: 'CANCELLED', billing_info: info })
-    response.writeHead(204)
-    return response.end()
+    if (order.status === 'COMPLETED') return request.headers['paypal-request-id'] === order.once ? send(200, show(order)) : send(422, {})
+    if (order.status !== 'APPROVED') return send(422, {})
+    order.status = 'COMPLETED'
+    order.once = request.headers['paypal-request-id']
+    order.capture = { status: 'COMPLETED', create_time: new Date().toISOString(), amount: order.purchase_units[0].amount, ...order.capture }
+    return send(201, show(order))
   }
-  return send(200, subscription)
+  return send(200, show(order))
 }).listen(PORT)

@@ -11,8 +11,8 @@ import {
 } from '../../src/account/protocol'
 import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
 import { FREE_FOR_ALL } from '../../src/premium/limits'
-import { isPaid, planOf, type Paid } from '../../src/premium/plan'
-import { cancelSubscription, canSell, isLive, readSubscription, startSubscription, type PayPalEnv } from './paypal'
+import { canPayNow, planOf, type Payment, type Plan } from '../../src/premium/plan'
+import { canSell, isLive, settleOrder, startOrder, type PayPalEnv } from './paypal'
 import { canEmail, cleanEmail, CODE_MINUTES, sendCode, type EmailEnv } from './email'
 import { whoSignedIn, type SignInEnv } from './google'
 import type { Shelf } from './shelf'
@@ -128,8 +128,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   const reviewer = isIn(env.REVIEWERS) || isIn(env.TEST_REVIEWERS)
   const limited = isIn(env.TEST_LIMITED)
   const free = (FREE_FOR_ALL && !limited) || reviewer || isIn(env.PREMIUM_ACCOUNTS)
-  let paid = await mine.paid()
-  const premium = free || isPaid(paid, Date.now())
+  const premium = free || planOf((await mine.payments(!isLive(env))).paid, Date.now())?.state === 'paid'
   // In test mode, and while it is free for all, only for those who try it out.
   const selling = canSell(env) && (reviewer || limited || (isLive(env) && !FREE_FOR_ALL))
   const shelf = theShelf(env)
@@ -157,16 +156,17 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   }
 
   switch (what) {
-    case 'GET /account':
-      if (canSell(env)) paid = await lookAtPayPal(env, mine, userId)
+    case 'GET /account': {
+      const { plan, held } = await lookAtPayPal(env, mine, userId)
       return answer({
         check: await mine.check(),
         number: userId,
-        premium: free || isPaid(paid, Date.now()),
-        ...(paid && { plan: planOf(paid, Date.now()) }),
-        ...(selling && { sale: { test: !isLive(env), again: paid !== undefined } }),
+        premium: free || plan?.state === 'paid',
+        ...(plan && { plan }),
+        ...(selling && { sale: { test: !isLive(env), ...(held && { held }) } }),
         ...(reviewer && { toReview: await shelf.waitingCount() }),
       } satisfies AccountInfo)
+    }
     case 'GET /account/published':
       return answer(await shelf.mine(userId))
     case 'POST /account/published': {
@@ -198,20 +198,17 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     }
     case 'POST /account/premium': {
       if (!selling) return refuse(404, 'Not for sale')
-      paid = await lookAtPayPal(env, mine, userId, true)
-      if (paid?.active) return refuse(409, 'Already paid')
+      const { plan, held } = await lookAtPayPal(env, mine, userId)
+      if (held || !canPayNow(plan, Date.now())) return refuse(409, 'Already paid')
       try {
-        const again = paid !== undefined
-        const { id, page } = await startSubscription(env, shelf, userId, request.headers.get('Origin')!, again)
-        await mine.expectPayment(id, again)
+        const { id, page } = await startOrder(env, userId, request.headers.get('Origin')!)
+        await mine.expectOrder(id, !isLive(env))
         return answer({ page })
       } catch (error) {
         console.error(String(error))
         return refuse(502, 'PayPal')
       }
     }
-    case 'DELETE /account/premium':
-      return (await stopPaying(env, mine, userId)) ? answer({}) : refuse(502, 'PayPal')
     case 'GET /account/unlock':
       return answer(await mine.asked())
     case 'POST /account/unlock': {
@@ -234,8 +231,6 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       await mine.startAgain()
       return answer({})
     case 'DELETE /account':
-      // Nobody may go on paying for an account that is gone.
-      if (!(await stopPaying(env, mine, userId))) return refuse(502, 'PayPal')
       await shelf.takeBack(userId)
       for (const way of await mine.ways()) await door(env, way).deleteAll()
       await mine.deleteAll()
@@ -244,49 +239,28 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   return refuse(404, 'Not found')
 }
 
-/** PayPal is asked again after this long, or once a payment should have come in. */
+/** PayPal is asked again after this long whether the last payment was paid back. */
 const FRESH = 6 * 60 * 60 * 1000
 
 /** Brings what we know about someone's payments up to date. */
-async function lookAtPayPal(env: AccountEnv, mine: DurableObjectStub<Account>, number: string, now = false): Promise<Paid | undefined> {
-  const { paid, checked, waiting } = await mine.payments()
-  try {
-    // Someone may have agreed twice, in two tabs. They pay for one.
-    let latest = paid
-    for (const { id, again } of waiting) {
-      const found = await readSubscription(env, id, number, again)
-      if (!found) continue
-      if (found.active && latest?.active) await cancelSubscription(env, id)
-      else latest = found
-      await mine.keepPayment(latest!, id)
+async function lookAtPayPal(env: AccountEnv, mine: DurableObjectStub<Account>, number: string): Promise<{ plan?: Plan; held: boolean }> {
+  const test = !isLive(env)
+  const { paid, checked, waiting } = await mine.payments(test)
+  const last = paid.at(-1)
+  const open = waiting.map(({ id }) => id)
+  if (last && planOf(paid, Date.now())?.state === 'paid' && Date.now() - checked > FRESH) open.push(last.id)
+  if (canSell(env)) {
+    for (const id of open) {
+      try {
+        await mine.keepOrder(id, test, await settleOrder(env, id, number))
+      } catch (error) {
+        // PayPal can be away for a while. What we knew still counts.
+        console.error(String(error))
+      }
     }
-    if (latest !== paid) return latest
-    const due = paid?.active && (Date.now() - checked > FRESH || (paid.next !== undefined && paid.next < Date.now() && Date.now() - checked > 60_000))
-    if (paid && (due || now)) {
-      const found = await readSubscription(env, paid.id, number, paid.again)
-      if (found) await mine.keepPayment(found)
-      return found ?? paid
-    }
-  } catch (error) {
-    // PayPal can be away for a while. What we knew still counts.
-    console.error(String(error))
   }
-  return paid
-}
-
-/** Returns whether nothing more will be charged. */
-async function stopPaying(env: AccountEnv, mine: DurableObjectStub<Account>, number: string): Promise<boolean> {
-  const paid = canSell(env) ? await lookAtPayPal(env, mine, number, true) : undefined
-  if (!paid?.active) return !(await mine.paid())?.active
-  try {
-    await cancelSubscription(env, paid.id)
-    const now = await readSubscription(env, paid.id, number, paid.again)
-    await mine.keepPayment(now && !now.active ? now : { ...paid, active: false })
-    return true
-  } catch (error) {
-    console.error(String(error))
-    return false
-  }
+  const now = open.length ? await mine.payments(test) : { paid, waiting }
+  return { plan: planOf(now.paid, Date.now()), held: now.waiting.some(({ held }) => held) }
 }
 
 // Each way to sign in has a door of its own: an address, or a Google account.
@@ -376,7 +350,7 @@ function readSync(raw: Record<string, unknown> | undefined): SyncMessage | undef
 
 type Sessions = Record<string, number>
 /** Subscriptions that were begun, and perhaps never agreed to. */
-type Waiting = { id: string; again: boolean; at: number }[]
+type Waiting = { id: string; at: number; test: boolean; held?: boolean }[]
 
 export class Account extends DurableObject<AccountEnv> {
   #sql = this.ctx.storage.sql
@@ -552,29 +526,44 @@ export class Account extends DurableObject<AccountEnv> {
     return (await this.ctx.storage.get('sessions')) !== undefined
   }
 
-  paid() {
-    return this.ctx.storage.get<Paid>('paid')
-  }
-
-  async payments(): Promise<{ paid?: Paid; checked: number; waiting: Waiting }> {
-    const waiting = (await this.ctx.storage.get<Waiting>('waiting')) ?? []
+  /** What was paid, oldest first, and the orders PayPal hasn't answered for yet. */
+  async payments(test: boolean): Promise<{ paid: Payment[]; checked: number; waiting: Waiting }> {
+    const [paid, waiting] = await this.#orders()
     return {
-      paid: await this.paid(),
+      paid: paid.filter((one) => one.test === test),
       checked: (await this.ctx.storage.get<number>('paid-checked')) ?? 0,
-      // PayPal's page stops working long before this.
-      waiting: waiting.filter(({ at }) => Date.now() - at < DAY),
+      // PayPal's page stops working long before a day has gone by.
+      waiting: waiting.filter((one) => one.test === test && Date.now() - one.at < (one.held ? 30 : 1) * DAY),
     }
   }
 
-  async expectPayment(id: string, again: boolean) {
-    const { waiting } = await this.payments()
-    await this.ctx.storage.put('waiting', [...waiting.slice(-4), { id, again, at: Date.now() }])
+  async expectOrder(id: string, test: boolean) {
+    const [, waiting] = await this.#orders()
+    const held = waiting.filter((one) => one.held)
+    await this.ctx.storage.put('orders', [...held, ...waiting.filter((one) => !one.held).slice(-4), { id, test, at: Date.now() }])
   }
 
-  /** `arrived` is one that need not be waited for any more. */
-  async keepPayment(paid: Paid, arrived?: string) {
-    const { waiting } = await this.payments()
-    await this.ctx.storage.put({ paid, 'paid-checked': Date.now(), waiting: waiting.filter(({ id }) => id !== arrived) })
+  /** Writes down what PayPal says about an order. */
+  async keepOrder(id: string, test: boolean, said: Awaited<ReturnType<typeof settleOrder>>) {
+    const [paid, waiting] = await this.#orders()
+    const known = paid.some((one) => one.id === id)
+    if (known) await this.ctx.storage.put('paid-checked', Date.now())
+    if (!said) return
+    if (said.state === 'held') {
+      await this.ctx.storage.put('orders', waiting.map((one) => (one.id === id ? { ...one, held: true } : one)))
+      return
+    }
+    const others = paid.filter((one) => one.id !== id)
+    const next = said.state === 'paid' ? [...others, { id, time: said.time, test }] : others
+    await this.ctx.storage.put({
+      months: next.sort((a, b) => a.time - b.time),
+      orders: waiting.filter((one) => one.id !== id),
+      'paid-checked': Date.now(),
+    })
+  }
+
+  async #orders(): Promise<[Payment[], Waiting]> {
+    return [(await this.ctx.storage.get<Payment[]>('months')) ?? [], (await this.ctx.storage.get<Waiting>('orders')) ?? []]
   }
 
   /** For someone who lost their code. The account stays, empty. */

@@ -45,7 +45,7 @@ export function Preferences({ songs, signedIn }: { songs: number; signedIn: bool
       <h2 className="heading">Preferences</h2>
       <div className="panel">
         {signedIn && (
-          <RowLink name="Plan" value={plan && plan.state !== 'stopped' ? (plan.state === 'trial' ? 'Free trial' : 'Premium') : toReview !== undefined || (has && !FREE_FOR_ALL) ? 'Premium' : 'Free'} href={address({ screen: 'premium' })} />
+          <RowLink name="Plan" value={plan?.state === 'paid' || toReview !== undefined || (has && !FREE_FOR_ALL) ? 'Premium' : 'Free'} href={address({ screen: 'premium' })} />
         )}
         {signedIn && canTellWifi() && (
           <label className="row body">

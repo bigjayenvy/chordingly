@@ -1,55 +1,55 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useAccount } from '../account/useAccount'
-import { cameFromPayPal, forgetPayPal } from '../premium/comeBack'
-import { PRICE, reminder, type Plan } from '../premium/plan'
+import { cameFromPayPal, forgetPayPal, rememberUntil, untilBefore } from '../premium/comeBack'
+import { CHARGE_FROM, FREE_FOR_ALL } from '../premium/limits'
+import { canPayNow, PRICE, reminder, type Plan } from '../premium/plan'
 import { Problem } from './AddSong'
 import { address } from './useRoute'
 
 const day = (time: number) => new Date(time).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
 const TRIES = 10
 
-/** What someone pays now, and what comes next. */
-export function planText({ state, until, rises }: Plan): string {
-  const { first, after, firstMonths } = PRICE
-  switch (state) {
-    case 'trial':
-      return `Your free trial ends on ${day(until)}. After that it's US$${first} a month for ${firstMonths} months, and then US$${after} a month.`
-    case 'first':
-      return `You pay US$${first} a month until ${day(rises!)}, and US$${after} a month after that. Your next payment is on ${day(until)}.`
-    case 'full':
-      return `You pay US$${after} a month. Your next payment is on ${day(until)}.`
-    case 'ending':
-      return `You cancelled. You have premium until ${day(until)}, and won't be charged again.`
-    case 'stopped':
-      return 'Your premium has ended. Everything you made is still here.'
-  }
-}
+export const planText = ({ state, until }: Plan) =>
+  state === 'paid'
+    ? `You have premium until ${day(until)}. It doesn't renew by itself, so you won't be charged again unless you pay for another month.`
+    : `Your premium ended on ${day(until)}. Everything you made is still here.`
 
-/** Shown on Home and the account page shortly before someone pays more. */
+/** Shown on Home and the account page around the end of a month that was paid. */
 export function PlanReminder() {
-  const { plan } = useAccount()
+  const { plan, sale } = useAccount()
   const about = reminder(plan, Date.now())
-  if (!plan || !about) return null
-  const text =
-    about === 'trial'
-      ? `Your free trial ends on ${day(plan.until)}. Then it's US$${PRICE.first} a month.`
-      : `From ${day(plan.rises!)}, premium is US$${PRICE.after} a month.`
+  if (!plan || !about || !sale) return null
   return (
     <p className="body plan-reminder" role="note">
-      {text} <a href={address({ screen: 'premium' })}>Change or cancel</a>
+      {about === 'ends' ? `Your premium ends on ${day(plan.until)}.` : `Your premium ended on ${day(plan.until)}.`}{' '}
+      <a href={address({ screen: 'premium' })}>Pay for another month</a>
     </p>
   )
 }
 
-/** The button to PayPal, and what someone who paid can do. */
+/** For everyone, before premium stops being free. */
+export function ChargeNotice() {
+  if (!FREE_FOR_ALL || !CHARGE_FROM) return null
+  return (
+    <p className="body plan-reminder" role="note">
+      {chargeText(CHARGE_FROM)} <a href={address({ screen: 'premium' })}>See what's in premium</a>
+    </p>
+  )
+}
+
+export const chargeText = (from: string) =>
+  `From ${day(Date.parse(`${from}T12:00:00`))}, premium is US$${PRICE.month} a month. You keep every song and set-list you have, and nothing is charged unless you pay for it.`
+
+/** The button to PayPal, and until when someone has paid. */
 export function Subscribe() {
   const { state, plan, sale, call, refresh } = useAccount()
   const [came] = useState(cameFromPayPal)
+  // Paying early adds a month, so what counts is that the end has moved.
+  const [before] = useState(untilBefore)
   const [waiting, setWaiting] = useState(came === 'back')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
-  const [asking, setAsking] = useState(false)
-  const paying = plan && plan.state !== 'stopped' && plan.state !== 'ending'
+  const arrived = came === 'back' && Boolean(sale?.held || (plan && plan.until > before))
 
   // PayPal can take a few seconds to say that it is done.
   const look = useEffectEvent(async () => {
@@ -58,17 +58,17 @@ export function Subscribe() {
   const ready = state !== 'loading' && state !== 'out'
   useEffect(() => {
     forgetPayPal()
-    if (!waiting || !ready || paying) return
+    if (!waiting || !ready || arrived) return
     let tries = 0
     const timer = setInterval(() => {
       if (++tries > TRIES) {
         clearInterval(timer)
         setWaiting(false)
-        setProblem("PayPal hasn't told us yet. Nothing is lost: look here again in a few minutes.")
+        setProblem("PayPal hasn't confirmed a payment. If you did pay, look here again in a few minutes before you try again.")
       } else void look()
     }, 2000)
     return () => clearInterval(timer)
-  }, [waiting, ready, paying])
+  }, [waiting, ready, arrived])
 
   async function start() {
     if (busy) return
@@ -76,6 +76,7 @@ export function Subscribe() {
     setProblem('')
     try {
       const { page } = await call<{ page: string }>('POST', '/premium')
+      rememberUntil(plan?.until ?? 0)
       location.assign(page)
     } catch {
       setProblem("We couldn't open PayPal. Check your connection and try again.")
@@ -83,67 +84,35 @@ export function Subscribe() {
     }
   }
 
-  async function cancel() {
-    if (busy) return
-    setBusy(true)
-    setProblem('')
-    try {
-      await call('DELETE', '/premium')
-      setAsking(false)
-    } catch {
-      setProblem("We couldn't cancel just now, so your premium goes on. Try again, or cancel it in PayPal under Automatic payments.")
-    } finally {
-      setBusy(false)
-    }
-  }
-
   if (!plan && !sale) return null
+  const checking = waiting && !arrived
   return (
     <section className="panel step" aria-label="Your premium">
       {sale?.test && <p className="small muted">Test mode. No real money moves.</p>}
       {plan && <p className="body">{planText(plan)}</p>}
-      {waiting && !paying && (
+      {checking && (
         <p className="body" role="status">
           Waiting for PayPal…
         </p>
       )}
-      {came === 'left' && !plan && <p className="body">You left PayPal, so nothing was started and nothing is charged.</p>}
-      {sale && !paying && !waiting && (
+      {sale?.held && (
+        <p className="body" role="status">
+          PayPal is still checking your payment. Your premium starts by itself when it's done, so there's no need to pay again.
+        </p>
+      )}
+      {came === 'left' && <p className="body">You left PayPal, so nothing is charged.</p>}
+      {sale && !sale.held && !checking && canPayNow(plan, Date.now()) && (
         <>
           <p className="body">
-            {sale.again
-              ? `US$${PRICE.after} a month. The free trial and the lower price are for your first time.`
-              : `Free for ${PRICE.trialDays} days. Then US$${PRICE.first} a month for ${PRICE.firstMonths} months, and US$${PRICE.after} a month after that.`}
+            <strong>US${PRICE.month} a month.</strong> You pay for one month at a time.
           </p>
           <button type="button" className="button main label" aria-disabled={busy} onClick={() => void start()}>
-            {sale.again ? 'Get premium with PayPal' : 'Start free trial with PayPal'}
+            {busy ? 'One moment…' : `Pay US$${PRICE.month}`}
           </button>
           <p className="small muted">
-            It renews every month until you cancel, which you can do here at any time. Tax may be added. You pay on PayPal's own
-            page, and we never see your card.
+            By card or with PayPal, on PayPal's own page. We never see your card. It doesn't renew by itself.
           </p>
         </>
-      )}
-      {paying && !asking && (
-        <button type="button" className="link label back" onClick={() => setAsking(true)}>
-          Cancel premium
-        </button>
-      )}
-      {paying && asking && (
-        <div className="step" role="group" aria-label="Cancel premium">
-          <p className="body">
-            {plan.state === 'trial' ? "Cancel now? You won't be charged anything." : "Cancel now? You won't be charged again."} You keep
-            premium until {day(plan.until)}. Everything you made stays yours after that.
-          </p>
-          <div className="controls-main">
-            <button type="button" className="button label" autoFocus onClick={() => setAsking(false)}>
-              Keep premium
-            </button>
-            <button type="button" className="button label" aria-disabled={busy} onClick={() => void cancel()}>
-              Cancel it
-            </button>
-          </div>
-        </div>
       )}
       <Problem>{problem}</Problem>
     </section>
