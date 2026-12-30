@@ -5,19 +5,19 @@ import { addChord, addLine, duplicate, removeRows, rowsOfLine, setChords, setWor
 import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage, type SharedProps } from './AddSong'
-import { BarsGuide } from './BarsGuide'
+import { GuideLink } from './BarsGuide'
 import { Icon } from './Icon'
 import { LineEditor } from './LineEditor'
 import { StackedLine } from './StackedLine'
 
 const barsText = (bars: number) => `${bars} ${bars === 1 ? 'bar' : 'bars'}`
 
-type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void } & SharedProps
+type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void; onGuide: () => void } & SharedProps
 /** `focus` moves the cursor there, for new lines and for keyboards. */
 type Selected = { row: number; chord?: number; focus?: boolean }
 
 /** Shows what we read, and lets every chord and line be put right. */
-export function CheckSong({ draft, onDraft, onNext, steps, onDone }: Props) {
+export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Props) {
   const { rows, skippedTabs } = draft
   const [selected, setSelected] = useState<Selected>()
   const [problem, setProblem] = useState('')
@@ -294,7 +294,7 @@ export function CheckSong({ draft, onDraft, onNext, steps, onDone }: Props) {
         </>
       }
     >
-      <BarsGuide first />
+      <GuideLink onOpen={onGuide} />
       {cards.map(({ section, lines }, i) => (
         <section key={i} className="check-section">
           {section && (
