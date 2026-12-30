@@ -22,7 +22,7 @@ import { SongsPage } from './ui/SongsPage'
 import { useProfile } from './account/useProfile'
 import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
-import { OpeningSong, PlayersSongs, PublishSong, ReviewSongs } from './ui/Publish'
+import { OpeningSong, PublishSong, ReviewSongs } from './ui/Publish'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
 import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
@@ -107,7 +107,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', ...(showLegal ? ['terms', 'privacy'] : []), 'players', 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
   const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
   const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
@@ -116,8 +116,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
 
   const { refreshList, open } = published
   useEffect(() => {
-    if (atHome || route.screen === 'players') refreshList()
-  }, [atHome, route.screen, refreshList])
+    if (atHome) refreshList()
+  }, [atHome, refreshList])
   // Its newest version, but never while it is being played.
   const looking = route.screen === 'song' ? route.id : opening
   useEffect(() => {
@@ -193,7 +193,6 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   }
 
   const lists: Record<SongsList, Song[]> = {
-    everyone: [...librarySongs, ...published.songs, demoSong].sort(byTitle),
     recent: (played ?? []).flatMap(({ id }) => songs.find((s) => s.id === id) ?? []),
     starred: songs.filter((s) => stars.stars?.has(s.id)).sort(byTitle),
     own: [...ownSongs].sort(byTitle),
@@ -224,7 +223,6 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'review') return <ReviewSongs />
   if ((route.screen === 'terms' || route.screen === 'privacy') && showLegal) return <LegalText page={route.screen} />
   if (route.screen === 'premium') return <PremiumPage />
-  if (route.screen === 'players') return <PlayersSongs list={published.list} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
   if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
   if (route.screen === 'songs') {
@@ -252,7 +250,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         theme={theme}
         onTheme={changeTheme}
         sets={sets.all.length}
-        songs={{ everyone: lists.everyone.length, recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
+        songs={{ recent: lists.recent.length, starred: lists.starred.length, own: lists.own.length }}
         synced={synced}
         onRestored={onRestored}
       />

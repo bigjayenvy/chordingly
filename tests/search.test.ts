@@ -20,6 +20,16 @@ it('ignores accents, apostrophes and punctuation', () => {
   for (const query of ['dont go', 'don’t', 'go senora', 'SEÑORA']) expect(titles(query, own)).toHaveLength(1)
 })
 
+it('finds a title of one or two letters first, and nothing in the middle of words', () => {
+  const oo = { ...demoSong, title: 'Oo', composer: 'Sam' }
+  const u = { ...demoSong, title: 'U', composer: 'Kit' }
+  const list = [...songs, oo, u]
+  expect(titles('o', list)).toEqual(['Oh My Darling, Clementine', 'Oh! Susanna', 'Oo', 'Home on the Range'])
+  expect(titles('oo', list)[0]).toBe('Oo')
+  expect(titles('u', list)[0]).toBe('U')
+  expect(titles('u', songs).every((title) => !title.includes('Susanna'))).toBe(true)
+})
+
 it('puts titles before credits', () => {
   const byGrace = { ...demoSong, title: 'Another', composer: 'Grace Lee' }
   expect(titles('grace', [byGrace, ...songs])).toEqual(['Amazing Grace', 'Another'])

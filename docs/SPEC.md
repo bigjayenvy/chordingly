@@ -24,9 +24,9 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
 - Menu, just above the footer on Home and at the top of Set-lists and the lists of songs: `Set-lists`, `Your account`, and the other theme's name to switch to it.
-- The search suggests nothing until three letters are typed. Then a list below the box narrows with each letter, up to eight songs. Enter opens the first. `Songs` in the menu leads to the lists: `For everyone`, `Recent`, `Starred` and `Your songs`.
+- The search suggests nothing until something is typed. From the first letter a list below the box narrows with each one, up to eight songs. A song with just that name comes first, and one or two letters only count at the start of a word. Enter opens the first.
 - On a phone the menu and the logo step aside while the list is open, so that everything in it stays above the keyboard. The list ends above the keyboard and scrolls by itself, so the search box always shows, also when an iPhone moves the page up. `Close`, or a tap anywhere else, brings them back.
-- Home itself has no list of songs. The lists show each song with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. It also has `Starred` and `Your songs`. The footer is two short lines: the legal pages, and where song details come from.
+- Home itself has no list of songs, and there is no page with all of them: the search finds them. The player's own lists, under `Your account`, show each song with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. It also has `Starred` and `Your songs`. The footer is two short lines: the legal pages, and where song details come from.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
@@ -189,7 +189,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick that they wrote it and that Chordingly may show it to everyone. Needs an account.
 - **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. After an edit, the song's page says that everyone else still sees the old version, with one button: `Publish your changes`. The published copy tells its writer to open their own. On a device without that, `Edit it here` makes one from the published version.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
-- **Finding:** they are under `For everyone` and on `Songs Submitted by Players`, and search finds them. They can be played, put in a set and played together. An opened one also works offline.
+- **Finding:** search finds them. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
 - **Stopping a writer:** with a no, a reviewer can also stop the writer from publishing. All their songs go, the writer sees why, and it lasts after they delete their account. A reviewer can undo it, and the writer can then send songs again.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.

@@ -11,9 +11,9 @@ export type SetRoute = { screen: 'set'; setId: string } & (
   | { step: 'song' | 'next' | 'play'; songId: string }
 )
 /** The lists of songs that have a page. */
-export type SongsList = 'everyone' | 'recent' | 'starred' | 'own'
+export type SongsList = 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'players' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 function subscribe(changed: () => void) {
   window.addEventListener('hashchange', changed)
@@ -30,13 +30,12 @@ export function useRoute(): Route {
   if (code) return { screen: 'join', code: code.toLowerCase() }
   if (hash === '#/account') return { screen: 'account' }
   if (hash === '#/sets') return { screen: 'sets' }
-  const list = /^#\/songs\/(everyone|recent|starred|own)$/.exec(hash)?.[1]
+  const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
   if (list) return { screen: 'songs', list: list as SongsList }
   if (hash === '#/review') return { screen: 'review' }
   if (hash === '#/premium') return { screen: 'premium' }
   if (hash === '#/terms') return { screen: 'terms' }
   if (hash === '#/privacy') return { screen: 'privacy' }
-  if (hash === '#/players') return { screen: 'players' }
   const [, key] = hash.match(/^#\/unlock\/([\w-]+)$/) ?? []
   if (key) return { screen: 'unlock', code: key }
   if (hash === '#/new-set') return { screen: 'new-set' }
@@ -58,7 +57,7 @@ export function address(route: Route) {
   if (route.screen === 'new-set') return '#/new-set'
   if (route.screen === 'songs') return `#/songs/${route.list}`
   if (route.screen === 'sets' || route.screen === 'terms' || route.screen === 'privacy') return `#/${route.screen}`
-  if (route.screen === 'account' || route.screen === 'review' || route.screen === 'premium' || route.screen === 'players') return `#/${route.screen}`
+  if (route.screen === 'account' || route.screen === 'review' || route.screen === 'premium') return `#/${route.screen}`
   if (route.screen === 'unlock') return `#/unlock/${route.code}`
   if (route.screen === 'join') return `#/join/${route.code}`
   if (route.screen === 'set') {
