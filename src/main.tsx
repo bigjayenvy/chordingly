@@ -38,6 +38,9 @@ else {
   )
 }
 
+// It loaded, so a later hiccup gets all its tries again.
+sessionStorage.removeItem('load-tries')
+
 // Keeps the app on the device for next time. Waits, so the first visit is quick.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const keep = () => void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})

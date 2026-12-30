@@ -35,4 +35,8 @@ describe('legal texts', () => {
     const headers = readFileSync('public/_headers', 'utf8')
     expect(headers).toMatch(/^\/\n {2}Cache-Control: .*no-transform$/m)
   })
+
+  it('never lets a missing file be remembered for long', () => {
+    expect(readFileSync('public/_headers', 'utf8')).not.toMatch(/immutable|max-age=[1-9]/)
+  })
 })
