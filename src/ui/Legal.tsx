@@ -62,7 +62,6 @@ export function LegalText({ page }: { page: LegalPage }) {
 }
 
 const TermsLink = () => <a href={address({ screen: 'terms' })}>terms of use</a>
-const PrivacyLink = () => <a href={address({ screen: 'privacy' })}>privacy policy</a>
 
 /** At the bottom of Home. */
 export function LegalLinks() {
@@ -78,8 +77,9 @@ export function LegalLinks() {
 export function AgreeBySigningIn() {
   if (!showLegal) return null
   return (
-    <p className="body muted">
-      By continuing, you agree to our <TermsLink />. Our <PrivacyLink /> says what happens to your data.
+    <p className="body muted agree">
+      By continuing, you agree to our <a href={address({ screen: 'terms' })}>Terms of Use</a> and{' '}
+      <a href={address({ screen: 'privacy' })}>Privacy Policy</a>.
     </p>
   )
 }

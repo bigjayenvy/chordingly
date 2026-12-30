@@ -114,6 +114,7 @@ test('a stuck old version can be thrown away, and the songs stay', async ({ page
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Old' })).toBeVisible()
   await page.goto('/update.html')
+  await expect(page.getByRole('searchbox')).toBeVisible()
   await expect(await recentSongs(page)).toContainText('Mine')
   await ready(page)
   expect(await page.evaluate(async () => (await caches.match('/update.html')) === undefined)).toBe(true)

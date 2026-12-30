@@ -25,10 +25,10 @@ export async function openIncluded(page: Page, title: string) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
 }
 
-/** Songs played last, in the list below the search box. */
+/** Songs played last, on their own page. */
 export async function recentSongs(page: Page) {
-  await page.getByRole('searchbox').click()
-  return page.getByRole('list', { name: 'Recently played' })
+  await page.goto('/#/songs/recent')
+  return page.locator('.songs')
 }
 
 /** What the list below the search box found. */

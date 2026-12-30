@@ -65,7 +65,7 @@ test('paste, check, details, tempo, play, and it is still there next time', asyn
   await page.goBack()
   await expect(await recentSongs(page)).toContainText('My Campfire Song')
 
-  await page.reload()
+  await page.goto('/')
   await page.getByRole('searchbox').fill('campfire')
   await found(page).click()
   await button(page, 'Play').click()

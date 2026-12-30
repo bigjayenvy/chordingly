@@ -23,8 +23,8 @@ for (const theme of ['Campfire', 'Daylight']) {
 
 test('people see both before they sign in', async ({ page }) => {
   await page.goto('/#/account')
-  await expect(page.getByText('By continuing, you agree to our terms of use.')).toBeVisible()
-  await link(page, 'terms of use').click()
+  await expect(page.getByText('By continuing, you agree to our Terms of Use and Privacy Policy.')).toBeVisible()
+  await link(page, 'Terms of Use').click()
   await link(page, 'privacy policy').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy')
 })
