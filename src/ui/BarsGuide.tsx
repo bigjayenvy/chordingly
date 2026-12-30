@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
+import { StackedLine } from './StackedLine'
 
 const SEEN = 'chordingly-bars-guide'
 const seen = () => {
@@ -11,6 +12,14 @@ const seen = () => {
   }
 }
 
+// In the public domain, with the chords our own version has.
+const SAMPLE = {
+  lyric: 'Amazing grace, how sweet',
+  chords: [
+    { name: 'G', at: 1 },
+    { name: 'C', at: 19 },
+  ],
+}
 const BEAT = 0.5
 const MOST = 8
 
@@ -42,6 +51,11 @@ function Guide({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const [bars, setBars] = useState(4)
+  const [tried, setTried] = useState(false)
+  const change = (next: number) => {
+    setTried(true)
+    setBars(Math.min(MOST, Math.max(1, next)))
+  }
   useEffect(() => {
     const shown = dialog.current!
     shown.showModal()
@@ -57,22 +71,25 @@ function Guide({ onClose }: { onClose: () => void }) {
         </h2>
         <p className="body">The song keeps one tempo. Each line has its own number of bars, and that sets how long it stays.</p>
         <div className="guide-try">
-          <p className="small muted">Try it here</p>
+          {/* It has done its work once someone tries. */}
+          <p className={tried ? 'small muted' : 'small muted blink'}>Try it here</p>
           {/* Starts over with each change. */}
           <div className="guide-line sheet" key={bars}>
             <span className="guide-time" style={{ animationDuration: `${bars * 4 * BEAT}s` }} />
-            <span>Amazing grace, how sweet</span>
+            <div>
+              <StackedLine line={SAMPLE} index={0} still />
+            </div>
           </div>
           <div className="line-editor-row" role="group" aria-label="Duration">
             <p className="body muted">{bars < 4 ? 'Faster' : bars > 4 ? 'Slower' : 'Duration'}</p>
             <div className="stepper">
-              <button type="button" aria-label="Shorter" onClick={() => setBars(Math.max(1, bars - 1))}>
+              <button type="button" aria-label="Shorter" onClick={() => change(bars - 1)}>
                 <Icon name="minus" />
               </button>
               <p className="label" role="status">
                 {bars} {bars === 1 ? 'bar' : 'bars'}
               </p>
-              <button type="button" aria-label="Longer" onClick={() => setBars(Math.min(MOST, bars + 1))}>
+              <button type="button" aria-label="Longer" onClick={() => change(bars + 1)}>
                 <Icon name="plus" />
               </button>
             </div>

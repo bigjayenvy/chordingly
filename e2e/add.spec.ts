@@ -436,7 +436,12 @@ test('how to make a line slower or faster is shown once, and again when asked', 
   const guide = page.getByRole('dialog', { name: 'How to make a line slower or faster' })
   await expect(guide).toBeVisible()
   await expect(guide.getByRole('heading')).toBeFocused()
+  await expect(guide.locator('.named')).toHaveText(['G', 'C'])
+  // It blinks until someone tries.
+  const hint = guide.getByText('Try it here')
+  await expect(hint).toHaveCSS('animation-name', 'blink')
   await guide.getByRole('button', { name: 'Longer' }).click()
+  await expect(hint).toHaveCSS('animation-name', 'none')
   await expect(guide.getByRole('status')).toHaveText('5 bars')
   await expect(guide.getByText('Slower', { exact: true })).toBeVisible()
   const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()

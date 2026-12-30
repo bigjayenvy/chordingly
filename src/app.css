@@ -586,6 +586,22 @@ h1:focus-visible {
   }
 }
 
+.blink {
+  animation: blink 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+  }
+}
+
 .line-bars {
   align-self: end;
 }
