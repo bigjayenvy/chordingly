@@ -21,7 +21,8 @@ export type Shared =
   | ({ stage: 'song'; view: 'campfire' | 'sheet' | 'tabs'; playback: Playback } & SongRef)
 
 export type FromApp =
-  | { type: 'lead'; secret: string; name: string }
+  /** `token` is the leader's sign-in, as leading is part of premium. It isn't kept. */
+  | { type: 'lead'; secret: string; name: string; token?: string }
   | { type: 'follow' }
   | { type: 'share'; shared: Shared }
   | { type: 'ping'; sent: number }
@@ -36,6 +37,8 @@ export type FromServer =
   /** Someone else leads a group with this code. */
   | { type: 'taken' }
   | { type: 'full' }
+  /** Leading is part of premium, and this person doesn't have it. */
+  | { type: 'premium' }
 
 export const CODE = /^[2-9a-hjkmnp-z]{6}$/
 export const NAME_LENGTH = 30

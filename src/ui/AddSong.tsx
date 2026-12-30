@@ -10,6 +10,7 @@ import { CheckSong } from './CheckSong'
 import { fileAddress, readLink } from '../songs/fromLink'
 import { Icon } from './Icon'
 import { SlowerFaster } from './SlowerFaster'
+import { TempoCheck } from './TempoCheck'
 import { Steps } from './Steps'
 import { address, finishSteps, goTo, replaceWith, type AddStep, type EditStep, type Route } from './useRoute'
 import { useAutosave } from './useAutosave'
@@ -275,13 +276,15 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
             : 'Paste the words with the chords above them.'}
         </p>
         <Example of={draft.playWith} />
-        <GuideLink onOpen={onGuide} />
-        <AddByLink
-          onText={(text) => {
-            setProblem('')
-            onDraft({ ...draft, text })
-          }}
-        />
+        <div className="paste-links">
+          <GuideLink onOpen={onGuide} />
+          <AddByLink
+            onText={(text) => {
+              setProblem('')
+              onDraft({ ...draft, text })
+            }}
+          />
+        </div>
         {/* Spell checking is off because some browsers send the text away for it. */}
         <textarea
           className="field sheet paste"
@@ -541,6 +544,15 @@ function TempoStep({ draft, onDraft, steps, onDone, onSave, onSaved }: StepProps
         <SlowerFaster
           onSlower={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}
           onFaster={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}
+        />
+        <TempoCheck
+          title={draft.details.title}
+          artist={draft.details.originalArtist}
+          bpm={bpm}
+          onUse={(next) => {
+            setTaps([])
+            setBpm(next)
+          }}
         />
         <Problem>{problem}</Problem>
         <button type="button" className={onDone ? 'button main label' : 'button label'} onClick={onDone ?? (() => void save())}>

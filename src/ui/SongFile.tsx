@@ -4,6 +4,8 @@ import { tellStored } from '../storage/db'
 import { records } from '../storage/records'
 import { Problem } from './AddSong'
 import { Icon } from './Icon'
+import { useNeedsAccount } from './NeedsAccount'
+import { address } from './useRoute'
 
 const LARGEST = 20_000_000
 export const some = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
@@ -23,6 +25,7 @@ export async function saveCopy() {
 export function SongFile({ onRestored }: { onRestored: () => void }) {
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
+  const needsAccount = useNeedsAccount()
 
   async function save() {
     setProblem('')
@@ -74,17 +77,23 @@ export function SongFile({ onRestored }: { onRestored: () => void }) {
           <button type="button" className="button label" onClick={() => void save()}>
             <Icon name="download" /> Save a copy
           </button>
-          <label className="button label file">
-            <Icon name="publish" /> Open a copy
-            <input
-              type="file"
-              accept=".json,application/json"
-              onChange={(event) => {
-                void open(event.target.files?.[0])
-                event.target.value = ''
-              }}
-            />
-          </label>
+          {needsAccount ? (
+            <a className="button label" href={address({ screen: 'account' })}>
+              Sign in to open one
+            </a>
+          ) : (
+            <label className="button label file">
+              <Icon name="publish" /> Open a copy
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(event) => {
+                  void open(event.target.files?.[0])
+                  event.target.value = ''
+                }}
+              />
+            </label>
+          )}
         </div>
         <p role="status" className={message ? 'body' : 'visually-hidden'}>
           {message}

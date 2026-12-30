@@ -1726,6 +1726,61 @@ ul.check-card > .editing {
   margin-inline-start: calc(-1 * var(--space-2));
 }
 
+/* The whole song and its Play button fit on a phone. */
+.song-page,
+.ready:has(.tempo) {
+  gap: var(--space-4);
+  padding-top: max(var(--space-4), env(safe-area-inset-top));
+}
+
+.song-page > .back,
+.ready:has(.tempo) > .back {
+  margin-bottom: calc(-1 * var(--space-3));
+}
+
+.song-page .rows > div {
+  min-height: var(--space-12);
+  padding-block: 0;
+}
+
+.song-page .rows > div:has(.choices) {
+  padding-block: var(--space-1);
+}
+
+.step.tempo {
+  gap: var(--space-4);
+}
+
+.tempo-check {
+  gap: var(--space-2);
+}
+
+.tempo-check p:empty {
+  display: none;
+}
+
+.controls-main > .button:has(.premium-mark) {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+
+.premium-mark {
+  display: inline-flex;
+  color: var(--chord);
+  vertical-align: middle;
+}
+
+.premium-mark .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Two links that belong together. Each still has room for a finger. */
+.paste-links {
+  margin-block: calc(-1 * var(--space-3));
+}
+
 .rows > div {
   display: flex;
   align-items: center;
@@ -2206,6 +2261,59 @@ button.song {
 
 .sheet-view h2 {
   padding: var(--space-2);
+}
+
+/* Stands on top of the lit line, over the one that was just played. */
+.bars-stepper {
+  position: absolute;
+  right: -2px;
+  bottom: 100%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  border: 2px solid var(--chord);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--surface-raised);
+}
+
+.bars-stepper button {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.bars-stepper button[aria-disabled='true'] {
+  color: var(--ink-muted);
+}
+
+.bars-stepper span {
+  min-width: 1ch;
+  text-align: center;
+}
+
+.sheet-line.line-box,
+.campfire-now {
+  position: relative;
+}
+
+.line-box:has(.bars-stepper) {
+  border-top-right-radius: 0;
+}
+
+/* Room for it above the first line. */
+.sheet-view:has(.bars-stepper) {
+  padding-top: var(--space-4);
+}
+
+.campfire.with-stepper .campfire-now {
+  margin-top: var(--space-12);
 }
 
 .sheet-line {

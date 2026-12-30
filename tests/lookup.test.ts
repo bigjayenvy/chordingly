@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_DRAFT, readDraft } from '../src/songs/draft'
-import { closest, composerFrom, entryFrom, guessBarsPerLine, lookUp, lookupKey, sameSong, tempoFrom, timeFrom } from '../src/songs/lookup'
+import { closest, composerFrom, entryFrom, guessBarsPerLine, lookUp, lookupKey, measuredTempo, sameSong, tempoFrom, timeFrom } from '../src/songs/lookup'
 import { withFound } from '../src/ui/useLookup'
 
 describe('reading the answers', () => {
@@ -37,6 +37,12 @@ describe('reading the answers', () => {
     expect(tempoFrom([172.3])).toBe(86)
     expect(tempoFrom([87, 174.4, 118, 125, 131])).toBe(87)
     expect(tempoFrom([0, NaN])).toBeUndefined()
+  })
+  it('is sure of a tempo only when most of several measurements agree', () => {
+    expect(measuredTempo([129])).toEqual({ bpm: 129, agree: 1, of: 1, sure: false })
+    expect(measuredTempo([120, 60.1, 119.8, 97])).toEqual({ bpm: 120, agree: 3, of: 4, sure: true })
+    expect(measuredTempo([120, 120, 120, 97, 80, 88, 105])).toMatchObject({ agree: 3, sure: false })
+    expect(measuredTempo([])).toBeUndefined()
   })
   it('guesses bars per line only when the length makes sense', () => {
     expect(guessBarsPerLine(260, 86, 4, 40)).toBe(2)

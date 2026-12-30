@@ -12,6 +12,7 @@ import { describe } from '../songs/sets'
 import { fetchSong, isPublished } from '../published/api'
 import type { Song } from '../songs/types'
 import { readSetting, writeSetting } from '../storage/settings'
+import { PartOfPremium } from './Premium'
 import { StepPage, TextField } from './AddSong'
 import { ChordPopup } from './ChordPopup'
 import { CopyButton, QrCode } from './QrCode'
@@ -80,7 +81,9 @@ export function PlayTogether({ about, first, notShared = 0, onStart }: {
           </div>
         </>
       ) : (
-        <LeaderName onDone={start} />
+        <PartOfPremium why="With premium you can lead, and friends see your screen as you play. Following someone is always free.">
+          <LeaderName onDone={start} />
+        </PartOfPremium>
       )}
     </StepPage>
   )

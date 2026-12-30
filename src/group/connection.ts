@@ -20,7 +20,7 @@ export function bestOffset(samples: Sample[]): number | undefined {
 }
 
 type Handlers = {
-  hello: FromApp
+  hello: () => FromApp | Promise<FromApp>
   onMessage: (message: FromServer) => void
   /** The two clocks are matched, or matched better than before. */
   onClock: () => void
@@ -70,8 +70,10 @@ export class Connection {
     this.#socket = socket
     // A connection can hang without ever failing.
     this.#answer = window.setTimeout(() => this.#lost(socket), NO_ANSWER)
-    socket.onopen = () => {
-      this.send(this.#on.hello)
+    socket.onopen = async () => {
+      const hello = await this.#on.hello()
+      if (socket !== this.#socket) return
+      this.send(hello)
       this.#measure()
     }
     socket.onmessage = (event) => {

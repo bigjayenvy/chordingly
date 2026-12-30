@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Song } from '../songs/types'
+import { readSetting } from '../storage/settings'
 import { Connection, GROUP_URL } from './connection'
 import { CODE, type Shared, type SongRef } from './protocol'
 
@@ -77,7 +78,10 @@ export function useGroupState(): Group {
       const change = (by: Partial<NonNullable<Group['session']>>) => setSession((s) => s && { ...s, ...by })
       let entered = false
       connection.current = new Connection(code, {
-        hello: { type: 'lead', secret, name },
+        hello: async () => {
+          const { token } = ((await readSetting('account').catch(() => undefined)) ?? {}) as { token?: string }
+          return { type: 'lead', secret, name, ...(token && { token }) }
+        },
         onOnline: (online) => {
           if (!online) entered = false
           change({ online })
@@ -91,7 +95,7 @@ export function useGroupState(): Group {
             entered = true
           }
           if (message.type === 'taken') lead({ ...kept, code: makeCode() })
-          if (message.type === 'gone') stop()
+          if (message.type === 'gone' || message.type === 'premium') stop()
         },
       })
     }

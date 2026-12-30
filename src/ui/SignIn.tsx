@@ -18,7 +18,7 @@ const PAGES: Record<Way, { title: string; intro: string; button: string }> = {
 }
 
 /** Before the account page, for anyone who isn't signed in. New people too. */
-export function SignIn() {
+export function SignIn({ why }: { why?: string }) {
   const { problem: earlier, canEmail, sendCode, setPassword: savePassword, logIn } = useAccount()
   // Until we know, so the page doesn't change under someone's finger.
   const [byEmail, setByEmail] = useState<boolean>()
@@ -151,7 +151,7 @@ export function SignIn() {
   )
   if (!byEmail) {
     return (
-      <StepPage title="Sign in or sign up" screen="Sign in" intro={`${PAGES['sign up'].intro} New here? This makes your account too.`} back={() => goTo({ screen: 'home' })}>
+      <StepPage title="Sign in or sign up" screen="Sign in" intro={`${why ?? PAGES['sign up'].intro} New here? This makes your account too.`} back={() => goTo({ screen: 'home' })}>
         <Problem>{earlier}</Problem>
         <div className="sign-in">
           {google(true)}
@@ -161,13 +161,15 @@ export function SignIn() {
     )
   }
   const page = PAGES[way]
+  // From a page that needs an account, back is where they were before it.
+  const leave = () => (why && history.length > 1 ? history.back() : goTo({ screen: 'home' }))
   return (
     <StepPage
       key={way === 'forgot' ? 'forgot' : 'account'}
       title={page.title}
       screen="Sign in"
-      intro={page.intro}
-      back={way === 'forgot' ? () => change('sign in') : () => goTo({ screen: 'home' })}
+      intro={(way !== 'forgot' && why) || page.intro}
+      back={way === 'forgot' ? () => change('sign in') : leave}
     >
       <div className="sign-in">
       {way !== 'forgot' && (

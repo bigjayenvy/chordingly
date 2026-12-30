@@ -23,6 +23,8 @@ export type SyncAnswer = {
 export type AccountInfo = {
   /** Something only the right key can open. Missing until sync is set up. */
   check?: string
+  /** Nothing is locked in it but the list of devices, so there is nothing to unlock. */
+  empty?: boolean
   /** This account's number. It says nothing about who the person is. */
   number: string
   premium: boolean

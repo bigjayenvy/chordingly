@@ -12,8 +12,9 @@ export default defineConfig({
   maxFailures: 5,
   use: {
     baseURL: 'http://localhost:4173',
+    // Adding songs without an account is only for the tests, except the one about it.
     // This guide opens each time someone adds or edits a song. It has a test of its own.
-    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'chordingly-bars-guide', value: 'off' }] }] },
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'chordingly-bars-guide', value: 'off' }, { name: 'no-account', value: 'on' }] }] },
   },
   webServer: [{
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',

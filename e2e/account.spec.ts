@@ -491,7 +491,8 @@ test.describe('signing in with a password', () => {
 
     await button(other, 'Sign in').click()
     await expect(other.locator('.email')).toHaveText(email)
-    await expect(other.getByText('Unlock your songs')).toBeVisible()
+    // Nothing is in this account yet, so there is nothing to unlock.
+    await expect(button(other, 'Turn on sync')).toBeVisible()
     // The password itself never left.
     expect(out.join()).not.toMatch(/three|coals|password1/)
 

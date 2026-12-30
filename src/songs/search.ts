@@ -53,3 +53,6 @@ export function searchSongs<T extends Titled>(songs: T[], query: string): T[] {
 export function webSearchUrl(query: string) {
   return `https://www.google.com/search?${new URLSearchParams({ q: `${query.trim()} chords` })}`
 }
+
+export const tempoSearchUrl = (title: string, artist: string) =>
+  `https://www.google.com/search?${new URLSearchParams({ q: `${title.trim()} ${artist.trim()} BPM` })}`
