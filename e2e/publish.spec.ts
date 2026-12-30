@@ -123,11 +123,18 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await expect(writer.getByText('Waiting for approval')).toBeVisible()
   await approve()
 
-  // On the copy everyone sees, the writer is shown the way to their own.
+  // To the writer it is one song, also without a signal.
   await writer.goto('/')
   await writer.reload()
   await writer.getByRole('searchbox').fill(title)
-  await found(writer).last().click()
+  await expect(found(writer)).toHaveCount(1)
+  await found(writer).click()
+  await expect(button(writer, 'Edit song')).toBeVisible()
+  // Friends have the copy everyone sees, so that is what is played together.
+  await link(writer, 'Play together').click()
+  await expect(button(writer, 'Make a link')).toBeVisible()
+  // On that copy, the writer is shown the way to their own.
+  await writer.goto(new URL(writer.url()).hash.replace('#/together', '/#/song'))
   await expect(writer.getByText('This is your song')).toBeVisible()
   await link(writer, 'Open your copy').click()
   await expect(writer.getByText('Your song is out there')).toBeVisible()

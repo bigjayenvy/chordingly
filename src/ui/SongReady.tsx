@@ -24,6 +24,8 @@ type Props = {
   song: Song
   saved: SongPreferences
   own: OwnSongActions | false
+  /** The id of the copy everyone has, when this is the writer's own. */
+  everyones?: string
   /** Whether the player has this song of their own here. */
   onDevice: (id: string) => boolean
   onEditHere: (published: Song, source: string) => Promise<void>
@@ -31,7 +33,7 @@ type Props = {
   onBack: () => void
 }
 
-export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBack }: Props) {
+export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, onPlay, onBack }: Props) {
   useScreen('Song ready')
   const keys = songKeys(song)
   const key = saved.key && keys.includes(saved.key) ? saved.key : song.key
@@ -127,8 +129,9 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
         <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
           <Icon name="set" /> Add to set
         </a>
-        {canPlayTogether && canShare(song) && (
-          <a className="button label" href={address({ screen: 'together', id: song.id })}>
+        {canPlayTogether && (canShare(song) || everyones) && (
+          // Friends only have the copy that was published, so that is the one to play.
+          <a className="button label" href={address({ screen: 'together', id: canShare(song) ? song.id : everyones! })}>
             <Icon name="together" /> Play together
           </a>
         )}
