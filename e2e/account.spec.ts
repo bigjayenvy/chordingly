@@ -516,6 +516,22 @@ test.describe('signing in with a password', () => {
     await other.context().close()
   })
 
+  test('on a phone, Google shows without scrolling', async ({ page, isMobile }) => {
+    test.skip(!isMobile)
+    // What Safari and Chrome leave on an iPhone SE, 14 and 14 Plus.
+    for (const [width, height] of [[375, 553], [390, 664], [430, 743]] as const) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/#/account')
+      for (const way of ['Sign in', 'Sign up']) {
+        await page.getByRole('radio', { name: way }).check()
+        const box = (await button(page, 'Continue with Google').boundingBox())!
+        // Signing up says how long a password is, so there an SE scrolls a little.
+        if (way === 'Sign in' || height > 600) expect(box.y + box.height, `${way} at ${width}`).toBeLessThanOrEqual(height)
+        expect(box.height).toBeGreaterThanOrEqual(48)
+      }
+    }
+  })
+
   test('the same person has one account, with a password and with Google', async ({ request, page }) => {
     const number = async (answer: Awaited<ReturnType<typeof request.post>>) => ((await answer.json()) as { token: string }).token.split('.')[0]
     const byEmail = async (email: string) => {

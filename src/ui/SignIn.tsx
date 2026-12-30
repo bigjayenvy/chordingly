@@ -12,8 +12,8 @@ const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim())
 
 type Way = 'sign in' | 'sign up' | 'forgot'
 const PAGES: Record<Way, { title: string; intro: string; button: string }> = {
-  'sign in': { title: 'Sign in', intro: 'Keep your songs and sets synced on every device.', button: 'Sign in' },
-  'sign up': { title: 'Sign up', intro: 'Keep your songs and sets synced on every device.', button: 'Sign up' },
+  'sign in': { title: 'Sign in', intro: 'Your songs and sets on every device.', button: 'Sign in' },
+  'sign up': { title: 'Sign up', intro: 'Your songs and sets on every device.', button: 'Sign up' },
   forgot: { title: 'Set a new password', intro: "We'll email you 6 numbers to check that it's you. Your songs stay safe.", button: 'Email me the numbers' },
 }
 
@@ -201,16 +201,19 @@ export function SignIn() {
             />
           </div>
         </div>
-        <PasswordField name={way === 'forgot' ? 'New password' : 'Password'} isNew={way !== 'sign in'} value={password} onChange={setPassword} />
+        <div className="password-part">
+          <PasswordField name={way === 'forgot' ? 'New password' : 'Password'} isNew={way !== 'sign in'} value={password} onChange={setPassword} />
+          {/* After the field for keyboards, and beside its name to the eye. */}
+          {way === 'sign in' && (
+            <button type="button" className="link label" onClick={() => change('forgot')}>
+              Forgot password?
+            </button>
+          )}
+        </div>
         <Problem>{problem || earlier}</Problem>
         <button className="button main label" aria-disabled={busy}>
           {busy ? 'One moment…' : page.button} {!busy && <Icon name="forward" />}
         </button>
-        {way === 'sign in' && (
-          <button type="button" className="link label back" onClick={() => change('forgot')}>
-            Forgot password?
-          </button>
-        )}
       </form>
       {way !== 'forgot' && (
         <>
@@ -255,7 +258,7 @@ function PasswordField({ name, isNew, value, onChange }: { name: string; isNew: 
       </div>
       {isNew && (
         <p className="small muted password-hint" id={`${id}-hint`}>
-          <Icon name="bulb" /> At least {SHORTEST} characters. A few words together work well.
+          <Icon name="bulb" /> At least {SHORTEST} characters. A few words work well.
         </p>
       )}
     </div>

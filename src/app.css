@@ -531,14 +531,35 @@ h1:focus-visible {
 
 /* Signing in and signing up */
 
-.sign-in {
+/* Everything up to Google fits on a phone without scrolling. */
+.ready:has(.sign-in) > .back {
+  margin-bottom: calc(-1 * var(--space-3));
+}
+
+.ready:has(.sign-in) {
+  gap: var(--space-4);
+  padding-top: max(var(--space-4), env(safe-area-inset-top));
+}
+
+.sign-in,
+.sign-in .step {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .sign-in .button {
-  min-height: var(--space-16);
   border-radius: var(--radius-md);
+}
+
+.password-part {
+  position: relative;
+}
+
+.password-part > .link {
+  position: absolute;
+  /* Its tapping area reaches above and beside the words. */
+  top: calc(-1 * var(--space-3) - 2px);
+  right: calc(-1 * var(--space-2));
 }
 
 .sign-in .button:not(.main) {
@@ -571,7 +592,7 @@ h1:focus-visible {
 
 .field-with-icon {
   position: relative;
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .field-with-icon > .icon {
@@ -583,7 +604,6 @@ h1:focus-visible {
 }
 
 .sign-in .field {
-  min-height: var(--space-16);
   border-radius: var(--radius-md);
 }
 
