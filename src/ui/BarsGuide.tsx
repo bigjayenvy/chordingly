@@ -2,13 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { StackedLine } from './StackedLine'
 
-const SEEN = 'chordingly-bars-guide'
-const seen = () => {
+const KEPT = 'chordingly-bars-guide'
+/** Whether the player asked not to see it by itself any more. */
+export const guideIsOff = () => {
   try {
-    return localStorage.getItem(SEEN) === 'seen'
+    return localStorage.getItem(KEPT) === 'off'
   } catch {
-    // It would come back each time, which is worse than never.
+    // They couldn't turn it off, which is worse than never seeing it.
     return true
+  }
+}
+function turnOff(off: boolean) {
+  try {
+    if (off) localStorage.setItem(KEPT, 'off')
+    else localStorage.removeItem(KEPT)
+  } catch {
+    // Nothing to remember it with.
   }
 }
 
@@ -23,35 +32,19 @@ const SAMPLE = {
 const BEAT = 0.5
 const MOST = 8
 
-/** Shows how bars make one line slower or faster. `first` opens it by itself, until it was seen once. */
-export function BarsGuide({ first = false }: { first?: boolean }) {
-  const [open, setOpen] = useState(() => first && !seen())
-  return (
-    <>
-      <button type="button" className="link label back" onClick={() => setOpen(true)}>
-        <Icon name="clock" /> How to make a line slower or faster
-      </button>
-      {open && (
-        <Guide
-          onClose={() => {
-            try {
-              localStorage.setItem(SEEN, 'seen')
-            } catch {
-              // Nothing to remember it with.
-            }
-            setOpen(false)
-          }}
-        />
-      )}
-    </>
-  )
-}
+export const GuideLink = ({ onOpen }: { onOpen: () => void }) => (
+  <button type="button" className="link label back" onClick={onOpen}>
+    <Icon name="clock" /> How to make a line slower or faster
+  </button>
+)
 
-function Guide({ onClose }: { onClose: () => void }) {
+/** Shows how bars make one line slower or faster. */
+export function BarsGuide({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const [bars, setBars] = useState(4)
   const [tried, setTried] = useState(false)
+  const [off, setOff] = useState(guideIsOff)
   const change = (next: number) => {
     setTried(true)
     setBars(Math.min(MOST, Math.max(1, next)))
@@ -95,6 +88,17 @@ function Guide({ onClose }: { onClose: () => void }) {
             </div>
           </div>
         </div>
+        <label className="tick body">
+          <input
+            type="checkbox"
+            checked={off}
+            onChange={(event) => {
+              setOff(event.target.checked)
+              turnOff(event.target.checked)
+            }}
+          />
+          <span>Do not show again</span>
+        </label>
         <button type="button" className="button main label" onClick={onClose}>
           Got it
         </button>

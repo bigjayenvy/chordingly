@@ -412,28 +412,11 @@ test('a link to a song file fills the box, and a web page is never read', async 
   await expect(page.getByLabel('Title')).toHaveValue('Shared')
 })
 
-test('how to make a line slower or faster can be read before pasting a song', async ({ page }) => {
+test('how to make a line slower or faster shows on each visit, until it is turned off', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.getItem('kept') || (localStorage.removeItem('chordingly-bars-guide'), sessionStorage.setItem('kept', 'yes')))
-  await page.goto('/#/add')
-  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing')
+  await page.goto('/')
   const guide = page.getByRole('dialog', { name: 'How to make a line slower or faster' })
-  await expect(guide).toHaveCount(0)
-  await button(page, 'How to make a line slower or faster').click()
-  await expect(guide).toBeVisible()
-  await button(page, 'Got it').click()
-  // What was pasted is still there, and the guide doesn't come up again.
-  await expect(page.locator('textarea')).toHaveValue(/Sparks/)
-  await button(page, 'Next').click()
-  await expect(page.locator('.line-bars')).toHaveText(['4 bars'])
-  await expect(guide).toHaveCount(0)
-})
-
-test('how to make a line slower or faster is shown once, and again when asked', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.getItem('kept') || (localStorage.removeItem('chordingly-bars-guide'), sessionStorage.setItem('kept', 'yes')))
-  await page.goto('/#/add')
-  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing\n[G]Home')
-  await button(page, 'Next').click()
-  const guide = page.getByRole('dialog', { name: 'How to make a line slower or faster' })
+  await page.getByRole('link', { name: 'Add a Song' }).click()
   await expect(guide).toBeVisible()
   await expect(guide.getByRole('heading')).toBeFocused()
   await expect(guide.locator('.named')).toHaveText(['G', 'C'])
@@ -448,10 +431,37 @@ test('how to make a line slower or faster is shown once, and again when asked', 
   expect(violations.map((v) => v.id)).toEqual([])
   await button(page, 'Got it').click()
   await expect(guide).toHaveCount(0)
-  await button(page, 'How to make a line slower or faster').click()
+
+  // Not again on the way through the steps.
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing\n[G]Home')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  await expect(guide).toHaveCount(0)
+  // Editing is another visit, and so is adding the next song.
+  await button(page, 'Edit song').click()
   await expect(guide).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(guide).toHaveCount(0)
+  await page.goto('/#/add')
+  await expect(guide).toBeVisible()
+  await guide.getByRole('checkbox', { name: 'Do not show again' }).check()
+  await button(page, 'Got it').click()
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Add a Song' }).click()
+  await expect(page.locator('textarea')).toBeVisible()
+  await expect(guide).toHaveCount(0)
+
+  // It can still be asked for, without losing anything, and turned on again.
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing\n[G]Home')
+  await button(page, 'How to make a line slower or faster').click()
+  await expect(guide.getByRole('checkbox')).toBeChecked()
+  await guide.getByRole('checkbox').uncheck()
+  await button(page, 'Got it').click()
+  await expect(page.locator('textarea')).toHaveValue(/Sparks/)
+  await page.reload()
+  await expect(guide).toBeVisible()
+  await button(page, 'Got it').click()
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing\n[G]Home')
+  await button(page, 'Next').click()
 
   // Each line says how long it lasts, beside its words and not between them.
   const [words, bars] = await Promise.all(['.check-line > div', '.line-bars'].map((part) => page.locator(part).first().boundingBox()))

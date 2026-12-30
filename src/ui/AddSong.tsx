@@ -5,7 +5,7 @@ import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
-import { BarsGuide } from './BarsGuide'
+import { BarsGuide, guideIsOff, GuideLink } from './BarsGuide'
 import { CheckSong } from './CheckSong'
 import { fileAddress, readLink } from '../songs/fromLink'
 import { Icon } from './Icon'
@@ -54,6 +54,9 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Prop
   useEffect(() => {
     if (step !== 'details') settle()
   }, [step])
+  // This stays while the player goes from step to step, so it opens once a visit.
+  const [guide, setGuide] = useState(() => !guideIsOff())
+  const openGuide = () => setGuide(true)
   // A reload loses the draft, so there is nothing to check yet.
   const lost = step !== 'paste' && !draft.rows.length && !editing
   useEffect(() => {
@@ -69,10 +72,20 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Prop
     steps: <Steps at={step as EditStep} onJump={jump} autosave={autosave} />,
     onDone: editing ? () => leave(editing) : undefined,
   }
-  if (step === 'check') return <CheckSong key={undone} {...shared} onNext={() => next('details')} />
-  if (step === 'details') return <DetailsStep {...shared} lookup={lookup} onNext={() => next('tempo')} />
-  if (step === 'tempo') return <TempoStep key={undone} {...shared} onSave={onSave} onSaved={leave} />
-  return <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} />
+  return (
+    <>
+      {step === 'check' ? (
+        <CheckSong key={undone} {...shared} onNext={() => next('details')} onGuide={openGuide} />
+      ) : step === 'details' ? (
+        <DetailsStep {...shared} lookup={lookup} onNext={() => next('tempo')} />
+      ) : step === 'tempo' ? (
+        <TempoStep key={undone} {...shared} onSave={onSave} onSaved={leave} />
+      ) : (
+        <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} onGuide={openGuide} />
+      )}
+      {guide && <BarsGuide onClose={() => setGuide(false)} />}
+    </>
+  )
 }
 
 /**
@@ -212,7 +225,7 @@ function Example({ of }: { of: keyof typeof EXAMPLES }) {
   )
 }
 
-function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
+function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & { onGuide: () => void }) {
   const [problem, setProblem] = useState('')
   return (
     <StepPage title="Add a song" intro="Paste songs from the web or add your original composition." back={() => goTo({ screen: 'home' })}>
@@ -262,7 +275,7 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
             : 'Paste the words with the chords above them.'}
         </p>
         <Example of={draft.playWith} />
-        <BarsGuide />
+        <GuideLink onOpen={onGuide} />
         <AddByLink
           onText={(text) => {
             setProblem('')
