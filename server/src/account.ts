@@ -3,6 +3,7 @@ import {
   LONGEST_ITEM,
   MOST_CHANGES,
   type AccountInfo,
+  type Asked,
   type Change,
   type Item,
   type SyncAnswer,
@@ -34,6 +35,7 @@ export type AccountEnv = SignInEnv & PayPalEnv & EmailEnv & {
 const DAY = 24 * 60 * 60 * 1000
 const SIGNED_IN_FOR = 90 * DAY
 const MOST_SESSIONS = 20
+const ASKS_FOR = 10 * 60 * 1000
 const MOST_ITEMS = 5000
 const MOST_STORED = 20_000_000
 const LONGEST_REQUEST = 2_000_000
@@ -193,6 +195,21 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     }
     case 'DELETE /account/premium':
       return (await stopPaying(env, mine, userId)) ? answer({}) : refuse(502, 'PayPal')
+    case 'GET /account/unlock':
+      return answer(await mine.asked())
+    case 'POST /account/unlock': {
+      const { promise } = (await body()) ?? {}
+      return isNote(promise) ? answer({ id: await mine.askToUnlock(promise) }) : refuse(400, 'Not understood')
+    }
+    case 'PUT /account/unlock': {
+      const said = (await body()) ?? {}
+      const step = readStep(said)
+      if (typeof said.id !== 'string' || !step) return refuse(400, 'Not understood')
+      return (await mine.answerAsked(said.id, step)) ? answer({}) : refuse(409, 'Too late')
+    }
+    case 'DELETE /account/unlock':
+      await mine.stopAsking()
+      return answer({})
     case 'POST /account/sign-out':
       await mine.signOut(session)
       return answer({})
@@ -290,6 +307,16 @@ async function letIn(env: AccountEnv, userId: string): Promise<string> {
 export const theShelf = (env: AccountEnv) => env.SHELF.get(env.SHELF.idFromName('published'))
 const account = (env: AccountEnv, userId: string) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName(userId))
 
+const isNote = (note: unknown): note is string => typeof note === 'string' && /^[\w-]{1,500}$/.test(note)
+
+/** The next step when a new device asks to be unlocked. */
+function readStep({ helper, key, nonce, about, code, no }: Record<string, unknown>): Asked | undefined {
+  if (no === true) return { no }
+  if (isNote(helper)) return { helper }
+  if (isNote(key) && isNote(nonce) && isNote(about)) return { key, nonce, about }
+  return isNote(code) ? { code } : undefined
+}
+
 function readSync(raw: Record<string, unknown> | undefined): SyncMessage | undefined {
   const { cursor, changes, check } = raw ?? {}
   if (!Number.isSafeInteger(cursor) || (cursor as number) < 0) return undefined
@@ -348,6 +375,36 @@ export class Account extends DurableObject<AccountEnv> {
     if (await this.ctx.storage.get('check')) return false
     await this.ctx.storage.put('check', check)
     return true
+  }
+
+  // One device at a time asks the others for the recovery code. Only notes that
+  // are locked pass through here.
+
+  async asked(): Promise<Asked> {
+    const { until, ...asked } = (await this.ctx.storage.get<Asked & { until: number }>('asked-unlock')) ?? { until: 0 }
+    return until > Date.now() ? asked : {}
+  }
+
+  async askToUnlock(promise: string): Promise<string> {
+    const id = crypto.randomUUID()
+    await this.ctx.storage.put('asked-unlock', { id, promise, until: Date.now() + ASKS_FOR })
+    return id
+  }
+
+  /** Each step is taken once and in its turn, so nothing can be swapped later. */
+  async answerAsked(id: string, step: Asked): Promise<boolean> {
+    const now = await this.asked()
+    if (now.id !== id || now.no || now.code) return false
+    if (step.helper && now.helper) return false
+    if (step.key && (!now.helper || now.key)) return false
+    if (step.code && !now.key) return false
+    const { until } = (await this.ctx.storage.get<{ until: number }>('asked-unlock'))!
+    await this.ctx.storage.put('asked-unlock', { ...now, ...step, until })
+    return true
+  }
+
+  async stopAsking() {
+    await this.ctx.storage.delete('asked-unlock')
   }
 
   async sync({ cursor, changes, check }: SyncMessage): Promise<SyncAnswer | 'full' | 'other key'> {

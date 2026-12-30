@@ -72,6 +72,7 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   const other = await device(browser, person)
   await addSong(other, 'From the other')
   await signIn(other)
+  await button(other, 'Use my recovery code instead').click()
   await other.getByLabel('Recovery code').fill('0000-0000-0000-0000-0000-0000-00')
   await button(other, 'Unlock').click()
   await expect(other.getByText("That code doesn't open your songs.")).toBeVisible()
@@ -131,6 +132,7 @@ test('a name and photo show on every device, and leave it only locked', async ({
 
   const other = await device(browser, person)
   await signIn(other)
+  await button(other, 'Use my recovery code instead').click()
   await other.getByLabel('Recovery code').fill(key)
   await button(other, 'Unlock').click()
   await expect(other.locator('.profile-name')).toHaveText('Kahel')
@@ -188,6 +190,84 @@ test('a scanned code unlocks a device, also when signing in comes after', async 
   await other.context().close()
 })
 
+const asks = (page: Page) => page.getByRole('region', { name: 'New device' })
+/** As when the player comes back to a screen that was left open. */
+const lookBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
+
+test('another device unlocks a new one with a tap', async ({ page, context, browser }) => {
+  test.slow()
+  const person = randomUUID()
+  const sent: string[] = []
+  await googleSignsIn(context, person)
+  await addSong(page, 'Mine')
+  await signIn(page)
+  await button(page, 'Turn on sync').click()
+  await synced(page)
+  const key = await code(page)
+  await page.goto('/')
+  page.on('request', (r) => r.url().includes('/account/unlock') && sent.push(r.postData() ?? ''))
+
+  const other = await device(browser, person)
+  other.on('request', (r) => r.url().includes('/account/unlock') && sent.push(r.postData() ?? ''))
+  await signIn(other)
+  await expect(other.getByText('Open Chordingly on a device that already syncs.')).toBeVisible()
+  await lookBack(page)
+  await expect(asks(page).getByRole('heading')).toHaveText(/^\s*Unlock this .+\?$/)
+  await expect(other.locator('.match')).toHaveText(/^\d{4}$/)
+  await expect(asks(page).locator('.match')).toHaveText((await other.locator('.match').textContent())!)
+
+  // A no keeps it locked, and it may ask again.
+  await button(page, 'Not me').click()
+  await expect(asks(page).getByText('Your songs stay locked there.')).toBeVisible()
+  await expect(other.getByText('Your other device said no')).toBeVisible()
+  await button(other, 'Ask again').click()
+  await expect(other.getByText('Open Chordingly on a device that already syncs.')).toBeVisible()
+  // Never over a song.
+  await page.goto('/#/play/tiny-sun')
+  await lookBack(page)
+  await expect(asks(page)).toHaveCount(0)
+  await page.goto('/')
+  await expect(async () => {
+    await lookBack(page)
+    await expect(button(page, 'Approve')).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Approve').click()
+  await synced(other)
+  await toOwnSongs(other)
+  await expect(own(other, 'Mine')).toBeVisible()
+  await expect(asks(page).getByText(/ is unlocked\.$/)).toBeVisible()
+  // The server passed it on without being able to read it.
+  expect(sent.join()).toContain('"code"')
+  expect(sent.join()).not.toContain(key)
+  expect(sent.join()).not.toMatch(/iPhone|Android|Computer|Windows/)
+  await other.context().close()
+})
+
+test('the server takes each step of an unlock once and in turn', async ({ request }) => {
+  const at = 'http://localhost:8787/account'
+  const Origin = 'http://localhost:4173'
+  const signedIn = await request.post(`${at}/sign-in`, { headers: { Origin }, data: { idToken: idToken(randomUUID(), 'n'), nonce: 'n' } })
+  const { token } = (await signedIn.json()) as { token: string }
+  const headers = { Origin, Authorization: `Bearer ${token}` }
+  const put = async (data: object) => (await request.put(`${at}/unlock`, { headers, data })).status()
+  expect((await request.get(`${at}/unlock`, { headers: { Origin } })).status()).toBe(401)
+  const { id } = (await (await request.post(`${at}/unlock`, { headers, data: { promise: 'p' } })).json()) as { id: string }
+  expect(await put({ id, code: 'c' })).toBe(409)
+  expect(await put({ id, key: 'k', nonce: 'n', about: 'a' })).toBe(409)
+  expect(await put({ id: 'other', helper: 'h' })).toBe(409)
+  expect(await put({ id, helper: 'h' })).toBe(200)
+  expect(await put({ id, helper: 'h2' })).toBe(409)
+  expect(await put({ id, key: 'k', nonce: 'n', about: 'a' })).toBe(200)
+  expect(await put({ id, key: 'k2', nonce: 'n', about: 'a' })).toBe(409)
+  expect(await put({ id, code: 'not base64!' })).toBe(400)
+  expect(await put({ id, code: 'c' })).toBe(200)
+  expect(await put({ id, code: 'c2' })).toBe(409)
+  await request.delete(`${at}/unlock`, { headers })
+  expect(await (await request.get(`${at}/unlock`, { headers })).json()).toEqual({})
+})
+
 test('changes made without a signal sync later', async ({ page, context }) => {
   await googleSignsIn(context, randomUUID())
   await signIn(page)
@@ -215,6 +295,7 @@ test('signing out keeps the songs, and starting again needs no old code', async 
 
   await signIn(page)
   await expect(page.getByText('Unlock your songs')).toBeVisible()
+  await button(page, 'Use my recovery code instead').click()
   await button(page, 'I lost my code').click()
   await button(page, 'Start again').click()
   await button(page, 'Turn on sync').click()
@@ -302,7 +383,8 @@ for (const theme of ['Campfire', 'Daylight']) {
     await button(page, 'Sign out').click()
     await button(page, 'Sign out').click()
     await signIn(page)
-    await button(page, 'I lost my code').click()
+    await button(page, 'Use my recovery code instead').click()
+  await button(page, 'I lost my code').click()
     await check('locked')
   })
 }

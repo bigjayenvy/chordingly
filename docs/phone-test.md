@@ -31,6 +31,7 @@ Write down the phone, its system version and what happened.
 | 21 | Turn on `Pause when I stop`, play a song, and stop playing halfway | It pauses within a few seconds, at the place where you stopped |
 | 22 | Do the same outdoors, with people talking and some wind | It never pauses while you play. It may miss that you stopped |
 | 23 | Paste a song with guitar tab, turn the phone sideways and play it | The notes reach the line in time, and slide smoothly |
+| 24 | Sign in on a second device while the first shows Home | The first asks to unlock it. Both show the same number, and Approve opens your songs |
 
 On an iPhone, install the app before adding songs. The installed app doesn't share songs with Safari.
 
