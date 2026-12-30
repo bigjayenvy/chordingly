@@ -40,7 +40,7 @@ export type Draft = {
   /** What the last lookup filled in, and for which title and artist. */
   found?: { key: string; composer?: string; bpm?: number; time?: string; bars?: boolean; busy?: boolean; as?: string }
   /** As in the song. */
-  checked?: string
+  lookedUp?: string
   typed?: Typed
 }
 
@@ -87,7 +87,7 @@ export function draftOf(song: Song, bpm: number): Draft {
     chordsKey: key || undefined,
     barsKnown: true,
     timeKnown: true,
-    checked: song.checked,
+    lookedUp: song.lookedUp,
     typed: song.typed,
   }
 }
@@ -104,9 +104,9 @@ export function settled(draft: Draft): Draft {
   return { ...draft, rows, chordsKey: details.key || undefined, keepChords: undefined }
 }
 
-export function toSong({ rows, details, checked, typed }: Draft, bpm: number, id: string): Song {
+export function toSong({ rows, details, lookedUp, typed }: Draft, bpm: number, id: string): Song {
   // With another title or artist it has to be looked up again.
-  const same = checked !== undefined && checked === lookupKey(details.title, details.originalArtist)
+  const same = lookedUp !== undefined && lookedUp === lookupKey(details.title, details.originalArtist)
   return {
     id,
     title: details.title.trim(),
@@ -120,7 +120,7 @@ export function toSong({ rows, details, checked, typed }: Draft, bpm: number, id
     barsPerLine: details.barsPerLine,
     pickupBeats: 0,
     sections: toSections(rows),
-    ...(same && { checked }),
+    ...(same && { lookedUp }),
     ...(same && typed && { typed }),
   }
 }

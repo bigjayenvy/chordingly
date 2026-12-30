@@ -25,7 +25,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Link: `Try the demo` (plays Tiny Sun)
 - Menu at the top, on Home, Set-lists and Your account: `Set-lists`, `Your account`, and the other theme's name to switch to it.
 - Tapping the search box lists `Recently played` first, up to three songs with `View all`, then `Songs to start with`: the included songs and the three newest by players. Typing narrows a list below the box, up to eight songs. Enter opens the first.
-- On a phone the menu and the logo step aside while the list is open, so that everything in it stays above the keyboard. A tap anywhere else brings them back.
+- On a phone the menu and the logo step aside while the list is open, so that everything in it stays above the keyboard. The list ends above the keyboard and scrolls by itself, so the search box always shows. `Close`, or a tap anywhere else, brings them back.
 - Home itself has no list of songs. The page behind `View all` shows each recent song with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. It also has `Starred` and `Your songs`. The footer is two short lines: the legal pages, and where song details come from.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 

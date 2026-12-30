@@ -428,25 +428,15 @@ h1:focus-visible {
   gap: var(--space-3);
 }
 
-/* A phone's keyboard takes half the screen, so the search gets the rest. */
-@media (max-width: 767px) and (pointer: coarse) {
-  .home.searching .top-bar {
-    display: none;
-  }
-
-  .home.searching > header {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
 /* The list below the search box */
 
 .search-box {
   position: relative;
+}
+
+/* Anywhere else a tap beside the list does it. */
+.search-close {
+  display: none;
 }
 
 .search-list {
@@ -460,6 +450,15 @@ h1:focus-visible {
   border-radius: var(--radius-md);
   background: var(--surface);
   text-align: start;
+  /* Room for its top and bottom edges, but never less than two songs. */
+  max-height: max(calc(var(--space-16) * 2), calc(var(--room, 100dvh) - var(--space-4)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.search-list .part-head {
+  min-height: 0;
+  margin-block: calc(-1 * var(--space-2));
 }
 
 .search-list ul {
@@ -478,6 +477,41 @@ h1:focus-visible {
 
 .search-list li a:hover {
   background: var(--surface-raised);
+}
+
+/* A phone's keyboard takes half the screen, so the search gets the rest. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .home.searching > :not(header, .search-box) {
+    display: none;
+  }
+
+  .home.searching > header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .home.searching .search-box {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .home.searching .search-box form {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-box .search-close {
+    display: flex;
+  }
+
+  /* So the last song can be moved clear of the buttons above the keyboard. */
+  .search-list {
+    padding-bottom: var(--space-16);
+  }
 }
 
 /* Between two ways to sign in. */
