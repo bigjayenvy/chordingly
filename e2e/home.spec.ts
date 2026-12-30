@@ -110,6 +110,7 @@ test('a recent song can be played or starred at once, and found by its chords', 
   await openIncluded(page, 'Amazing Grace')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
+  await expect.poll(() => saved(page, 'recent')).toMatchObject([{ id: 'amazing-grace' }])
   await page.goto('/#/songs/recent')
   const card = page.locator('.song-card')
   await expect(card).toContainText('3 chords')
