@@ -20,7 +20,7 @@ export function BarsGuide() {
   return (
     <>
       <button type="button" className="link label back" onClick={() => setOpen(true)}>
-        <Icon name="clock" /> Make a line slower or faster
+        <Icon name="clock" /> How to make a line slower or faster
       </button>
       {open && (
         <Guide
@@ -40,32 +40,28 @@ export function BarsGuide() {
 
 function Guide({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   const [bars, setBars] = useState(4)
   useEffect(() => {
     const shown = dialog.current!
     shown.showModal()
+    // Otherwise the first button gets it, with a ring around it.
+    title.current!.focus()
     return () => shown.close()
   }, [])
   return (
     <dialog ref={dialog} className="guide" aria-labelledby="guide-title" onCancel={onClose} onClick={(event) => event.target === dialog.current && onClose()}>
       <div className="step">
-        <h2 className="heading" id="guide-title">
-          Make a line slower or faster
+        <h2 className="heading" id="guide-title" ref={title} tabIndex={-1}>
+          How to make a line slower or faster
         </h2>
         <p className="body">The song keeps one tempo. Each line has its own number of bars, and that sets how long it stays.</p>
-        <ol className="body">
-          <li>Tap the line you want to change.</li>
-          <li>
-            Under <b>Duration</b>, tap <b>+</b> to make the line slower, or <b>−</b> to make it faster.
-          </li>
-          <li>Play the song to check it.</li>
-        </ol>
         <div className="guide-try">
           <p className="small muted">Try it here</p>
           {/* Starts over with each change. */}
           <div className="guide-line sheet" key={bars}>
             <span className="guide-time" style={{ animationDuration: `${bars * 4 * BEAT}s` }} />
-            <span>Bahay kubo, kahit munti</span>
+            <span>Amazing grace, how sweet</span>
           </div>
           <div className="line-editor-row" role="group" aria-label="Duration">
             <p className="body muted">{bars < 4 ? 'Faster' : bars > 4 ? 'Slower' : 'Duration'}</p>
@@ -82,7 +78,7 @@ function Guide({ onClose }: { onClose: () => void }) {
             </div>
           </div>
         </div>
-        <button type="button" className="button main label" autoFocus onClick={onClose}>
+        <button type="button" className="button main label" onClick={onClose}>
           Got it
         </button>
       </div>
