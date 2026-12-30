@@ -15,7 +15,8 @@ Cloudflare's free plan may be used for a business, and Vercel's may not. Check b
 
 1. In Cloudflare, choose **Add a domain**, type `chordingly.com`, and pick the free plan. It shows two nameservers.
 2. In Namecheap, open **Domain List**, then **Manage** beside chordingly.com. Under **Nameservers** choose **Custom DNS** and enter those two. This can take up to a day. Email on the domain stops unless its records are copied to Cloudflare first.
-3. Once Cloudflare says the domain is active, open the `chordingly` Worker, then **Settings**, **Domains & Routes**, and add `chordingly.com` and `www.chordingly.com`.
+3. Once Cloudflare says the domain is active, open the `chordingly` Worker, then **Settings**, **Domains & Routes**, and add `chordingly.com`.
+4. Send `www` to it: open the domain, then **Rules**, **Overview**, and choose the template **Redirect from WWW to root**. Let it make the DNS record it asks for. `www` must not open the app itself, as songs and Google sign-in would not work across the two addresses.
 
 ## 3. Google sign-in
 
