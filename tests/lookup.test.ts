@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_DRAFT, readDraft } from '../src/songs/draft'
-import { composerFrom, entryFrom, guessBarsPerLine, lookUp, lookupKey, sameSong, tempoFrom, timeFrom } from '../src/songs/lookup'
+import { closest, composerFrom, entryFrom, guessBarsPerLine, lookUp, lookupKey, sameSong, tempoFrom, timeFrom } from '../src/songs/lookup'
 import { withFound } from '../src/ui/useLookup'
 
 describe('reading the answers', () => {
@@ -15,6 +15,14 @@ describe('reading the answers', () => {
       { id: 'c', title: 'tiny sun' },
     ]
     expect(sameSong(list, 'Tiny Sun').map((r) => r.id)).toEqual(['c', 'a'])
+  })
+  it('forgives a slip in a name, but not another name', () => {
+    const names = (name: string) => [name]
+    expect(closest('Greenday', ['Green Day UK', 'Green Day'], names)).toBe('Green Day')
+    expect(closest('Erasreheads', ['Eraserhead', 'Eraserheads'], names)).toBe('Eraserheads')
+    expect(closest('ACDC', ['ABBC', 'ACD'], names)).toBeUndefined()
+    expect(closest('Queen', ['Queens of the Stone Age'], names)).toBeUndefined()
+    expect(closest('Queen', [], names)).toBeUndefined()
   })
   it('names everyone who wrote it once', () => {
     const by = (type: string, name: string) => ({ type, artist: { name } })
@@ -118,5 +126,23 @@ describe('asking', () => {
     expect(await result).toEqual({ composer: 'Sam', bpm: 90, seconds: 200 })
     expect(asked[1]).toContain('artist:"Sparks"')
     expect(asked).toHaveLength(4)
+  })
+
+  it('asks who is meant when a name is not spelled as the band does', async () => {
+    vi.useFakeTimers()
+    const asked: string[] = []
+    const json = (body: unknown) => new Response(JSON.stringify(body))
+    vi.stubGlobal('fetch', async (url: string) => {
+      const query = new URL(url).searchParams.get('query') ?? url
+      asked.push(query)
+      if (url.includes('acousticbrainz')) return json({})
+      if (url.includes('/recording/a')) return json({ relations: [{ work: { relations: [{ type: 'writer', artist: { name: 'Sam' } }] } }] })
+      if (url.includes('/artist?')) return json({ artists: [{ id: 'other', name: 'Embers Cover Band' }, { id: 'band', name: 'Em Bers', aliases: [{ name: 'Embers' }] }] })
+      return json({ recordings: query.startsWith('arid:band') ? [{ id: 'z', title: 'Tiny Son of a Gun' }, { id: 'a', title: 'Tiny Sun', length: 200_000 }] : [] })
+    })
+    const result = lookUp('Tinny Sun!', 'embers', new AbortController().signal, '')
+    await vi.runAllTimersAsync()
+    expect(await result).toMatchObject({ composer: 'Sam', seconds: 200, as: 'Tiny Sun by Em Bers' })
+    expect(asked[2]).toBe('arid:band AND recording:(Tinny~ Sun~)')
   })
 })
