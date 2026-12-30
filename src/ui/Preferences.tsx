@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { canTellWifi, loadWifiOnly, saveWifiOnly } from '../account/wifiOnly'
 import { useAccount } from '../account/useAccount'
-import { FREE_FOR_ALL } from '../premium/limits'
-import { usePremium } from '../premium/usePremium'
+import { isFree, usePremium } from '../premium/usePremium'
 import { Icon } from './Icon'
 import { address } from './useRoute'
 
@@ -45,7 +44,7 @@ export function Preferences({ songs, signedIn }: { songs: number; signedIn: bool
       <h2 className="heading">Preferences</h2>
       <div className="panel">
         {signedIn && (
-          <RowLink name="Plan" value={plan?.state === 'paid' || toReview !== undefined || (has && !FREE_FOR_ALL) ? 'Premium' : 'Free'} href={address({ screen: 'premium' })} />
+          <RowLink name="Plan" value={plan?.state === 'paid' || toReview !== undefined || (has && !isFree()) ? 'Premium' : 'Free'} href={address({ screen: 'premium' })} />
         )}
         {signedIn && canTellWifi() && (
           <label className="row body">

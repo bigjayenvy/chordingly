@@ -11,12 +11,14 @@
     "REVIEWERS": "2334e7aa9f16cc7406a18b220685299934254053dd84bc2185ace9c597a51013 402206208f65ec39ac4c4591ca6864c055c642dc5cc0dcc1a0c5815088d88441",
     // Have premium without paying, such as testers.
     "PREMIUM_ACCOUNTS": "",
+    // Can buy premium before everyone else, to try it out.
+    "TRY_BUYING": "",
     // Who the codes for signing in by email come from. The domain has to be
     // checked at resend.com first. See docs/hosting.md.
     "EMAIL_FROM": "Chordingly <hello@chordingly.com>",
-    // "yes" takes real money. Until then PayPal is in its test mode, and only
-    // reviewers can buy. See docs/payments.md.
-    "PAYPAL_LIVE": ""
+    // "yes" takes real money, and needs the keys of the live app at PayPal.
+    // Anything else is PayPal's test mode. See docs/payments.md.
+    "PAYPAL_LIVE": "yes"
   },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "ACCOUNTS", "class_name": "Account" }, { "name": "SHELF", "class_name": "Shelf" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Account"] }, { "tag": "v3", "new_sqlite_classes": ["Shelf"] }]

@@ -8,24 +8,20 @@ A payment button made on PayPal's site wouldn't do. It doesn't tell the server w
 
 Never put the secret in this repository, a chat or a screenshot. It lets anyone act for your PayPal account.
 
-## 1. Try it without real money
+## Going live
 
-1. The **Sandbox** app `Chordingly` at [developer.paypal.com](https://developer.paypal.com) gives two keys. They are in Cloudflare, in the Worker `chordingly-group`, under **Settings**, **Variables and Secrets**, both of the type **Secret**:
-   - `PAYPAL_CLIENT_ID`: the app's Client ID
-   - `PAYPAL_SECRET`: the app's secret key
-2. In Chordingly, sign in with an account that approves songs and open Your Account, then **Plan**. A **Pay US$9** button shows, with "Test mode". Only accounts listed in `REVIEWERS` see it.
-3. Pay with a pretend card, or with the **Personal** account under **Sandbox accounts** at PayPal.
-4. Check that it says until when you have premium.
+Premium starts to cost money on the day in `CHARGE_FROM` in `src/premium/limits.ts`, by itself. The terms name the same day. Before then:
 
-## 2. Go live
+1. In PayPal, turn on **PayPal account optional** in the settings for website payments, so that people can pay by card.
+2. At [developer.paypal.com](https://developer.paypal.com), switch **Apps & Credentials** to **Live** and create the app `Chordingly` there.
+3. In Cloudflare, open the Worker `chordingly-group`, then **Settings**, **Variables and Secrets**. Replace the values of `PAYPAL_CLIENT_ID` and `PAYPAL_SECRET` with those of the live app. Both stay of the type **Secret**.
+4. Buy a month once with real money. Accounts that approve songs have premium already and see no button, so this takes another account. Put its number in `TRY_BUYING` in `server/wrangler.jsonc`.
+5. Refund that payment in PayPal, and check that the month goes again.
 
-Do these in this order, as people can pay from the last step on.
+If the keys are wrong or missing on the day, nobody can pay. Without keys the server keeps premium free. With test keys it can't tell, so do step 4.
 
-1. Put the changes in `docs/premium-legal-draft.md` in the terms and the privacy policy, once legal has approved them.
-2. In PayPal, turn on **PayPal account optional** in the settings for website payments, so that people can pay by card.
-3. Create the same app under **Live** in PayPal, and replace the two secrets in Cloudflare with its values.
-4. In `server/wrangler.jsonc`, set `PAYPAL_LIVE` to `yes`. Reviewers can now buy with real money. Buy it once yourself, and refund it in PayPal. Test payments no longer count.
-5. In `src/premium/limits.ts`, set `CHARGE_FROM` to the first day premium costs money. Home now tells everyone. The terms promise 30 days.
-6. On that day, set `FREE_FOR_ALL` there to `false`. From now on everyone sees the button.
+## Trying without real money
+
+Set `PAYPAL_LIVE` to `no`, use the keys of the **Sandbox** app, and add an account to `TRY_BUYING`. Test payments never count once `PAYPAL_LIVE` is `yes`.
 
 Refunds are made by hand in PayPal. Chordingly notices a full refund of someone's last payment within about 6 hours of use, and takes that month off again.

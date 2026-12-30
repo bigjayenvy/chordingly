@@ -21,11 +21,13 @@ async function check(page: Page, screen: string) {
   expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)}`)), screen).toEqual([])
 }
 
-test('while we test, everything is free and says so', async ({ page }) => {
+test('until the first day it costs money, everything is free and says so', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('note')).toContainText('From February 1, 2027, premium is US$9 a month.')
+  await check(page, 'home')
   await makeSet(page, 'One')
   await page.goto('/#/new-set')
-  await expect(page.getByText('Free for everyone while we test Chordingly.')).toBeVisible()
+  await expect(page.getByText('Free for everyone until February 1, 2027.')).toBeVisible()
   await makeSet(page, 'Two')
   await page.goto('/#/new-set')
   await link(page, 'Part of premium').click()
@@ -39,11 +41,17 @@ test('whoever approves songs has premium, and their account says so', async ({ p
   await button(page, 'Continue with Google').click()
   await link(page, 'Plan Premium').click()
   await expect(page.getByText('You have premium, as you approve songs.')).toBeVisible()
+  // So there is nothing to buy, and nothing changes for them.
+  await expect(page.getByRole('button', { name: /Pay/ })).toHaveCount(0)
+  await page.goto('/#/')
+  await expect(page.getByRole('heading', { level: 1 }).or(page.getByRole('searchbox')).first()).toBeVisible()
+  await expect(page.getByRole('note')).toHaveCount(0)
 })
 
 test('with the limits on, the first set is free and older ones are kept', async ({ page }) => {
   await page.goto('/')
   await limitsOn(page)
+  await expect(page.getByRole('note')).toHaveCount(0)
   await makeSet(page, 'One')
   await page.goto('/#/new-set')
   await expect(blocked(page)).toBeVisible()

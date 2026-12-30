@@ -48,7 +48,7 @@ Accounts, publishing and the legal pages are on. Google has to list `https://cho
 
 | What | Where | When |
 | --- | --- | --- |
-| Limits of the free plan | `FREE_FOR_ALL` in `src/premium/limits.ts` | Only once people can pay |
+| The day premium starts to cost money | `CHARGE_FROM` in `src/premium/limits.ts` | 1 February 2027, by itself |
 | GetSongBPM | `VITE_GETSONGBPM_KEY` in the build variables | Once the site is on its own domain |
 
 MusicBrainz lets commercial products use its data only with a plan. Settle that, or turn the lookup off, before charging anyone.

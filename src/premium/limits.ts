@@ -1,14 +1,11 @@
 /**
- * The one switch for premium, used by the app and the server. While it is
- * true, everyone has premium. Turn it off only once people can pay for it.
+ * The day premium starts to cost money, for the app and the server. Until then
+ * everyone has it, and Home says what will change. The terms name this day too.
  */
-export const FREE_FOR_ALL = true
+export const CHARGE_FROM = '2027-02-01'
 
-/**
- * The day premium starts to cost money, such as '2027-02-01'. Set it well before
- * FREE_FOR_ALL goes off: Home then tells everyone, as the terms promise.
- */
-export const CHARGE_FROM: string = ''
+/** Noon in London, when it is that day nearly everywhere. */
+export const isFreeOn = (now: number) => now < Date.parse(`${CHARGE_FROM}T12:00:00Z`)
 
 /** Set-lists anyone can make. Sets made before are always kept. */
 export const FREE_SETS = 1

@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { useAccount } from '../account/useAccount'
+import { hasAccounts, useAccount } from '../account/useAccount'
 import { cameFromPayPal, forgetPayPal, rememberUntil, untilBefore } from '../premium/comeBack'
-import { CHARGE_FROM, FREE_FOR_ALL } from '../premium/limits'
+import { CHARGE_FROM } from '../premium/limits'
+import { isFree } from '../premium/usePremium'
 import { canPayNow, PRICE, reminder, type Plan } from '../premium/plan'
 import { Problem } from './AddSong'
 import { address } from './useRoute'
@@ -29,16 +30,20 @@ export function PlanReminder() {
 
 /** For everyone, before premium stops being free. */
 export function ChargeNotice() {
-  if (!FREE_FOR_ALL || !CHARGE_FROM) return null
+  const { toReview } = useAccount()
+  if (!hasAccounts || !isFree() || toReview !== undefined) return null
   return (
-    <p className="body plan-reminder" role="note">
-      {chargeText(CHARGE_FROM)} <a href={address({ screen: 'premium' })}>See what's in premium</a>
+    <p className="body plan-reminder notice" role="note">
+      {chargeText(CHARGE_FROM)} <a href={address({ screen: 'premium' })}>What changes</a>{' '}
+      · <a href={address({ screen: 'terms' })}>New terms</a>
     </p>
   )
 }
 
+/** The day premium starts to cost money, in the player's own way of writing it. */
+export const chargeDay = (from = CHARGE_FROM) => day(Date.parse(`${from}T12:00:00`))
 export const chargeText = (from: string) =>
-  `From ${day(Date.parse(`${from}T12:00:00`))}, premium is US$${PRICE.month} a month. You keep every song and set-list you have, and nothing is charged unless you pay for it.`
+  `From ${chargeDay(from)}, premium is US$${PRICE.month} a month.`
 
 /** The button to PayPal, and until when someone has paid. */
 export function Subscribe() {

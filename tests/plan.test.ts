@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { addMonths, canPayNow, paidUntil, planOf, reminder, type Payment } from '../src/premium/plan'
+import { CHARGE_FROM, isFreeOn } from '../src/premium/limits'
 import { chargeText, planText } from '../src/ui/Subscribe'
 
 const at = (day: string) => Date.parse(`${day}T10:00:00Z`)
@@ -36,4 +38,11 @@ it('says that nothing renews, and what will change before it does', () => {
   expect(planText(planOf(paid('2027-01-05'), at('2027-01-06'))!)).toMatch(/until .*2027.*won't be charged again/)
   expect(chargeText('2027-02-01')).toMatch(/^From .*February.*2027|^From February/)
   expect(chargeText('2027-02-01')).toContain('US$9 a month')
+})
+
+it('stops being free on the day that the terms name', () => {
+  expect([isFreeOn(Date.parse('2027-01-31T23:59:00Z')), isFreeOn(Date.parse('2027-02-01T12:00:00Z'))]).toEqual([true, false])
+  const [year, month, day] = CHARGE_FROM.split('-').map(Number) as [number, number, number]
+  const inWords = `${day} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][month - 1]} ${year}`
+  expect(readFileSync('legal/terms.md', 'utf8')).toContain(`until ${inWords}`)
 })

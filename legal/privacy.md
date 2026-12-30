@@ -47,7 +47,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 
 **Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code in a form we can read. When you approve a new device, your other device sends it the code through our server, locked so that only the new device can open it. We delete that message once it is used, or when the next device asks. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, but not what is in them. If you lose the code and all your devices, nobody can recover them.
 
-**Premium.** We store the number PayPal gives your subscription, and the dates of your trial and payments. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
+**Premium.** We store the number PayPal gives each payment, and its date. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
 
 **Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
 

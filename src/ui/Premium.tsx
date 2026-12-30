@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { hasAccounts, useAccount } from '../account/useAccount'
-import { FREE_FOR_ALL } from '../premium/limits'
-import { usePremium } from '../premium/usePremium'
-import { Subscribe } from './Subscribe'
+import { PRICE } from '../premium/plan'
+import { isFree, usePremium } from '../premium/usePremium'
+import { chargeDay, Subscribe } from './Subscribe'
 import { StepPage } from './AddSong'
 import { address } from './useRoute'
 
@@ -26,9 +26,9 @@ export function PartOfPremium({ why, children }: { why: string; children: ReactN
   }
   return (
     <>
-      {FREE_FOR_ALL && (
+      {isFree() && (
         <p className="small muted credits">
-          <a href={address({ screen: 'premium' })}>Part of premium</a>. Free for everyone while we test Chordingly.
+          <a href={address({ screen: 'premium' })}>Part of premium</a>. Free for everyone until {chargeDay()}.
         </p>
       )}
       {children}
@@ -52,7 +52,7 @@ export function PremiumPage() {
   const has = usePremium()
   const { state, plan, sale, toReview } = useAccount()
   return (
-    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : FREE_FOR_ALL ? 'Free for everyone while we test Chordingly.' : has ? 'You have premium. Thank you.' : ''}>
+    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : isFree() ? `Free for everyone until ${chargeDay()}. After that it's US$${PRICE.month} a month.` : has ? 'You have premium. Thank you.' : `US$${PRICE.month} for one month at a time.`}>
       <Subscribe />
       <section>
         <h2 className="heading">In premium</h2>
@@ -63,7 +63,7 @@ export function PremiumPage() {
         <List items={FREE} />
       </section>
       <p className="body muted">
-        Whatever you made stays yours. Without premium you keep every song and set-list you have, and can still play them all.
+        Nothing is charged unless you pay for it. Whatever you made stays yours. Without premium you keep every song and set-list you have, and can still play them all.
       </p>
       {!has && !plan && !sale && (
         <p className="body">

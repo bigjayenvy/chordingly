@@ -10,7 +10,7 @@ import {
   type SyncMessage,
 } from '../../src/account/protocol'
 import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
-import { FREE_FOR_ALL } from '../../src/premium/limits'
+import { isFreeOn } from '../../src/premium/limits'
 import { canPayNow, planOf, type Payment, type Plan } from '../../src/premium/plan'
 import { canSell, isLive, settleOrder, startOrder, type PayPalEnv } from './paypal'
 import { canEmail, cleanEmail, CODE_MINUTES, sendCode, type EmailEnv } from './email'
@@ -27,9 +27,13 @@ export type AccountEnv = SignInEnv & PayPalEnv & EmailEnv & {
   REVIEWERS: string
   /** Accounts that have premium without paying, such as testers. */
   PREMIUM_ACCOUNTS: string
+  /** Accounts that can buy premium before everyone else, to try it out. */
+  TRY_BUYING: string
   /** For the tests: more reviewers, and accounts the limits hold for already. */
   TEST_REVIEWERS?: string
   TEST_LIMITED?: string
+  /** For the tests: premium is free, whatever the day. */
+  TEST_FREE?: string
 }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -127,10 +131,14 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   const isIn = (list = '') => list.split(' ').includes(userId)
   const reviewer = isIn(env.REVIEWERS) || isIn(env.TEST_REVIEWERS)
   const limited = isIn(env.TEST_LIMITED)
-  const free = (FREE_FOR_ALL && !limited) || reviewer || isIn(env.PREMIUM_ACCOUNTS)
+  // Given to them, so there is nothing for them to buy.
+  const given = reviewer || isIn(env.PREMIUM_ACCOUNTS)
+  // Nobody loses premium before they can pay for it.
+  const forAll = env.TEST_FREE === 'yes' || isFreeOn(Date.now()) || !canSell(env) || !isLive(env)
+  const free = (forAll && !limited) || given
   const premium = free || planOf((await mine.payments(!isLive(env))).paid, Date.now())?.state === 'paid'
-  // In test mode, and while it is free for all, only for those who try it out.
-  const selling = canSell(env) && (reviewer || limited || (isLive(env) && !FREE_FOR_ALL))
+  // While it is free for all, only for those who try it out.
+  const selling = canSell(env) && !given && (limited || isIn(env.TRY_BUYING) || !forAll)
   const shelf = theShelf(env)
   const [, source] = what.match(/^DELETE \/account\/published\/([\w-]{1,64})$/) ?? []
   if (source) {
@@ -162,7 +170,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
         check: await mine.check(),
         number: userId,
         premium: free || plan?.state === 'paid',
-        ...(plan && { plan }),
+        ...(plan && !given && { plan }),
         ...(selling && { sale: { test: !isLive(env), ...(held && { held }) } }),
         ...(reviewer && { toReview: await shelf.waitingCount() }),
       } satisfies AccountInfo)
