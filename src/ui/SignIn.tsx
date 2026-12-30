@@ -3,15 +3,17 @@ import { SHORTEST, whyNot } from '../account/password'
 import { goToGoogle } from '../account/signIn'
 import { Refused, useAccount } from '../account/useAccount'
 import { Problem, StepPage } from './AddSong'
+import { GoogleMark } from './GoogleMark'
+import { Icon } from './Icon'
 import { AgreeBySigningIn } from './Legal'
 import { goTo } from './useRoute'
 
 const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text.trim())
 
-type Way = 'sign up' | 'log in' | 'forgot'
+type Way = 'sign in' | 'sign up' | 'forgot'
 const PAGES: Record<Way, { title: string; intro: string; button: string }> = {
-  'sign up': { title: 'Sign up', intro: 'Keep your songs and sets the same on every device.', button: 'Sign up' },
-  'log in': { title: 'Log in', intro: 'Welcome back.', button: 'Log in' },
+  'sign in': { title: 'Sign in', intro: 'Keep your songs and sets synced on every device.', button: 'Sign in' },
+  'sign up': { title: 'Sign up', intro: 'Keep your songs and sets synced on every device.', button: 'Sign up' },
   forgot: { title: 'Set a new password', intro: "We'll email you 6 numbers to check that it's you. Your songs stay safe.", button: 'Email me the numbers' },
 }
 
@@ -20,8 +22,7 @@ export function SignIn() {
   const { problem: earlier, canEmail, sendCode, setPassword: savePassword, logIn } = useAccount()
   // Until we know, so the page doesn't change under someone's finger.
   const [byEmail, setByEmail] = useState<boolean>()
-  // Whoever was signed out has an account already.
-  const [way, setWay] = useState<Way>(earlier ? 'log in' : 'sign up')
+  const [way, setWay] = useState<Way>('sign in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [sentTo, setSentTo] = useState('')
@@ -78,7 +79,7 @@ export function SignIn() {
     event.preventDefault()
     if (!isEmail(email)) return setProblem('Type your email address first.')
     if (!password) return setProblem('Type a password too.')
-    if (way === 'log in') {
+    if (way === 'sign in') {
       return void run(() => logIn(email, password), {
         400: "That doesn't look like an email address.",
         401: "That email and password don't go together. Check both, or sign up if you're new.",
@@ -108,7 +109,7 @@ export function SignIn() {
           setSentTo('')
         }}
       >
-        <form className="step" noValidate onSubmit={onCode}>
+        <form className="step sign-in" noValidate onSubmit={onCode}>
           <label className="body">
             <span className="label">Code</span>
             <input
@@ -136,15 +137,15 @@ export function SignIn() {
   if (byEmail === undefined) return <StepPage title="Your account" intro="One moment…" back={() => goTo({ screen: 'home' })}>{null}</StepPage>
   const google = (main: boolean) => (
     <button type="button" className={main ? 'button main label' : 'button label'} onClick={goToGoogle}>
-      Continue with Google
+      {!main && <GoogleMark />} Continue with Google
     </button>
   )
   const about: ReactNode = (
     <>
       <AgreeBySigningIn />
-      <p className="body muted">
-        Your songs are locked on your device before they are sent, so nobody else can read them. That includes us. You don't need an
-        account to play, add songs or make a set-list.
+      <p className="backed-up">
+        <Icon name="song" />
+        <span className="body muted">Your songs are backed up safely. Access chord sheets and set-lists anytime, anywhere.</span>
       </p>
     </>
   )
@@ -152,8 +153,10 @@ export function SignIn() {
     return (
       <StepPage title="Sign in or sign up" screen="Sign in" intro={`${PAGES['sign up'].intro} New here? This makes your account too.`} back={() => goTo({ screen: 'home' })}>
         <Problem>{earlier}</Problem>
-        {google(true)}
-        {about}
+        <div className="sign-in">
+          {google(true)}
+          {about}
+        </div>
       </StepPage>
     )
   }
@@ -164,11 +167,12 @@ export function SignIn() {
       title={page.title}
       screen="Sign in"
       intro={page.intro}
-      back={way === 'forgot' ? () => change('log in') : () => goTo({ screen: 'home' })}
+      back={way === 'forgot' ? () => change('sign in') : () => goTo({ screen: 'home' })}
     >
+      <div className="sign-in">
       {way !== 'forgot' && (
         <div className="segments" role="radiogroup" aria-label="New here?">
-          {(['sign up', 'log in'] as const).map((one) => (
+          {(['sign in', 'sign up'] as const).map((one) => (
             <label key={one} className="segment-option label">
               <input type="radio" name="way" checked={way === one} onChange={() => change(one)} />
               {PAGES[one].title}
@@ -177,23 +181,32 @@ export function SignIn() {
         </div>
       )}
       <form className="step" noValidate onSubmit={onForm} aria-label={page.title}>
-        <label className="body">
-          <span className="label">Email</span>
-          <input
-            className="field body"
-            type="email"
-            autoComplete="username"
-            autoCapitalize="none"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <PasswordField name={way === 'forgot' ? 'New password' : 'Password'} isNew={way !== 'log in'} value={password} onChange={setPassword} />
+        <div>
+          <label className="label" htmlFor="sign-in-email">
+            Email
+          </label>{' '}
+          <Needed />
+          <div className="field-with-icon">
+            <Icon name="mail" />
+            <input
+              id="sign-in-email"
+              required
+              placeholder="name@example.com"
+              className="field body"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+        </div>
+        <PasswordField name={way === 'forgot' ? 'New password' : 'Password'} isNew={way !== 'sign in'} value={password} onChange={setPassword} />
         <Problem>{problem || earlier}</Problem>
         <button className="button main label" aria-disabled={busy}>
-          {busy ? 'One moment…' : page.button}
+          {busy ? 'One moment…' : page.button} {!busy && <Icon name="forward" />}
         </button>
-        {way === 'log in' && (
+        {way === 'sign in' && (
           <button type="button" className="link label back" onClick={() => change('forgot')}>
             Forgot password?
           </button>
@@ -206,6 +219,7 @@ export function SignIn() {
           {about}
         </>
       )}
+      </div>
     </StepPage>
   )
 }
@@ -217,10 +231,14 @@ function PasswordField({ name, isNew, value, onChange }: { name: string; isNew: 
     <div>
       <label className="label" htmlFor={id}>
         {name}
-      </label>
-      <div className="password">
+      </label>{' '}
+      <Needed />
+      <div className="field-with-icon password">
+        <Icon name="lock" />
         <input
           id={id}
+          required
+          placeholder="••••••••"
           className="field body"
           type={shown ? 'text' : 'password'}
           // So the phone can offer to make one, or fill in the saved one.
@@ -231,16 +249,22 @@ function PasswordField({ name, isNew, value, onChange }: { name: string; isNew: 
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
-        <button type="button" className="link label" onClick={() => setShown(!shown)}>
-          {shown ? 'Hide' : 'Show'}
-          <span className="visually-hidden"> what I typed</span>
+        <button type="button" className="icon-button" aria-label="Show password" aria-pressed={shown} onClick={() => setShown(!shown)}>
+          <Icon name="eye" />
         </button>
       </div>
       {isNew && (
-        <p className="small muted" id={`${id}-hint`}>
-          At least {SHORTEST} characters. A few words together work well.
+        <p className="small muted password-hint" id={`${id}-hint`}>
+          <Icon name="bulb" /> At least {SHORTEST} characters. A few words together work well.
         </p>
       )}
     </div>
   )
 }
+
+/** The fields say it themselves to whoever can't see this. */
+const Needed = () => (
+  <span className="needed" aria-hidden="true">
+    *
+  </span>
+)

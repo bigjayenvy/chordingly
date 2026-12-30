@@ -14,6 +14,11 @@ export function TopBar({ at, sets, theme, onTheme }: Props) {
           <Icon name="home" /> Home
         </a>
       )}
+      {at === 'home' && (
+        <a className="label" href={address({ screen: 'songs', list: 'everyone' })}>
+          <Icon name="song" /> Songs
+        </a>
+      )}
       <a className="label" href={address({ screen: 'sets' })} aria-current={location.hash === '#/sets' ? 'page' : undefined}>
         <span className="with-badge">
           <Icon name="set" />

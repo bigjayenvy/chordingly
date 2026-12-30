@@ -22,7 +22,7 @@ for (const theme of ['dark', 'light']) {
 
     test('Home', async ({ page }) => {
       await check(page, 'home')
-      await page.getByRole('searchbox').fill('a')
+      await page.getByRole('searchbox').fill('tra')
       await check(page, 'found')
       await page.getByRole('searchbox').fill('zzz')
       await check(page, 'not found')

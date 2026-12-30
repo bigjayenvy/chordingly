@@ -27,7 +27,7 @@ import { AccountContext, hasAccounts, useAccountState } from './account/useAccou
 import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
 import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
-import { demoSong, librarySongs, starterSongs } from './songs/library'
+import { demoSong, librarySongs } from './songs/library'
 import { canPlayTogether, canShare, songRef, useGroup } from './group/useGroup'
 import { describe, readySong, type SetList } from './songs/sets'
 import type { Song } from './songs/types'
@@ -297,8 +297,6 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   return (
     <Home
       songs={songs}
-      library={starterSongs}
-      recent={lists.recent.slice(0, IN_SEARCH)}
       sets={sets.all.length}
       demo={demoSong}
       published={published.list}
@@ -319,9 +317,6 @@ function Unlock({ code }: { code: string }) {
   }, [code])
   return null
 }
-
-/** Songs played last, in the list below the search. The rest are a tap away. */
-const IN_SEARCH = 3
 
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)
 

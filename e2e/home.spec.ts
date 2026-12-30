@@ -15,25 +15,24 @@ test('a first visit is short, and Amazing Grace starts from the search box', asy
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
   // Everything fits without scrolling.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
-  await page.getByRole('searchbox').click()
-  const list = page.getByRole('region', { name: 'Songs to choose from' })
-  await expect(list.getByRole('link')).toHaveText([
-    /^Amazing Grace/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Oh! Susanna/, /^Red River Valley/, 'See all songs for everyone',
-  ])
+  // Nothing is suggested before three letters.
+  const search = page.getByRole('searchbox')
+  const list = page.getByRole('region', { name: 'Songs found' })
+  await search.click()
+  await expect(list).toHaveCount(0)
+  await search.pressSequentially('am')
+  await expect(list).toHaveCount(0)
+  await search.pressSequentially('a')
   await list.getByRole('link', { name: 'Amazing Grace' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })
 
-test('songs played last come first in the search list, newest at the top', async ({ page }) => {
+test('songs played last have a page, newest at the top', async ({ page }) => {
   await page.goto('/')
   // Only looking at a song does not make it recent.
   await openIncluded(page, 'Auld Lang Syne')
   await page.getByRole('button', { name: 'Back' }).click()
-  await page.getByRole('searchbox').fill('')
-  await expect(page.getByRole('list', { name: 'Songs to start with' })).toBeVisible()
-  await expect(page.getByText('Recently played')).toHaveCount(0)
-
   for (const name of ['Red River Valley', 'Amazing Grace']) {
     await openIncluded(page, name)
     await page.getByRole('button', { name: 'Play', exact: true }).click()
@@ -44,10 +43,6 @@ test('songs played last come first in the search list, newest at the top', async
   }
   await page.reload()
   await expect((await recentSongs(page)).locator('.label')).toHaveText(['Amazing Grace', 'Red River Valley'])
-  // Each song is listed once.
-  await expect(page.getByRole('list', { name: 'Songs to start with' }).locator('.label')).toHaveText(['Bahay Kubo', 'Leron, Leron Sinta', 'Oh! Susanna'])
-  await page.getByRole('link', { name: 'View all recently played' }).click()
-  await expect(page.locator('.song-card .label')).toHaveText(['Amazing Grace', 'Red River Valley'])
 })
 
 test('the demo starts Tiny Sun in one tap, and Stop returns Home', async ({ page }) => {
@@ -70,9 +65,8 @@ test('search finds songs as you type and keeps the search when you come back', a
   await page.goBack()
   await expect(search).toHaveValue('burn')
   // The list follows what is typed, and the keyboard walks through it.
-  await search.fill('oh')
-  // Titles come before names, such as John Newton.
-  await expect(found(page)).toHaveText([/^Oh My Darling/, /^Oh! Susanna/, /^Amazing Grace/])
+  await search.fill('john')
+  await expect(found(page)).toHaveText([/^Amazing Grace/])
   await search.press('ArrowDown')
   await expect(found(page).first()).toBeFocused()
   await page.keyboard.press('ArrowUp')
@@ -167,8 +161,7 @@ test('a card shows who played it first and how often you played it', async ({ pa
 
 test('songs for everyone can be listed, found by where they are from, and played', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('searchbox').click()
-  await page.getByRole('link', { name: 'See all songs for everyone' }).click()
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Songs' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('For everyone')
   await expect(page.locator('.song-card')).toHaveCount(15)
   const { violations } = await new AxeBuilder({ page }).analyze()
@@ -226,14 +219,14 @@ test('above a phone keyboard there is room for the search and its buttons', asyn
     const box = (await page.getByRole('region', { name: 'Songs found' }).getByRole('link', { name }).boundingBox())!
     expect(box.y + box.height).toBeLessThan(380)
   }
-  // Before typing, the list is long. It scrolls by itself, and the box stays.
-  await page.getByRole('searchbox').fill('')
+  // A long list scrolls by itself, and the box stays.
+  await page.getByRole('searchbox').fill('traditional')
   await page.setViewportSize({ width: 390, height: 400 })
-  const list = page.getByRole('region', { name: 'Songs to choose from' })
+  const list = page.getByRole('region', { name: 'Songs found' })
   await expect.poll(async () => (await list.boundingBox())!.y + (await list.boundingBox())!.height).toBeLessThanOrEqual(400)
   // All of the room is used.
   expect((await list.boundingBox())!.y + (await list.boundingBox())!.height).toBeGreaterThan(360)
-  await list.getByRole('link', { name: 'See all songs for everyone' }).scrollIntoViewIfNeeded()
+  await list.getByRole('link').last().scrollIntoViewIfNeeded()
   await expect(page.getByRole('searchbox')).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
   await page.getByRole('button', { name: 'Close' }).tap()
@@ -260,7 +253,8 @@ test('the search box follows when a phone moves the page up for its keyboard', a
     ;(window as unknown as { seen: typeof seen }).seen = seen
   })
   await page.getByRole('searchbox').tap()
-  const list = page.getByRole('region', { name: 'Songs to choose from' })
+  await page.getByRole('searchbox').fill('traditional')
+  const list = page.getByRole('region', { name: 'Songs found' })
   const inSight = async (top: number, height: number) => {
     await page.evaluate((now) => Object.assign((window as unknown as { seen: object }).seen, now), { height, offsetTop: top, pageTop: top })
     await expect.poll(async () => Math.round((await page.getByRole('searchbox').boundingBox())!.y - top)).toBe(32)

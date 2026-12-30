@@ -1,6 +1,6 @@
 # Moving to chordingly.com
 
-The site and the server both run on Cloudflare. Namecheap keeps the domain name. Vercel stays for previews, and for the earlier address. chordingly.com has been live since 30 December 2026.
+The site and the server both run on Cloudflare. Namecheap keeps the domain name. Vercel stays for previews. The earlier address, chordingly.vercel.app, sends people on (`src/moved.ts`), and whoever has songs there can take them along first. Don't make it a plain redirect, as those songs could then never be reached, and phones that keep the app would never update. chordingly.com has been live since 30 December 2026.
 
 Cloudflare adds its Web Analytics script to pages by itself. `no-transform` in `public/_headers` stops that, as the privacy policy promises no analytics.
 

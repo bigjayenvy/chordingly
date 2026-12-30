@@ -17,14 +17,8 @@ import { TopBar } from './TopBar'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
-/** How many songs by players are suggested before anything is typed. */
-const NEWEST = 3
-
 type Props = {
   songs: Song[]
-  library: Song[]
-  /** Played last, newest first. */
-  recent: Song[]
   /** How many set-lists there are. */
   sets: number
   demo: Song
@@ -38,7 +32,7 @@ type Props = {
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, library, recent, demo, published, query, onQuery, onPlay, sets, theme, onTheme }: Props) {
+export function Home({ songs, demo, published, query, onQuery, onPlay, sets, theme, onTheme }: Props) {
   useScreen()
   const [searching, setSearching] = useState(false)
   return (
@@ -52,9 +46,6 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
 
       <SearchSongs
         songs={[...songs.map((s) => ({ ...listed(s), chordNames: chordNamesOf(s) })), ...published.filter((p) => !songs.some((s) => s.id === p.id))]}
-        recent={recent.map(listed)}
-        suggested={[...library.map(listed), ...published.slice(0, NEWEST)].filter((s) => !recent.some((r) => r.id === s.id))}
-        morePlayers={published.length > NEWEST}
         query={query}
         onQuery={onQuery}
         onOpen={setSearching}

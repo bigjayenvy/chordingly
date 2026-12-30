@@ -6,7 +6,18 @@ import { Problem } from './AddSong'
 import { Icon } from './Icon'
 
 const LARGEST = 20_000_000
-const some = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
+export const some = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
+
+/** Puts everything the player made in a file, among their downloads. */
+export async function saveCopy() {
+  const url = URL.createObjectURL(new Blob([writeBackup(await records.read())], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `chordingly-songs-${new Date().toISOString().slice(0, 10)}.json`
+  link.click()
+  // Some browsers only start reading it a moment later.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
 
 /** Everything the player made, to a file and back. `onRestored` shows what came in. */
 export function SongFile({ onRestored }: { onRestored: () => void }) {
@@ -16,13 +27,7 @@ export function SongFile({ onRestored }: { onRestored: () => void }) {
   async function save() {
     setProblem('')
     try {
-      const url = URL.createObjectURL(new Blob([writeBackup(await records.read())], { type: 'application/json' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `chordingly-songs-${new Date().toISOString().slice(0, 10)}.json`
-      link.click()
-      // Some browsers only start reading it a moment later.
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      await saveCopy()
       setMessage('Your copy is in your downloads. Keep it somewhere safe.')
     } catch {
       setMessage('')

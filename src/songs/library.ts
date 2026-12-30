@@ -42,9 +42,5 @@ export const librarySongs: Song[] = [
   includedSong('when-the-saints-go-marching-in', whenTheSaintsGoMarchingIn),
 ]
 
-/** A few to show before anything is typed. The rest are a tap away. */
-const STARTERS = ['amazing-grace', 'bahay-kubo', 'leron-leron-sinta', 'oh-susanna', 'red-river-valley']
-export const starterSongs = librarySongs.filter((song) => STARTERS.includes(song.id))
-
 /** Our own song, behind "Try the demo". */
 export const demoSong: Song = includedSong('tiny-sun', tinySun)

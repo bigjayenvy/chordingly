@@ -45,7 +45,7 @@ test('loads all three brand fonts from our own site', async ({ page, baseURL }) 
 test('fits a small phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
-  for (const [name, heading] of [['Set-lists', 'Set-lists'], ['Your Account', 'Sign up']] as const) {
+  for (const [name, heading] of [['Set-lists', 'Set-lists'], ['Your Account', 'Sign in']] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
     await page.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
