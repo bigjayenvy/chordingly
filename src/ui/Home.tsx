@@ -43,7 +43,6 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
   const [searching, setSearching] = useState(false)
   return (
     <main className={searching ? 'page home searching' : 'page home'}>
-      <TopBar at="home" sets={sets} theme={theme} onTheme={onTheme} />
       <header>
         <h1 className="logo">
           <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
@@ -76,6 +75,7 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
       <PlanReminder />
       <Sharing />
       <ToReview />
+      <TopBar at="home" sets={sets} theme={theme} onTheme={onTheme} />
       <footer className="small muted credits">
         <LegalLinks />
         <p>
