@@ -650,3 +650,23 @@ test('a saved song is looked up in the background, and can go back to what was t
   await page.waitForTimeout(4_500)
   await expect(page.locator('.rows')).toContainText('Billy Joel')
 })
+
+test('a song that could not be looked up gets another try a minute later', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/#/add')
+  await page.getByRole('textbox').fill('{title: Tiny Sun}\n{artist: Embers}\n{composer: Billy Joel}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  await button(page, 'Next').click()
+  await button(page, 'Looks right').click()
+  await page.clock.runFor(1_500)
+  await expect(page.getByText("We couldn't look this song up.")).toBeVisible()
+  for (const name of ['Next', 'Use this tempo']) await button(page, name).click()
+  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  const failed = page.waitForEvent('requestfailed', (r) => r.url().includes('musicbrainz'))
+  await page.clock.runFor(3_100)
+  await failed
+  await knowsTinySun(page)
+  await expect(async () => {
+    await page.clock.runFor(10_000)
+    await expect(page.locator('.rows')).toContainText('Kit Coal', { timeout: 200 })
+  }).toPass()
+})
