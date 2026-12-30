@@ -27,7 +27,7 @@ In the Google Cloud console, open the Chordingly client under **Clients**:
 
 Under **Audience**, press **Publish app** so that anyone can sign in.
 
-## Signing in by email
+## Signing up with an email address and a password
 
 Until this is set up, only Google shows. It needs the domain, as nobody can send mail from a `vercel.app` or `workers.dev` address.
 

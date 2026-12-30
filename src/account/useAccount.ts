@@ -8,6 +8,7 @@ import type { Plan, Sale } from '../premium/plan'
 import { ON_LIVE_SITE } from './google'
 import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
 import { CLIENT_ID, type Proof } from './signIn'
+import { stretch } from './password'
 import { sync } from './sync'
 import { profileOf } from './useProfile'
 import { loadWifiOnly, waitForWifi } from './wifiOnly'
@@ -45,9 +46,13 @@ export type Account = {
   call: <T>(method: string, path: string, body?: unknown) => Promise<T>
   /** Whether the server can send codes by email. */
   canEmail: () => Promise<boolean>
-  /** Sends a code, and signs in with it. Both throw a Refused with its status. */
+  /**
+   * Sends a code to an address. With it, the password is set and the player is
+   * signed in: to sign up, or when it was forgotten. They throw a Refused.
+   */
   sendCode: (email: string) => Promise<void>
-  signInWithCode: (email: string, code: string) => Promise<void>
+  setPassword: (email: string, code: string, password: string) => Promise<void>
+  logIn: (email: string, password: string) => Promise<void>
   /** Asks the server again where things stand. */
   refresh: () => Promise<void>
   /** These throw when they fail. */
@@ -71,7 +76,8 @@ export const AccountContext = createContext<Account>({
   },
   canEmail: async () => false,
   sendCode: nothing,
-  signInWithCode: nothing,
+  setPassword: nothing,
+  logIn: nothing,
   refresh: nothing,
   setUp: nothing,
   enterCode: async () => false,
@@ -226,6 +232,15 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       syncNow()
     }
 
+    /** Signs in with an address and whatever goes with it. */
+    async function enter(email: string, path: string, proof: object) {
+      const { token } = await ask<{ token: string }>('POST', path, undefined, { email, ...proof })
+      const saved = (await readSetting('account')) as Kept | undefined
+      await keep({ token, email: email.trim().toLowerCase(), code: saved?.code })
+      show({ state: 'loading', email: kept!.email, problem: '' })
+      await look().catch(() => show({ problem: UNREACHABLE }))
+    }
+
     return {
       syncNow,
       async call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -238,13 +253,9 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       refresh: look,
       canEmail: async () => (await ask<{ email: boolean }>('GET', '/ways')).email,
       sendCode: async (email: string) => void (await ask('POST', '/email', undefined, { email })),
-      async signInWithCode(email: string, code: string) {
-        const { token } = await ask<{ token: string }>('POST', '/email/code', undefined, { email, code })
-        const saved = (await readSetting('account')) as Kept | undefined
-        await keep({ token, email, code: saved?.code })
-        show({ state: 'loading', email, problem: '' })
-        await look().catch(() => show({ problem: UNREACHABLE }))
-      },
+      setPassword: async (email: string, code: string, password: string) =>
+        enter(email, '/email/code', { code, password: await stretch(password, email) }),
+      logIn: async (email: string, password: string) => enter(email, '/log-in', { password: await stretch(password, email) }),
       async begin(proof: Proof | false | undefined) {
         if (!hasAccounts) return
         await loadWifiOnly()
@@ -336,7 +347,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
   }, [account, proof])
 
   return useMemo(() => {
-    const { call, canEmail, sendCode, signInWithCode, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
-    return { ...shown, call, canEmail, sendCode, signInWithCode, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
+    const { call, canEmail, sendCode, setPassword, logIn, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
+    return { ...shown, call, canEmail, sendCode, setPassword, logIn, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
   }, [shown, account])
 }

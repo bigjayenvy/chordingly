@@ -1,4 +1,5 @@
-// Sends the code that signs someone in by email. Resend delivers it. The
+// Sends the code that shows an email address is someone's own, to sign up or to
+// set a new password. Resend delivers it. The
 // address is used for that and not kept: the server only keeps a scrambled
 // form of it, to recognise the person next time.
 
@@ -30,7 +31,7 @@ export async function sendCode(env: EmailEnv, to: string, code: string) {
       from: env.EMAIL_FROM,
       to: [to],
       subject: `${code} is your Chordingly code`,
-      text: `Your code to sign in to Chordingly is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. Never give it to anyone, as it opens your account.\n\nIf you didn't ask for it, you can ignore this email.`,
+      text: `Your Chordingly code is ${code}.\n\nType it in the app to confirm your email address and your password. It works for ${CODE_MINUTES} minutes. Never give it to anyone.\n\nIf you didn't ask for it, you can ignore this email. Nothing changes without the code.`,
     }),
   })
   if (!response.ok) throw new Error(`The email service answered ${response.status}`)
