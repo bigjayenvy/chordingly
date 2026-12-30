@@ -286,7 +286,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
         <textarea
           className="field sheet paste"
           aria-label="Chords and words"
-          placeholder="Paste/add the chords or tabs and lyrics here"
+          placeholder="Paste your song here"
           wrap="off"
           spellCheck={false}
           autoComplete="off"
@@ -348,7 +348,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
         />
         <TextField
           name="Originally played by"
-          placeholder="Artist or band name who originally played this song"
+          placeholder="Artist or band"
           value={details.originalArtist}
           onChange={(originalArtist) => rename({ originalArtist })}
         />

@@ -21,26 +21,30 @@ export const chordNamesOf = (song: Song) => [
 ]
 
 /**
- * Songs whose title or credits hold every word of the search. Titles come
- * first, so a song called "Newton" beats one written by a Newton. Songs that
- * have every chord searched for, such as "G C D", come last.
+ * Songs whose title or credits hold every word of the search. A song with just
+ * that name comes first, then other titles, so a song called "Newton" beats one
+ * written by a Newton. Songs that have every chord searched for, such as
+ * "G C D", come last. A letter or two only count at the start of a word, as they
+ * are somewhere in nearly every song.
  */
 export function searchSongs<T extends Titled>(songs: T[], query: string): T[] {
   const wanted = simplify(query)
   if (!wanted) return []
   const words = wanted.split(' ')
+  const has = (text: string) => words.every((w) => (w.length < 3 ? ` ${text}`.includes(` ${w}`) : text.includes(w)))
   const chords = query.trim().split(/[\s,]+/).map((w) => w[0]!.toUpperCase() + w.slice(1))
   const rank = (song: T) => {
     const title = simplify(song.title)
-    if (title.startsWith(wanted)) return 0
-    if (words.every((w) => title.includes(w))) return 1
+    if (title === wanted) return 0
+    if (title.startsWith(wanted)) return 1
+    if (has(title)) return 2
     const all = simplify([song.title, song.originalArtist, song.composer].join(' '))
-    if (words.every((w) => all.includes(w))) return 2
-    return chords.every((c) => song.chordNames?.includes(c)) ? 3 : 4
+    if (has(all)) return 3
+    return chords.every((c) => song.chordNames?.includes(c)) ? 4 : 5
   }
   return songs
     .map((song) => ({ song, rank: rank(song) }))
-    .filter((found) => found.rank < 4)
+    .filter((found) => found.rank < 5)
     .sort((a, b) => a.rank - b.rank)
     .map((found) => found.song)
 }

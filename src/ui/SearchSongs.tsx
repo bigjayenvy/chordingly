@@ -20,8 +20,6 @@ const ON_A_PHONE = '(max-width: 767px) and (pointer: coarse)'
 
 /** More than this doesn't help, and hides the page. */
 const MOST = 8
-/** Fewer letters find too much. */
-const ENOUGH = 3
 
 /** The search box, with a list below it that follows what is typed. */
 export function SearchSongs({ songs, query, onQuery, onOpen }: Props) {
@@ -61,7 +59,7 @@ export function SearchSongs({ songs, query, onQuery, onOpen }: Props) {
     follow()
     return () => cancelAnimationFrame(frame)
   }, [open])
-  const typed = query.trim().length >= ENOUGH
+  const typed = query.trim() !== ''
   const found = typed ? searchSongs(songs, query).slice(0, MOST) : []
 
   /** Up and down walk through the box and the list. */
@@ -104,7 +102,7 @@ export function SearchSongs({ songs, query, onQuery, onOpen }: Props) {
         <input
           type="search"
           className="search body"
-          placeholder="Search a song, artist, or chords…"
+          placeholder="Song, artist, chords…"
           aria-label="Search a song, artist or chords"
           enterKeyHint="search"
           autoComplete="off"

@@ -19,7 +19,7 @@ Write like a bandmate talking between songs. Use "you" for the player and "we" s
 
 | Moment | Write | Not |
 |---|---|---|
-| Home search | Search a song, artist, or chords… | Search our song database |
+| Home search | Song, artist, chords… | Search our song database |
 | Paused | Paused at Verse 2. Ready when you are. | Playback interrupted |
 | Import problem | We couldn't read two chords. Tap them to fix. | Error: invalid input |
 | Joining a group | You're in. Waiting for Sam to start. | Connection established |

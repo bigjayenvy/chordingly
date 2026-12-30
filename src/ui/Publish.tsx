@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
 import { fetchSong, isPublished, report } from '../published/api'
-import { cleanSong, type Listed, type MySongs, type ToReview } from '../published/protocol'
-import { searchSongs } from '../songs/search'
+import { cleanSong, type MySongs, type ToReview } from '../published/protocol'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
 import { MoreInTerms } from './Legal'
 import { PartOfPremium } from './Premium'
-import { SongList } from './SongList'
 import { StackedLine } from './StackedLine'
 import { address, goTo } from './useRoute'
 
@@ -544,26 +542,6 @@ export function ReportSong({ id }: { id: string }) {
       />
       <button className="button label">Send report</button>
     </form>
-  )
-}
-
-/** All songs submitted by players, with a search of their own. */
-export function PlayersSongs({ list }: { list: Listed[] }) {
-  const [query, setQuery] = useState('')
-  const found = query.trim() ? searchSongs(list, query) : list
-  return (
-    <StepPage title="Songs Submitted by Players" intro="Written by people who use Chordingly." back={() => goTo({ screen: 'home' })}>
-      <input
-        type="search"
-        className="search body"
-        placeholder="Search these songs"
-        aria-label="Search these songs"
-        autoComplete="off"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {found.length ? <SongList name={query.trim() ? 'Songs found' : 'Newest first'} songs={found} /> : <p className="body muted">No songs found.</p>}
-    </StepPage>
   )
 }
 

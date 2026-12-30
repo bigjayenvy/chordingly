@@ -43,6 +43,25 @@ h1:focus-visible {
   outline: none;
 }
 
+/* Titles stay on one line. fitTitles.ts makes a wide one smaller. */
+.title,
+.heading {
+  overflow: hidden;
+  /* Room for the tails of letters such as g, which would be cut off. */
+  margin-block: -0.15em;
+  padding-block: 0.15em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-card .label,
+.search-list li .label,
+.song .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .page {
   display: grid;
   gap: var(--space-12);

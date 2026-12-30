@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { googleSignsIn, idToken } from './google'
+import { googleSignsIn, idToken, REVIEWER } from './google'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from './test'
 
@@ -31,6 +31,14 @@ test('while we test, everything is free and says so', async ({ page }) => {
   await link(page, 'Part of premium').click()
   await expect(page.getByRole('heading', { name: 'Always free' })).toBeVisible()
   await check(page, 'premium')
+})
+
+test('whoever approves songs has premium, and their account says so', async ({ page, context }) => {
+  await googleSignsIn(context, REVIEWER)
+  await page.goto('/#/account')
+  await button(page, 'Continue with Google').click()
+  await link(page, 'Plan Premium').click()
+  await expect(page.getByText('You have premium, as you approve songs.')).toBeVisible()
 })
 
 test('with the limits on, the first set is free and older ones are kept', async ({ page }) => {

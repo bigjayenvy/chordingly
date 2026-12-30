@@ -297,7 +297,7 @@ test('a title and artist fill in the composer and tempo, and send nothing else',
   })
   await paste(page)
   await button(page, 'Looks right').click()
-  await expect(page.getByPlaceholder('Artist or band name who originally played this song')).toBeVisible()
+  await expect(page.getByPlaceholder('Artist or band')).toBeVisible()
   await page.getByLabel('Originally played by').fill('The Embers')
   await expect(page.getByLabel('Composed by')).toHaveValue('Kit Coal')
   await expect(page.getByText('the tempo (96 BPM), the time signature (3/4)')).toBeVisible()

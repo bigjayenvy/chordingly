@@ -1,4 +1,3 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import { saved } from './saved'
 import { expect, found, openIncluded, recentSongs, test, type Page } from './test'
 
@@ -15,14 +14,13 @@ test('a first visit is short, and Amazing Grace starts from the search box', asy
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
   // Everything fits without scrolling.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
-  // Nothing is suggested before three letters.
+  // Nothing is suggested before something is typed.
   const search = page.getByRole('searchbox')
   const list = page.getByRole('region', { name: 'Songs found' })
   await search.click()
   await expect(list).toHaveCount(0)
-  await search.pressSequentially('am')
-  await expect(list).toHaveCount(0)
   await search.pressSequentially('a')
+  await expect(list.getByRole('link').first()).toHaveText(/^Amazing Grace/)
   await list.getByRole('link', { name: 'Amazing Grace' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
@@ -159,14 +157,9 @@ test('a card shows who played it first and how often you played it', async ({ pa
   await expect(card).toContainText('3 plays')
 })
 
-test('songs for everyone can be listed, found by where they are from, and played', async ({ page }) => {
+test('included songs can be found by where they are from, and played', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Songs' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For everyone')
-  await expect(page.locator('.song-card')).toHaveCount(15)
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(violations.map((v) => v.id)).toEqual([])
-  await page.goto('/')
+  await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Set-lists', 'Your Account'])
   await page.getByRole('searchbox').fill('philippines')
   await expect(found(page)).toHaveText([/^Atin Cu Pung Singsing/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Sitsiritsit/])
   await found(page).nth(1).click()
