@@ -91,7 +91,7 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   await expect(own(page, 'From the other')).toBeVisible()
 
   // Deleting reaches the other device too.
-  await other.goto('/')
+  await other.goto('/#/songs/own')
   await other.getByRole('link', { name: /^From the other/ }).click()
   await button(other, 'Delete song').click()
   await button(other, 'Delete').click()
@@ -327,7 +327,7 @@ test('signing out keeps the songs, and starting again needs no old code', async 
   await button(page, 'Sign out').click()
   await button(page, 'Sign out').click()
   await expect(button(page, 'Continue with Google')).toBeVisible()
-  await page.goto('/')
+  await page.goto('/#/songs/own')
   await expect(page.getByRole('link', { name: 'Mine' }).first()).toBeVisible()
 
   await signIn(page)
@@ -342,7 +342,7 @@ test('signing out keeps the songs, and starting again needs no old code', async 
   await button(page, 'Delete account').click()
   await button(page, 'Delete account').click()
   await expect(button(page, 'Continue with Google')).toBeVisible()
-  await page.goto('/')
+  await page.goto('/#/songs/own')
   await expect(page.getByRole('link', { name: 'Mine' }).first()).toBeVisible()
 })
 

@@ -1,8 +1,9 @@
 import { guessKey } from '../chords/guessKey'
 import { keyChoices } from '../chords/names'
+import { lookupKey } from './lookup'
 import { movedRows } from './moveKey'
 import { readPasted, toRows, toSections, type Row } from './paste'
-import type { Song } from './types'
+import type { Song, Typed } from './types'
 
 export type Details = {
   title: string
@@ -38,6 +39,9 @@ export type Draft = {
   timeKnown?: boolean
   /** What the last lookup filled in, and for which title and artist. */
   found?: { key: string; composer?: string; bpm?: number; time?: string; bars?: boolean; busy?: boolean; as?: string }
+  /** As in the song. */
+  checked?: string
+  typed?: Typed
 }
 
 export const EMPTY_DRAFT: Draft = {
@@ -77,13 +81,14 @@ export function draftOf(song: Song, bpm: number): Draft {
   const { title, originalArtist = '', composer = '', key = '', capo, beatsPerBar, barsPerLine } = song
   return {
     ...EMPTY_DRAFT,
-    // The sections keep their difference when the song is now played faster.
-    rows: toRows(song.sections).map((row) => (row.bpm ? { ...row, bpm: Math.round((row.bpm * bpm) / song.bpm) } : row)),
+    rows: toRows(song.sections),
     details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
     bpm,
     chordsKey: key || undefined,
     barsKnown: true,
     timeKnown: true,
+    checked: song.checked,
+    typed: song.typed,
   }
 }
 
@@ -99,24 +104,9 @@ export function settled(draft: Draft): Draft {
   return { ...draft, rows, chordsKey: details.key || undefined, keepChords: undefined }
 }
 
-/** The song's sections by name, and how fast each is played if that was set. */
-export function sectionTempos({ rows }: Draft): { name: string; times: number; bpm?: number }[] {
-  const found = new Map<string, { name: string; times: number; bpm?: number }>()
-  for (const { name, bpm } of toSections(rows)) {
-    const same = found.get(name)
-    if (same) same.times++
-    else found.set(name, { name, times: 1, bpm })
-  }
-  return [...found.values()]
-}
-
-/** Every section with this name gets the tempo. Without one they follow the song. */
-export const setSectionTempo = (draft: Draft, name: string, bpm?: number): Draft => ({
-  ...draft,
-  rows: draft.rows.map((row) => (row.kind === 'section' && row.text.trim() === name ? { ...row, bpm } : row)),
-})
-
-export function toSong({ rows, details }: Draft, bpm: number, id: string): Song {
+export function toSong({ rows, details, checked, typed }: Draft, bpm: number, id: string): Song {
+  // With another title or artist it has to be looked up again.
+  const same = checked !== undefined && checked === lookupKey(details.title, details.originalArtist)
   return {
     id,
     title: details.title.trim(),
@@ -130,5 +120,7 @@ export function toSong({ rows, details }: Draft, bpm: number, id: string): Song 
     barsPerLine: details.barsPerLine,
     pickupBeats: 0,
     sections: toSections(rows),
+    ...(same && { checked }),
+    ...(same && typed && { typed }),
   }
 }

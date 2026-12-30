@@ -4,14 +4,13 @@ import logoOnLight from '../../brand/logos/logo-on-light.svg'
 import { useAccount } from '../account/useAccount'
 import { useGroup } from '../group/useGroup'
 import { listed, type Listed } from '../published/protocol'
-import type { Played } from '../player/preferences'
+import { GETSONGBPM_KEY } from '../songs/lookup'
 import { chordNamesOf } from '../songs/search'
 import type { Song } from '../songs/types'
 import type { Theme } from '../theme/theme'
 import { Icon } from './Icon'
 import { LegalLinks } from './Legal'
 import { SearchSongs } from './SearchSongs'
-import { SongCards, type Stars } from './SongCards'
 import { peopleFollowing } from './Together'
 import { PlanReminder } from './Subscribe'
 import { TopBar } from './TopBar'
@@ -24,9 +23,8 @@ const NEWEST = 3
 type Props = {
   songs: Song[]
   library: Song[]
+  /** Played last, newest first. */
   recent: Song[]
-  played: Played[]
-  stars: Stars
   /** How many set-lists there are. */
   sets: number
   demo: Song
@@ -40,7 +38,7 @@ type Props = {
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, library, recent, demo, published, query, onQuery, onPlay, played, stars, sets, theme, onTheme }: Props) {
+export function Home({ songs, library, recent, demo, published, query, onQuery, onPlay, sets, theme, onTheme }: Props) {
   useScreen()
   const [searching, setSearching] = useState(false)
   return (
@@ -55,7 +53,8 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
 
       <SearchSongs
         songs={[...songs.map((s) => ({ ...listed(s), chordNames: chordNamesOf(s) })), ...published.filter((p) => !songs.some((s) => s.id === p.id))]}
-        suggested={[...library.map(listed), ...published.slice(0, NEWEST)]}
+        recent={recent.map(listed)}
+        suggested={[...library.map(listed), ...published.slice(0, NEWEST)].filter((s) => !recent.some((r) => r.id === s.id))}
         morePlayers={published.length > NEWEST}
         query={query}
         onQuery={onQuery}
@@ -77,24 +76,18 @@ export function Home({ songs, library, recent, demo, published, query, onQuery, 
       <PlanReminder />
       <Sharing />
       <ToReview />
-      {recent.length > 0 && (
-        <section className="part" aria-label="Recent">
-          <div className="part-head">
-            <h2 className="heading">Recent</h2>
-            <a className="label muted" href={address({ screen: 'songs', list: 'recent' })}>
-              View all
-            </a>
-          </div>
-          <SongCards songs={recent} played={played} stars={stars} onPlay={onPlay} />
-        </section>
-      )}
       <footer className="small muted credits">
-        {/* GetSongBPM asks for this link in return for its data. */}
-        <p>
-          Song details come from <a href="https://musicbrainz.org">MusicBrainz</a>,{' '}
-          <a href="https://acousticbrainz.org">AcousticBrainz</a> and <a href="https://getsongbpm.com">GetSongBPM</a>.
-        </p>
         <LegalLinks />
+        <p>
+          Song details: <a href="https://musicbrainz.org">MusicBrainz</a> · <a href="https://acousticbrainz.org">AcousticBrainz</a>
+          {/* It asks for this link in return for its data. */}
+          {GETSONGBPM_KEY && (
+            <>
+              {' '}
+              · <a href="https://getsongbpm.com">GetSongBPM</a>
+            </>
+          )}
+        </p>
       </footer>
     </main>
   )

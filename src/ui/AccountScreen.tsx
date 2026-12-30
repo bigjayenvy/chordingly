@@ -78,7 +78,7 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
         editing={editing}
         onDone={() => setEditing(false)}
       >
-        {signedIn && <p className="body muted email">{email || 'Your Google account'}</p>}
+        {signedIn && <p className="small muted email">{email || 'Your Google account'}</p>}
         {hasAccounts && (
           <p className={state === 'on' && lastSync ? 'status small good' : 'status small'} role="status">
             {status || (state === 'loading' ? 'One moment…' : 'Not signed in')}
@@ -99,7 +99,7 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
       {/* Always there for those who approve songs, and for nobody else. */}
       {toReview !== undefined && (
         <section className="part">
-          <h2 className="heading">Songs by Players</h2>
+          <h2 className="heading">Songs Submitted by Players</h2>
           <div className="panel">
             <RowLink name="Songs to approve" value={toReview} href={address({ screen: 'review' })} />
           </div>

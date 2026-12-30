@@ -151,7 +151,7 @@ test('a song can go into a set from its own page, and leaves with the song', asy
   await button(page, 'Take out of this set').click()
   await expect(titles(page)).toHaveText(['Mine'])
   await expect.poll(() => savedSet(page)).toHaveLength(1)
-  await page.goto('/')
+  await page.goto('/#/songs/own')
   await page.getByRole('link', { name: /^Mine/ }).click()
   await button(page, 'Delete song').click()
   await button(page, 'Delete').click()

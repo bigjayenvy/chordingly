@@ -4,12 +4,14 @@ const popup = (page: Page) => page.getByTestId('chord-popup')
 const player = (page: Page) => page.locator('.player')
 const chord = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
 
-async function open(page: Page, id = 'tiny-sun') {
+async function open(page: Page, id = 'tiny-sun', view = 'Sheet') {
   await page.clock.install({ time: 0 })
   await page.goto(`/#/song/${id}`)
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  // With keys, as a mouse would stay behind and rest on a chord.
+  await page.getByRole('radio', { name: view }).press('Space')
   await page.clock.pauseAt(10_000)
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Play', exact: true }).press('Enter')
   await expect(player(page)).toBeVisible()
   // Past the count-in, with the controls faded.
   await page.clock.runFor(50)
@@ -73,7 +75,7 @@ test.describe('touch', () => {
   ] as const) {
     test(`never covers the current line on a ${name}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await open(page)
+      await open(page, undefined, 'Campfire')
       for (const view of ['campfire', 'sheet']) {
         const chords = page.locator('[data-chord]:visible')
         for (let i = 0; i < Math.min(await chords.count(), 6); i++) {
@@ -127,7 +129,7 @@ test.describe('mouse and keyboard', () => {
   })
 })
 
-test('Song ready shows the details, and a new key moves every chord and is remembered', async ({ page }) => {
+test('Song ready shows the details, and only who added a song can change its key and tempo', async ({ page }) => {
   await page.goto('/')
   await openIncluded(page, 'Amazing Grace')
   await expect(page.locator('.rows dt')).toHaveText([
@@ -141,24 +143,24 @@ test('Song ready shows the details, and a new key moves every chord and is remem
   ])
   await expect(page.getByText('80 BPM')).toBeVisible()
   await page.getByRole('radio', { name: 'Sheet' }).check()
-  // The key has its own page, away from the button to play.
-  await page.getByRole('link', { name: 'Edit key and tempo' }).click()
-  await page.getByRole('combobox', { name: 'Key' }).selectOption('Bb')
-  await page.getByRole('button', { name: 'Faster' }).click()
-  await expect(page.getByText('82 BPM')).toBeVisible()
-  await page.getByRole('button', { name: 'Done' }).click()
-  await expect(page.locator('.rows dd').first()).toHaveText('Bb')
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
-  const names = page.locator('[data-chord]')
-  await expect(names.first()).toHaveText('Bb')
-  expect(new Set(await names.allTextContents())).toEqual(new Set(['Bb', 'Eb', 'F']))
-
-  await page.goBack()
-  await page.reload()
-  await expect(page.getByText('82 BPM')).toBeVisible()
-  await page.getByRole('link', { name: 'Edit key and tempo' }).click()
-  await page.getByRole('combobox', { name: 'Key' }).selectOption('G')
-  await page.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await expect(names.first()).toHaveText('G')
+  await expect(page.getByRole('link', { name: /Edit/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Edit/ })).toHaveCount(0)
+  // Not by its old address, nor when it was changed before.
+  await page.goto('/#/adjust/amazing-grace')
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const request = indexedDB.open('chordingly')
+        request.onsuccess = () => {
+          const change = request.result.transaction('settings', 'readwrite')
+          change.objectStore('settings').put('Bb', 'key:amazing-grace')
+          change.objectStore('settings').put(82, 'tempo:amazing-grace')
+          change.oncomplete = () => done()
+        }
+      }),
+  )
+  await page.goto('/#/song/amazing-grace')
+  await expect(page.locator('.rows dd').first()).toHaveText('G')
+  await expect(page.getByText('80 BPM')).toBeVisible()
 })

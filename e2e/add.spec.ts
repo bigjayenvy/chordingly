@@ -1,4 +1,5 @@
-import { expect, found, test, type Page } from './test'
+import { AxeBuilder } from '@axe-core/playwright'
+import { recentSongs, expect, found, test, type Page } from './test'
 
 const SHEET = `Tiny Sun
 
@@ -62,7 +63,7 @@ test('paste, check, details, tempo, play, and it is still there next time', asyn
   await page.goBack()
   // The steps are gone from the back button.
   await page.goBack()
-  await expect(page.getByRole('region', { name: 'Recent' })).toContainText('My Campfire Song')
+  await expect(await recentSongs(page)).toContainText('My Campfire Song')
 
   await page.reload()
   await page.getByRole('searchbox').fill('campfire')
@@ -272,12 +273,12 @@ test('a line can be made longer or shorter', async ({ page }) => {
   await paste(page, '[Intro]\nG D Em D Dsus D\n[Verse]\nG D\nSparks are\nEm C\nclimbing')
   await button(page, 'Em').first().click()
   // Six chords, where a sung line has two, so it starts with twice the time.
-  await expect(page.getByText('8 bars', { exact: true })).toBeVisible()
+  await expect(page.locator('.stepper [role=status]')).toHaveText('8 bars')
   await button(page, 'Shorter').click()
-  await expect(page.getByText('7 bars', { exact: true })).toBeVisible()
+  await expect(page.locator('.stepper [role=status]')).toHaveText('7 bars')
   await button(page, 'Done').click()
   await page.locator('.check-line').nth(1).click()
-  await expect(page.getByText('4 bars', { exact: true })).toBeVisible()
+  await expect(page.locator('.stepper [role=status]')).toHaveText('4 bars')
 })
 
 test('a title and artist fill in the composer and tempo, and send nothing else', async ({ page }) => {
@@ -291,7 +292,7 @@ test('a title and artist fill in the composer and tempo, and send nothing else',
       ? { a: { 0: { rhythm: { bpm: 184 } } } }
       : url.includes('/recording/a')
         ? { relations: [{ work: { relations: [{ type: 'composer', artist: { name: 'Kit Coal' } }] } }] }
-        : { recordings: [{ id: 'a', title: 'Tiny Sun', length: 30_000 }] }
+        : { recordings: [{ id: 'a', title: 'Tiny Sun', length: 30_000, 'artist-credit': [{ name: 'The Embers', artist: { name: 'The Embers' } }] }] }
     return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } })
   })
   await paste(page)
@@ -411,57 +412,38 @@ test('a link to a song file fills the box, and a web page is never read', async 
   await expect(page.getByLabel('Title')).toHaveValue('Shared')
 })
 
-test('a section can have its own speed, in the player and after an edit', async ({ page }) => {
-  await page.clock.install()
+test('how to make a line slower or faster is shown once, and again when asked', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.getItem('kept') || (localStorage.removeItem('chordingly-bars-guide'), sessionStorage.setItem('kept', 'yes')))
   await page.goto('/#/add')
-  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[Intro]\n[G]Hum [D]along\n[Verse 1]\n[G]Sparks are [D]climbing\n[Chorus]\n[C]Sing\n[Verse 2]\n[G]Home\n[Chorus]\n[C]Sing')
-  for (const name of ['Next', 'Looks right', 'Next']) await button(page, name).click()
-  await page.getByText('Different speeds for sections').click()
-  const speed = (name: string) => page.getByRole('textbox', { name: `${name} in BPM` })
-  await expect(page.getByText('2 times')).toBeVisible()
-  await expect(speed('Verse 1')).toHaveAttribute('placeholder', '120')
-  await speed('Intro').fill('60')
-  await speed('Chorus').fill('90')
-  await speed('Chorus').press('Enter')
-  await button(page, 'Use this tempo').click()
-  await expect(page.getByText('120 BPM, Intro 60, Chorus 90')).toBeVisible()
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing\n[G]Home')
+  await button(page, 'Next').click()
+  const guide = page.getByRole('dialog', { name: 'Make a line slower or faster' })
+  await expect(guide).toBeVisible()
+  await guide.getByRole('button', { name: 'Longer' }).click()
+  await expect(guide.getByRole('status')).toHaveText('5 bars')
+  await expect(guide.getByText('Slower', { exact: true })).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Got it').click()
+  await expect(guide).toHaveCount(0)
+  await button(page, 'Make a line slower or faster').click()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toHaveCount(0)
 
-  await button(page, 'Play').click()
-  const details = page.locator('.player-details')
-  const pass = async (ms: number) => {
-    await page.clock.fastForward(ms)
-    await page.clock.runFor(50)
-  }
-  await expect(async () => {
-    await page.clock.runFor(50)
-    await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in', { timeout: 100 })
-  }).toPass()
-  await expect(details).toContainText('60 BPM')
-  // Four bars of four at 60 is 16 seconds, and at 120 it is 8.
-  await pass(4_000 + 15_000)
-  await expect(page.getByTestId('section')).toHaveText('Intro')
-  await pass(1_500)
-  await expect(page.getByTestId('section')).toHaveText('Verse 1')
-  await expect(details).toContainText('120 BPM')
-  await pass(8_000)
-  await expect(page.getByTestId('section')).toHaveText('Chorus')
-  await expect(details).toContainText('90 BPM')
-
-  // Half as fast here makes the whole song half as fast.
-  await page.keyboard.press('PageDown')
-  await page.clock.runFor(50)
-  await page.getByRole('textbox', { name: 'Speed in BPM' }).fill('45')
-  await page.keyboard.press('Enter')
-  await page.clock.runFor(50)
-  await button(page, 'Stop').click()
-  await expect(page.getByText('60 BPM, Intro 30, Chorus 45')).toBeVisible()
-  await button(page, 'Edit song').click()
-  await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Tempo' }).click()
-  await expect(speed('Intro')).toHaveValue('30')
-  await speed('Intro').fill('')
-  await speed('Intro').press('Enter')
-  await button(page, 'Done editing').click()
-  await expect(page.getByText('60 BPM, Chorus 45')).toBeVisible()
+  // Each line says how long it lasts, beside its words and not between them.
+  const [words, bars] = await Promise.all(['.check-line > div', '.line-bars'].map((part) => page.locator(part).first().boundingBox()))
+  expect(words!.x + words!.width).toBeLessThanOrEqual(bars!.x)
+  // One row of chords and one of words.
+  expect(words!.height).toBeLessThan(70)
+  await expect(page.locator('.line-bars')).toHaveText(['4 bars', '4 bars'])
+  await page.locator('.check-line').first().click()
+  await button(page, 'Shorter').click()
+  await page.getByRole('group', { name: 'Editing line' }).getByRole('button', { name: 'Done' }).click()
+  await expect(page.locator('.line-bars')).toHaveText(['3 bars', '4 bars'])
+  await button(page, 'Looks right').click()
+  await button(page, 'Back').click()
+  await expect(guide).toHaveCount(0)
 })
 
 test('a speed set while playing becomes the song\'s own, without stopping it', async ({ page }) => {
@@ -611,4 +593,59 @@ test('changes to a saved song are kept without any button, and can all be undone
   await page.reload()
   await expect(page.locator('.check-line')).toHaveCount(2)
   await expect(page.getByText('climbing')).toBeVisible()
+})
+
+/** A database with one song, by Kit Coal, played by The Embers. */
+async function knowsTinySun(page: Page) {
+  await page.route(/(music|acoustic)brainz\.org/, (route) => {
+    const url = decodeURIComponent(route.request().url())
+    const json = url.includes('/recording/a')
+      ? { relations: [{ work: { relations: [{ type: 'composer', artist: { name: 'Kit Coal' } }] } }] }
+      : url.includes('/recording?')
+        ? { recordings: [{ id: 'a', title: 'Tiny Sun', 'artist-credit': [{ name: 'The Embers', artist: { name: 'The Embers' } }] }] }
+        : {}
+    return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } })
+  })
+}
+
+test('a wrong composer is put right, unless the player knows better', async ({ page }) => {
+  await knowsTinySun(page)
+  await paste(page)
+  await button(page, 'Looks right').click()
+  await page.getByLabel('Composed by').fill('Billy Joel')
+  await page.getByLabel('Originally played by').fill('embers')
+  await expect(page.getByText('We looked this song up and changed the artist to The Embers and the composer to Kit Coal.')).toBeVisible()
+  await expect(page.getByLabel('Composed by')).toHaveValue('Kit Coal')
+  await expect(page.getByLabel('Originally played by')).toHaveValue('The Embers')
+  await button(page, 'Use what I typed').click()
+  await expect(page.getByLabel('Composed by')).toHaveValue('Billy Joel')
+  await button(page, 'Next').click()
+  await tapTempo(page)
+  await button(page, 'Use this tempo').click()
+  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  // It isn't put right again behind the player's back.
+  await page.waitForTimeout(4_000)
+  await expect(page.locator('.rows')).toContainText('Billy Joel')
+})
+
+test('a saved song is looked up in the background, and can go back to what was typed', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.getByRole('textbox').fill('{title: Tiny Sun}\n{artist: Embers}\n{composer: Billy Joel}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+  await button(page, 'Next').click()
+  await button(page, 'Looks right').click()
+  await expect(page.getByText("We couldn't look this song up.")).toBeVisible()
+  for (const name of ['Next', 'Use this tempo']) await button(page, name).click()
+  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  // Another day, with the database in reach.
+  await knowsTinySun(page)
+  await page.reload()
+  await expect(page.locator('.rows')).toContainText('Kit Coal', { timeout: 10_000 })
+  await expect(page.locator('.rows')).toContainText('The Embers')
+  await expect(page.getByText('changed the artist to The Embers and the composer to Kit Coal.')).toBeVisible()
+  await button(page, 'Use what I typed').click()
+  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.getByText('We looked this song up')).toHaveCount(0)
+  await page.reload()
+  await page.waitForTimeout(4_500)
+  await expect(page.locator('.rows')).toContainText('Billy Joel')
 })

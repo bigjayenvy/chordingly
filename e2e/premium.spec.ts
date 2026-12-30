@@ -66,7 +66,7 @@ test('without premium, sync and publishing explain themselves', async ({ page, c
   await button(page, 'Continue with Google').click()
   await expect(blocked(page)).toBeVisible()
   await expect(button(page, 'Turn on sync')).toHaveCount(0)
-  await page.goto('/')
+  await page.goto('/#/songs/own')
   await page.getByRole('link', { name: 'Mine' }).first().click()
   await link(page, 'Publish song').click()
   await expect(blocked(page)).toBeVisible()
@@ -99,7 +99,7 @@ test('when premium ends, sync pauses and nothing is lost', async ({ page, contex
   await button(page, 'Sync Now').click()
   await expect.poll(() => sent.length).toBeGreaterThan(1)
   expect(Math.max(...sent)).toBe(0)
-  await page.goto('/')
+  await page.goto('/#/songs/own')
   await expect(page.getByRole('link', { name: 'Mine' }).first()).toBeVisible()
 })
 

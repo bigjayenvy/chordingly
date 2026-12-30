@@ -1,5 +1,5 @@
 import type { Playback } from '../group/protocol'
-import { highlightAt, lineAt, speedAt, type Timeline } from './timeline'
+import { highlightAt, lineAt, type Timeline } from './timeline'
 
 export const BPM_STEP = 2
 export const MIN_BPM = 20
@@ -29,7 +29,6 @@ export type Snapshot = {
 export class Transport {
   #timeline: Timeline
   #now: () => number
-  /** The song's own tempo. Sections can be faster or slower than this. */
   #bpm: number
   #status: 'ready' | 'running' | 'paused' | 'ended' = 'ready'
   /** While running, the song was at #beat when the clock read #time. */
@@ -46,7 +45,7 @@ export class Transport {
     this.#now = now
   }
 
-  /** The song's own tempo, whatever section it is in. */
+  /** As exact as it was tapped. The snapshot rounds it. */
   get songBpm() {
     return this.#bpm
   }
@@ -125,10 +124,7 @@ export class Transport {
     if (section) this.goToLine(section.firstLine)
   }
 
-  /**
-   * Changes the speed from this moment and keeps the place in the line. `bpm`
-   * is for the section the song is in. The others change along with it.
-   */
+  /** Changes the speed from this moment and keeps the place in the line. */
   setBpm(bpm: number) {
     if (!Number.isFinite(bpm)) return
     this.#settle()
@@ -137,24 +133,23 @@ export class Transport {
       this.#beat = this.#position(now)
       this.#time = now
     }
-    this.#bpm = clampBpm(bpm) / this.#speed()
+    this.#bpm = clampBpm(bpm)
     this.#onChange?.()
   }
 
   slower() {
-    this.setBpm(Math.round(this.#rate()) - BPM_STEP)
+    this.setBpm(Math.round(this.#bpm) - BPM_STEP)
   }
 
   faster() {
-    this.setBpm(Math.round(this.#rate()) + BPM_STEP)
+    this.setBpm(Math.round(this.#bpm) + BPM_STEP)
   }
 
   snapshot(): Snapshot {
     this.#settle()
     const timeline = this.#timeline
     const position = this.#position()
-    const rate = this.#rate(position)
-    const bpm = Math.round(rate)
+    const bpm = Math.round(this.#bpm)
 
     if (this.#status === 'running' && position < this.#entry) {
       return {
@@ -162,7 +157,7 @@ export class Transport {
         line: this.#highlight(this.#entry),
         // Ends on the last beat of a bar, so the song starts on the first.
         beat: mod(Math.floor(position - this.#entry), timeline.beatsPerBar),
-        count: Math.min(COUNT_IN, Math.ceil(((this.#entry - position) * 60) / rate - 1e-9)),
+        count: Math.min(COUNT_IN, Math.ceil(((this.#entry - position) * 60) / this.#bpm - 1e-9)),
         bpm,
       }
     }
@@ -199,32 +194,7 @@ export class Transport {
 
   #position(now = this.#now()) {
     if (this.#status !== 'running') return this.#beat
-    const { speeds } = this.#timeline
-    let ms = now - this.#time
-    let beat = this.#beat
-    // One stretch of the song after another, each at its own speed.
-    for (let i = speedAt(this.#timeline, this.#from(beat)); ; i++) {
-      const rate = this.#bpm * speeds[i]!.speed
-      const next = speeds[i + 1]?.beat
-      const needed = next === undefined ? Infinity : ((next - beat) * 60_000) / rate
-      if (ms < needed) return beat + (ms * rate) / 60_000
-      ms -= needed
-      beat = next!
-    }
-  }
-
-  /** The count-in already has the speed of the place it leads to. */
-  #from(beat: number) {
-    return this.#status === 'running' ? Math.max(beat, this.#entry) : beat
-  }
-
-  #speed(position = this.#position()) {
-    return this.#timeline.speeds[speedAt(this.#timeline, this.#from(position))]!.speed
-  }
-
-  /** Beats a minute at this place. */
-  #rate(position = this.#position()) {
-    return this.#bpm * this.#speed(position)
+    return this.#beat + ((now - this.#time) * this.#bpm) / 60_000
   }
 
   /** Notices that the song has finished, however late we look. */
@@ -240,7 +210,7 @@ export class Transport {
     // In beats, like everything else here, so whoever follows needs no other sum.
     this.#beat = entry
     this.#status = 'running'
-    this.#beat = entry - (COUNT_IN * this.#rate(entry)) / 60
+    this.#beat = entry - (COUNT_IN * this.#bpm) / 60
     this.#time = this.#now()
     this.#onChange?.()
   }

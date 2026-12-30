@@ -64,7 +64,7 @@ We share data only with the services that make Chordingly work. Each one also se
 | Google | Signs you in, if you use an account | That you are signing in to Chordingly |
 | PayPal | Takes payments for premium | Your account number, and what you enter on its page |
 | Resend | Sends the codes for signing in by email | Your email address and the code |
-| MusicBrainz | Looks up composers | The title and artist of a song you add |
+| MusicBrainz | Looks up artists and composers | The title and artist of a song you added |
 | AcousticBrainz | Looks up tempos | Public recording numbers for that song |
 | GetSongBPM | Looks up tempo and time signature, once we turn it on | The title and artist of a song you add |
 

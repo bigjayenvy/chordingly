@@ -5,9 +5,12 @@ import { addChord, addLine, duplicate, removeRows, rowsOfLine, setChords, setWor
 import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage, type SharedProps } from './AddSong'
+import { BarsGuide } from './BarsGuide'
 import { Icon } from './Icon'
 import { LineEditor } from './LineEditor'
 import { StackedLine } from './StackedLine'
+
+const barsText = (bars: number) => `${bars} ${bars === 1 ? 'bar' : 'bars'}`
 
 type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void } & SharedProps
 /** `focus` moves the cursor there, for new lines and for keyboards. */
@@ -227,10 +230,13 @@ export function CheckSong({ draft, onDraft, onNext, steps, onDone }: Props) {
             className="check-line"
             onClick={(event) => onChord(event, block.chords) || select({ ...whole, focus: event.detail === 0 })}
           >
-            {(!block.line.tab || block.line.lyric || block.line.chords.length > 0) && (
-              <StackedLine line={block.line} index={first} isClear={isClear} />
-            )}
-            {block.line.tab && <pre className="check-tab small">{block.line.tab.stave}</pre>}
+            <div>
+              {(!block.line.tab || block.line.lyric || block.line.chords.length > 0) && (
+                <StackedLine line={block.line} index={first} isClear={isClear} />
+              )}
+              {block.line.tab && <pre className="check-tab small">{block.line.tab.stave}</pre>}
+            </div>
+            <span className="line-bars small muted">{barsText(block.line.bars ?? usual(block.line))}</span>
             <button type="button" className="line-button label" data-row={whole.row}>
               Change this line
             </button>
@@ -288,6 +294,7 @@ export function CheckSong({ draft, onDraft, onNext, steps, onDone }: Props) {
         </>
       }
     >
+      <BarsGuide />
       {cards.map(({ section, lines }, i) => (
         <section key={i} className="check-section">
           {section && (

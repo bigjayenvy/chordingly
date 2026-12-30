@@ -1,0 +1,46 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { corrected, lookUp, lookupKey } from '../songs/lookup'
+import type { Song } from '../songs/types'
+
+/** Long enough not to get in the way of a screen that is opening. */
+const FIRST = 3000
+
+/**
+ * Looks up the player's own songs that weren't yet, one after the other, and
+ * puts a wrong artist or composer right. A song that can't be reached now gets
+ * another try when the app is next opened.
+ */
+export function useCheckSongs(songs: Song[], active: boolean, onChecked: (song: Song) => Promise<void>) {
+  const missed = useRef(new Set<string>())
+  const [turn, setTurn] = useState(0)
+  const keyOf = (song: Song) => lookupKey(song.title, song.originalArtist ?? '')
+  const next = active
+    ? songs.find((song) => keyOf(song) && song.checked !== keyOf(song) && !missed.current.has(`${song.id} ${keyOf(song)}`))
+    : undefined
+  const wanted = next && `${next.id} ${keyOf(next)}`
+
+  const check = useEffectEvent(async (signal: AbortSignal) => {
+    if (!next || !wanted) return
+    try {
+      const found = await lookUp(next.title, next.originalArtist ?? '', signal)
+      signal.throwIfAborted()
+      if (found.busy) throw new Error('Busy')
+      const { names, typed } = corrected({ originalArtist: next.originalArtist ?? '', composer: next.composer ?? '' }, found)
+      const song: Song = { ...next, originalArtist: names.originalArtist, composer: names.composer || undefined, ...(typed && { typed }) }
+      await onChecked({ ...song, checked: keyOf(song) })
+    } catch {
+      if (signal.aborted) return
+      missed.current.add(wanted)
+      setTurn((n) => n + 1)
+    }
+  })
+  useEffect(() => {
+    if (!wanted || !navigator.onLine) return
+    const stop = new AbortController()
+    const timer = setTimeout(() => void check(stop.signal), FIRST)
+    return () => {
+      clearTimeout(timer)
+      stop.abort()
+    }
+  }, [wanted, turn])
+}

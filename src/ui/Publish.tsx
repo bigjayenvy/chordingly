@@ -547,12 +547,12 @@ export function ReportSong({ id }: { id: string }) {
   )
 }
 
-/** All songs by players, with a search of their own. */
+/** All songs submitted by players, with a search of their own. */
 export function PlayersSongs({ list }: { list: Listed[] }) {
   const [query, setQuery] = useState('')
   const found = query.trim() ? searchSongs(list, query) : list
   return (
-    <StepPage title="Songs by players" intro="Written by people who use Chordingly." back={() => goTo({ screen: 'home' })}>
+    <StepPage title="Songs Submitted by Players" intro="Written by people who use Chordingly." back={() => goTo({ screen: 'home' })}>
       <input
         type="search"
         className="search body"

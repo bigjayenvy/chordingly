@@ -147,8 +147,8 @@ describe('tabs', () => {
   })
 })
 
-it('reads a tempo under a heading as that section\'s own', () => {
+it('has one tempo for the whole song', () => {
   const { song } = parseChordPro('{title: A}\n{tempo: 100}\n[Intro]\n{tempo: 70}\n[G]Oh\n[Verse]\n[G]Go on\n{tempo: 50}')
   expect(song.bpm).toBe(100)
-  expect(song.sections.map((s) => s.bpm)).toEqual([70, undefined])
+  expect(song.sections[0]).not.toHaveProperty('bpm')
 })

@@ -8,7 +8,6 @@ import {
   loadRecent,
   removeRecent,
   type Played,
-  saveTempo,
   type SongPreferences,
 } from './player/preferences'
 import { isPublished } from './published/api'
@@ -16,12 +15,10 @@ import { showLegal } from './legal/legal'
 import { LegalText } from './ui/Legal'
 import { PremiumPage } from './ui/Premium'
 import { transposeSong } from './chords/names'
-import { AdjustSong } from './ui/AdjustSong'
 import { useNewVersion } from './ui/useNewVersion'
 import { saveStar } from './songs/stars'
 import { useStars } from './ui/SongCards'
 import { SongsPage } from './ui/SongsPage'
-import { withTempo } from './songs/tempo'
 import { useProfile } from './account/useProfile'
 import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
@@ -42,6 +39,8 @@ import { AddToSet, NewSet } from './ui/SetList'
 import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
+import { lookupKey } from './songs/lookup'
+import { useCheckSongs } from './ui/useCheckSongs'
 import { UnlockRequest } from './ui/UnlockRequest'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
 import { useSets } from './ui/useSets'
@@ -157,9 +156,18 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
   }
 
+  /** Once a song was looked up, with its artist and composer put right. */
+  async function saveChecked(checked: Song) {
+    setEdit((edit) => (edit?.id === checked.id ? undefined : edit))
+    await saveOwnSong(checked)
+    setOwnSongs((own) => own.map((s) => (s.id === checked.id ? checked : s)))
+  }
+  const busyWithSong = ['play', 'add', 'edit', 'set', 'together', 'publish'].includes(route.screen) || session !== undefined
+  useCheckSongs(ownSongs, !busyWithSong, saveChecked)
+
   /** From the player: the speed of the player's own song is part of the song. */
   async function changeTempo(playing: Song, bpm: number) {
-    const changed = withTempo(playing, bpm)
+    const changed = { ...playing, bpm }
     // What was being edited has the old speed, so start from the song again.
     setEdit(undefined)
     setOwnSongs((own) => own.map((s) => (s.id === changed.id ? changed : s)))
@@ -266,6 +274,11 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
               goTo({ screen: 'edit', id: song.id, step: 'check' })
             },
             onTempo: (bpm) => void changeTempo(song, bpm),
+            onTyped: (use) => {
+              const { typed, ...rest } = song
+              const names = { ...rest, ...(use && typed) }
+              void saveChecked({ ...names, composer: names.composer || undefined, checked: lookupKey(names.title, names.originalArtist ?? '') })
+            },
             onDelete: () => deleteSong(song.id),
           }
         }
@@ -280,9 +293,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     <Home
       songs={songs}
       library={starterSongs}
-      recent={lists.recent.slice(0, ON_HOME)}
-      played={played}
-      stars={stars}
+      recent={lists.recent.slice(0, IN_SEARCH)}
       sets={sets.all.length}
       demo={demoSong}
       published={published.list}
@@ -304,8 +315,8 @@ function Unlock({ code }: { code: string }) {
   return null
 }
 
-/** Songs under Recent on Home. The rest are a tap away. */
-const ON_HOME = 5
+/** Songs played last, in the list below the search. The rest are a tap away. */
+const IN_SEARCH = 3
 
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title)
 
@@ -358,7 +369,7 @@ function SongScreens(props: {
         saved={saved.preferences}
         playNow={started}
         onPlayed={() => void addRecent(song.id)}
-        onTempo={own ? own.onTempo : (bpm) => void saveTempo(song.id, bpm)}
+        onTempo={own ? own.onTempo : () => {}}
         onStop={() => {
           if (started) history.back()
           else replaceWith({ screen: 'song', id: song.id })
@@ -381,7 +392,6 @@ function SongScreens(props: {
       />
     )
   }
-  if (screen === 'adjust' && !own) return <AdjustSong song={song} saved={saved.preferences} />
   return (
     <SongReady
       song={song}

@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { saved } from './saved'
-import { expect, found, openIncluded, test, type Page } from './test'
+import { expect, found, openIncluded, recentSongs, test, type Page } from './test'
 
 // Other tests publish songs at the same time, which would show up here.
 test.beforeEach(({ page }) =>
@@ -16,7 +16,7 @@ test('a first visit is short, and Amazing Grace starts from the search box', asy
   // Everything fits without scrolling.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
   await page.getByRole('searchbox').click()
-  const list = page.getByRole('region', { name: 'Songs to start with' })
+  const list = page.getByRole('region', { name: 'Songs to choose from' })
   await expect(list.getByRole('link')).toHaveText([
     /^Amazing Grace/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Oh! Susanna/, /^Red River Valley/, 'See all songs for everyone',
   ])
@@ -25,12 +25,14 @@ test('a first visit is short, and Amazing Grace starts from the search box', asy
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })
 
-test('Recent comes first after playing, newest at the top', async ({ page }) => {
+test('songs played last come first in the search list, newest at the top', async ({ page }) => {
   await page.goto('/')
   // Only looking at a song does not make it recent.
   await openIncluded(page, 'Auld Lang Syne')
   await page.getByRole('button', { name: 'Back' }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
+  await page.getByRole('searchbox').fill('')
+  await expect(page.getByRole('list', { name: 'Songs to start with' })).toBeVisible()
+  await expect(page.getByText('Recently played')).toHaveCount(0)
 
   for (const name of ['Red River Valley', 'Amazing Grace']) {
     await openIncluded(page, name)
@@ -38,13 +40,14 @@ test('Recent comes first after playing, newest at the top', async ({ page }) => 
     await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
     await page.goBack()
     await page.getByRole('button', { name: 'Back' }).click()
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Recent'])
+    await expect(page.locator('.song-card')).toHaveCount(0)
   }
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Recent' }).locator('.song-card .label')).toHaveText([
-    'Amazing Grace',
-    'Red River Valley',
-  ])
+  await expect((await recentSongs(page)).locator('.label')).toHaveText(['Amazing Grace', 'Red River Valley'])
+  // Each song is listed once.
+  await expect(page.getByRole('list', { name: 'Songs to start with' }).locator('.label')).toHaveText(['Bahay Kubo', 'Leron, Leron Sinta', 'Oh! Susanna'])
+  await page.getByRole('link', { name: 'View all recently played' }).click()
+  await expect(page.locator('.song-card .label')).toHaveText(['Amazing Grace', 'Red River Valley'])
 })
 
 test('the demo starts Tiny Sun in one tap, and Stop returns Home', async ({ page }) => {
@@ -102,23 +105,19 @@ test('a song we do not have offers to add it or search the web', async ({ page, 
   await expect(page.getByRole('searchbox')).toHaveValue('Goat on the Ferry')
 })
 
-test('a song under Recent can be played or starred at once, and found by its chords', async ({ page }) => {
+test('a recent song can be played or starred at once, and found by its chords', async ({ page }) => {
   await page.goto('/')
   await openIncluded(page, 'Amazing Grace')
-  await page.getByRole('link', { name: 'Edit key and tempo' }).click()
-  await page.getByRole('combobox', { name: 'Key' }).selectOption('A')
-  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
-  await page.goto('/#/')
+  await page.goto('/#/songs/recent')
   const card = page.locator('.song-card')
   await expect(card).toContainText('3 chords')
-  await expect(card).toContainText('Key of A • just now')
+  await expect(card).toContainText('Key of G • just now')
 
   const star = page.getByRole('button', { name: 'Star Amazing Grace' })
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('link', { name: 'View all' }).click()
   await page.getByRole('link', { name: 'Starred' }).click()
   await expect(card).toHaveCount(1)
   await expect.poll(() => saved(page, 'star:amazing-grace')).toBe(true)
@@ -149,7 +148,7 @@ test('a card shows who played it first and how often you played it', async ({ pa
   await page.clock.runFor(50)
   await start()
   await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(1)
-  await page.goto('/#/')
+  await page.goto('/#/songs/recent')
   await expect(card).toContainText('Traditional')
   await expect(card).toContainText('Key of G • just now • 1 play')
   await page.goto('/#/play/amazing-grace')
@@ -161,7 +160,7 @@ test('a card shows who played it first and how often you played it', async ({ pa
   await expect(player).toHaveAttribute('data-status', 'ended')
   await start()
   await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(3)
-  await page.goto('/#/')
+  await page.goto('/#/songs/recent')
   await expect(card).toContainText('3 plays')
 })
 

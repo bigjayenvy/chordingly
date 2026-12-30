@@ -10,6 +10,8 @@ type Findable = Listed & { chordNames?: string[] }
 type Props = {
   /** Every song that can be found. */
   songs: Findable[]
+  /** Played last, newest first. Shown before anything is typed. */
+  recent: Listed[]
   /** Something to start with, before anything is typed. */
   suggested: Listed[]
   /** Whether there are more songs by players than those suggested. */
@@ -23,7 +25,7 @@ type Props = {
 const MOST = 8
 
 /** The search box, with a list below it that follows what is typed. */
-export function SearchSongs({ songs, suggested, morePlayers, query, onQuery, onOpen }: Props) {
+export function SearchSongs({ songs, recent, suggested, morePlayers, query, onQuery, onOpen }: Props) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     onOpen(open)
@@ -41,6 +43,7 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery, onO
   const box = useRef<HTMLDivElement>(null)
   const typed = query.trim() !== ''
   const found = typed ? searchSongs(songs, query).slice(0, MOST) : suggested
+  const shown = found.length + (typed ? 0 : recent.length)
 
   /** Up and down walk through the box and the list. */
   function onKey(event: KeyboardEvent) {
@@ -94,22 +97,24 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery, onO
         />
       </form>
       {open && (
-        <div className="search-list" role="region" aria-label={typed ? 'Songs found' : 'Songs to start with'}>
+        <div className="search-list" role="region" aria-label={typed ? 'Songs found' : 'Songs to choose from'}>
           <p role="status" className={found.length ? 'visually-hidden' : 'body'}>
-            {found.length ? `${found.length} ${found.length === 1 ? 'song' : 'songs'}` : 'Not in your songs yet'}
+            {found.length ? `${shown} ${shown === 1 ? 'song' : 'songs'}` : 'Not in your songs yet'}
           </p>
-          {found.length > 0 && !typed && <p className="small muted">Songs to start with</p>}
+          {!typed && recent.length > 0 && (
+            <>
+              <div className="part-head">
+                <p className="small muted" id="recent-songs">Recently played</p>
+                <a className="small muted" href={address({ screen: 'songs', list: 'recent' })} aria-label="View all recently played">
+                  View all
+                </a>
+              </div>
+              <Found songs={recent} label="recent-songs" />
+            </>
+          )}
+          {found.length > 0 && !typed && <p className="small muted" id="start-songs">Songs to start with</p>}
           {found.length > 0 ? (
-            <ul>
-              {found.map((song) => (
-                <li key={song.id}>
-                  <a href={address({ screen: 'song', id: song.id })}>
-                    <span className="label">{song.title}</span>
-                    <span className="small muted">{shortCredit(song)}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <Found songs={found} label={typed ? undefined : 'start-songs'} />
           ) : (
             <>
               <p className="small muted">Find the chords on the web, copy them, then add them here.</p>
@@ -131,11 +136,26 @@ export function SearchSongs({ songs, suggested, morePlayers, query, onQuery, onO
           )}
           {!typed && morePlayers && (
             <a className="link label" href={address({ screen: 'players' })}>
-              See all songs by players
+              See all songs submitted by players
             </a>
           )}
         </div>
       )}
     </div>
+  )
+}
+
+function Found({ songs, label }: { songs: Listed[]; label?: string }) {
+  return (
+    <ul aria-labelledby={label}>
+      {songs.map((song) => (
+        <li key={song.id}>
+          <a href={address({ screen: 'song', id: song.id })}>
+            <span className="label">{song.title}</span>
+            <span className="small muted">{shortCredit(song)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }

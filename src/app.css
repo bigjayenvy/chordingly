@@ -485,6 +485,72 @@ h1:focus-visible {
   text-align: center;
 }
 
+/* How bars make a line slower or faster */
+
+.guide {
+  width: min(28rem, calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
+  margin: auto;
+  padding: var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.guide::backdrop {
+  background: var(--ground);
+  opacity: 0.8;
+}
+
+.guide ol {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-6);
+}
+
+.guide-try {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+}
+
+/* The same box and the same bar as in the player. */
+.guide-line {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--glow);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.guide-time {
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--glow);
+  transform-origin: left;
+  animation: guide-time linear infinite;
+}
+
+@keyframes guide-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.line-bars {
+  align-self: end;
+}
+
+/* Tab needs all the width there is. */
+.check-line:has(.check-tab) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* A new device asks to be unlocked. */
 .unlock-request {
   position: fixed;
@@ -967,15 +1033,6 @@ details[open] summary .icon {
   rotate: 90deg;
 }
 
-/* Between the round button and the last one, but its words start at the side. */
-.section-tempos {
-  text-align: start;
-}
-
-.section-tempos div.row {
-  padding-block: var(--space-1);
-}
-
 details > p {
   padding-bottom: var(--space-3);
 }
@@ -1103,6 +1160,9 @@ ul.check-card > .editing:last-child {
 
 .check-line {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border: 2px solid transparent;
   overflow-wrap: anywhere;
@@ -2318,6 +2378,10 @@ button.song {
   justify-content: space-between;
 }
 
+.controls-links.one-line {
+  flex-wrap: nowrap;
+}
+
 /* Small and side by side, however many there are, like the menu on Home. */
 .controls-more {
   display: flex;
@@ -2345,6 +2409,16 @@ button.song {
 .controls-more .icon {
   width: var(--space-4);
   height: var(--space-4);
+}
+
+/* The page is short now, so this keeps a little distance. */
+.home > .credits {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--surface-raised);
+  text-align: center;
 }
 
 /* The room above and below each link makes it easier to tap. */

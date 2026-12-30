@@ -2,23 +2,18 @@ import { useRef, useState } from 'react'
 import { MAX_BPM, MIN_BPM } from '../player/transport'
 
 type Props = {
-  /** Empty when there is none. */
-  bpm?: number
-  /** Read out before the numbers it can be. */
-  label?: string
-  /** Shown while it is empty, which is then allowed. */
-  otherwise?: number
-  onChange: (bpm: number | undefined) => void
+  bpm: number
+  onChange: (bpm: number) => void
   /** Whether someone is typing here now. */
   onTyping?: (typing: boolean) => void
 }
 
 /** A speed that can be typed over. It counts once the player is done. */
-export function BpmField({ bpm, label = 'Speed in BPM', otherwise, onChange, onTyping }: Props) {
+export function BpmField({ bpm, onChange, onTyping }: Props) {
   // Missing while nobody is typing.
   const [typed, setTyped] = useState<string>()
   const cancelled = useRef(false)
-  const shown = bpm ? String(Math.round(bpm)) : ''
+  const shown = String(Math.round(bpm))
   return (
     <label className="bpm">
       <input
@@ -27,8 +22,7 @@ export function BpmField({ bpm, label = 'Speed in BPM', otherwise, onChange, onT
         enterKeyHint="done"
         autoComplete="off"
         maxLength={3}
-        aria-label={`${label}, from ${MIN_BPM} to ${MAX_BPM}`}
-        placeholder={otherwise ? String(Math.round(otherwise)) : undefined}
+        aria-label={`Speed in BPM, from ${MIN_BPM} to ${MAX_BPM}`}
         value={typed ?? shown}
         onFocus={(event) => {
           cancelled.current = false
@@ -44,10 +38,7 @@ export function BpmField({ bpm, label = 'Speed in BPM', otherwise, onChange, onT
         }}
         onBlur={() => {
           const next = Number(typed)
-          if (!cancelled.current && typed !== shown) {
-            if (next) onChange(Math.min(MAX_BPM, Math.max(MIN_BPM, next)))
-            else if (otherwise) onChange(undefined)
-          }
+          if (!cancelled.current && typed !== shown && next) onChange(Math.min(MAX_BPM, Math.max(MIN_BPM, next)))
           setTyped(undefined)
           onTyping?.(false)
         }}

@@ -10,7 +10,11 @@ export default defineConfig({
   workers: '75%',
   timeout: 12_000,
   maxFailures: 5,
-  use: { baseURL: 'http://localhost:4173' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    // A new player sees this guide first when checking a song. It has a test of its own.
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'chordingly-bars-guide', value: 'seen' }] }] },
+  },
   webServer: [{
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',

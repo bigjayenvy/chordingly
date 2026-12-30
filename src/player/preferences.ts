@@ -4,30 +4,33 @@ export type View = 'campfire' | 'sheet'
 /** Songs with tab can also be shown as moving tab. */
 export type Shown = View | 'tabs'
 
-/** The player's own choice, or the default for this width. */
+/** The player's own choice, or Sheet View until they made one. */
 export async function loadView(): Promise<View> {
   const saved = await readSetting('view')
-  if (saved === 'campfire' || saved === 'sheet') return saved
-  return matchMedia('(min-width: 768px)').matches ? 'sheet' : 'campfire'
+  return saved === 'campfire' ? saved : 'sheet'
 }
 
 export const saveView = (view: View) => writeSetting('view', view)
 
+/**
+ * Only who added a song can change its key and tempo. Any other song plays as
+ * it was made, also where someone changed it before that was so.
+ */
+const isOwn = (songId: string) => songId.startsWith('my-')
+
 /** The tempo last used for this song, if it was changed. */
 export async function loadTempo(songId: string): Promise<number | undefined> {
+  if (!isOwn(songId)) return undefined
   const saved = await readSetting(`tempo:${songId}`)
   return typeof saved === 'number' && saved > 0 ? saved : undefined
 }
 
-export const saveTempo = (songId: string, bpm: number) => writeSetting(`tempo:${songId}`, bpm)
-
 /** The key this song was last moved to, if it was changed. */
 export async function loadKey(songId: string): Promise<string | undefined> {
+  if (!isOwn(songId)) return undefined
   const saved = await readSetting(`key:${songId}`)
   return typeof saved === 'string' ? saved : undefined
 }
-
-export const saveKey = (songId: string, key: string) => writeSetting(`key:${songId}`, key)
 
 export const clearTempo = (songId: string) => clearSetting(`tempo:${songId}`)
 export const clearKey = (songId: string) => clearSetting(`key:${songId}`)
@@ -50,7 +53,7 @@ export async function loadPreferences(songId: string): Promise<SongPreferences> 
 /** The keys of every song that was moved, by the song's id. */
 export async function loadKeys(): Promise<Record<string, string>> {
   const saved = Object.entries(await readSettings('key:'))
-  return Object.fromEntries(saved.filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+  return Object.fromEntries(saved.filter((entry): entry is [string, string] => isOwn(entry[0]) && typeof entry[1] === 'string'))
 }
 
 /** How often each song was started on this device, by the song's id. */

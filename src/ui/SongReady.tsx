@@ -11,10 +11,14 @@ import { Problem } from './AddSong'
 import { Icon } from './Icon'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
+import { whatChanged } from './useLookup'
 import { useScreen } from './useScreen'
 
 /** Only for songs the user added. */
-export type OwnSongActions = { onTempo: (bpm: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
+export type OwnSongActions = {
+  /** Whether to go back to what was typed, or to keep what the lookup made of it. */
+  onTyped: (use: boolean) => void
+  onTempo: (bpm: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
 
 type Props = {
   song: Song
@@ -32,9 +36,6 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
   const keys = songKeys(song)
   const key = saved.key && keys.includes(saved.key) ? saved.key : song.key
   const bpm = saved.bpm ?? song.bpm
-  // "100 BPM, Intro 80": only the sections that differ, and each name once.
-  const others = song.sections.flatMap((s) => (s.bpm && s.bpm !== song.bpm ? `${s.name} ${Math.round((s.bpm * bpm) / song.bpm)}` : []))
-  const tempo = [`${Math.round(bpm)} BPM`, ...new Set(others)].join(', ')
   const [view, setView] = useState(saved.view)
   const withTab = hasTab(song)
   const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
@@ -68,7 +69,7 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
       <dl className="rows body">
         <Row name="Key" value={key ?? 'Not set'} />
         <Row name="Capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
-        <Row name="Tempo" value={tempo} />
+        <Row name="Tempo" value={`${Math.round(bpm)} BPM`} />
         <Row name="Originally played by" value={song.originalArtist} />
         <Row name="Composed by" value={song.composer} />
         <div>
@@ -100,6 +101,19 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
           </div>
         )}
       </dl>
+      {own && song.typed && (
+        <div className="notes">
+          <p className="body muted">{whatChanged(song.typed, song)}</p>
+          <div className="controls-main">
+            <button type="button" className="button label" onClick={() => own.onTyped(true)}>
+              Use what I typed
+            </button>
+            <button type="button" className="button label" onClick={() => own.onTyped(false)}>
+              That's right
+            </button>
+          </div>
+        </div>
+      )}
       {listening && (
         <p className="small muted">
           The microphone is on only while a song plays. The sound stays on this device and is never recorded.
@@ -121,13 +135,6 @@ export function SongReady({ song, saved, own, onDevice, onEditHere, onPlay, onBa
       </div>
       {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
-      {!own && (
-        <div className="controls-links">
-          <a className="link label" href={address({ screen: 'adjust', id: song.id })}>
-            <Icon name="edit" /> Edit key and tempo
-          </a>
-        </div>
-      )}
       {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>
   )
@@ -138,17 +145,17 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
   const [failed, setFailed] = useState(false)
   if (!asking) {
     return (
-      <div className="controls-links">
-        <button className="link label" onClick={onEdit}>
-          <Icon name="edit" /> Edit song
+      <div className="controls-links one-line">
+        <button className="link label" aria-label="Edit song" onClick={onEdit}>
+          <Icon name="edit" /> Edit
         </button>
         {hasAccounts && (
-          <a className="link label" href={address({ screen: 'publish', id })}>
-            <Icon name="publish" /> Publish song
+          <a className="link label" aria-label="Publish song" href={address({ screen: 'publish', id })}>
+            <Icon name="publish" /> Publish
           </a>
         )}
-        <button className="link label" onClick={() => setAsking(true)}>
-          <Icon name="delete" /> Delete song
+        <button className="link label" aria-label="Delete song" onClick={() => setAsking(true)}>
+          <Icon name="delete" /> Delete
         </button>
       </div>
     )

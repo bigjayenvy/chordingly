@@ -24,17 +24,17 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
 - Menu at the top, on Home, Set-lists and Your account: `Set-lists`, `Your account`, and the other theme's name to switch to it.
-- Tapping the search box lists `Songs to start with`: the included songs and the three newest by players. Typing narrows a list below the box, up to eight songs. Enter opens the first.
+- Tapping the search box lists `Recently played` first, up to three songs with `View all`, then `Songs to start with`: the included songs and the three newest by players. Typing narrows a list below the box, up to eight songs. Enter opens the first.
 - On a phone the menu and the logo step aside while the list is open, so that everything in it stays above the keyboard. A tap anywhere else brings them back.
-- `Recent`, once something was played: up to five songs, each with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. `View all` leads to a page with `Recent`, `Starred` and `Your songs`.
+- Home itself has no list of songs. The page behind `View all` shows each recent song with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. It also has `Starred` and `Your songs`. The footer is two short lines: the legal pages, and where song details come from.
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
 1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste/add the chords or tabs and lyrics here`. Accept chords-over-lyrics text and ChordPro. `Add from a link` fills the box from a link to a text file. It never reads web pages: it offers to open the page, to copy the song by hand.
-2. **Check:** show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. The line being edited opens in place, with its chords or words to type, its line type, its duration in bars, `Duplicate`, `Add New Line` and `Remove`. A chord can be added above the words. A section can be renamed, and duplicated with all its lines. A new line that is left empty goes away.
+2. **Check:** the first time, a guide over the page shows how bars make one line slower or faster, with a line to try it on. `Make a line slower or faster` opens it again. Every line shows its bars. Show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. The line being edited opens in place, with its chords or words to type, its line type, its duration in bars, `Duplicate`, `Add New Line` and `Remove`. A chord can be added above the words. A section can be renamed, and duplicated with all its lines. A new line that is left empty goes away.
    At the top of this step and the two below, `Chords & lyrics`, `Song details` and `Tempo` lead straight to each.
-3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. When nothing has that exact name, ask MusicBrainz which artist is meant, as it knows other spellings, forgive one slip in five letters, and say which song the answer is for. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
-4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM. `Different speeds for sections` gives a section its own BPM, such as a slow intro. Sections with the same name share it.
+3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. When nothing has that exact name, ask MusicBrainz which artist is meant, as it knows other spellings, forgive one slip in five letters, and say which song the answer is for. A wrong artist or composer is replaced, with `Use what I typed` to undo it; naming only some of the writers isn't wrong. Saved songs that weren't looked up yet are looked up in the background, once, whenever nothing is being played or edited, and Song ready then says what was changed. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
+4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM.  A song has one tempo. Only the bars of a line make it slower or faster.
 5. Save on the device and open Song ready.
 
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
@@ -42,10 +42,10 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 ### 3. Song ready
 Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it.
 - Hide a credit row when it is empty.
-- The key is changed on an edit page: in the edit steps for the player's own song, or `Edit key and tempo` for any other, which changes it only for them.
+- Only who added a song can change its key and tempo, on its edit page. Any other song plays as it was made. A set can still have its own.
 
 ### 4. Player
-**Default view by width:** Campfire View below 768px, Sheet View from 768px. Remember the user's own choice after that.
+**Default view:** Sheet View on every device. Remember the user's own choice after that.
 
 - **Campfire View:** the current line as large as fits, chords above the right words, and the next line below in `ink-next`.
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
@@ -60,10 +60,10 @@ Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, Vie
 | Tap an empty area | Pause and show controls |
 | Tap a line while paused | Move to that line |
 | Tap a section | Jump to that section |
-| Slower / Faster | Change by 2 BPM and remember it |
+| Slower / Faster | Change by 2 BPM |
 | The small row at the bottom | `Start Again`, the other view, `Stop` and `Home`, each an icon above a word. Also `Tabs`, `Stop listening` and `Next song` when they apply |
 | Type over the BPM | Change to that speed, from 20 to 300, and remember it |
-| Either of these in the player's own song | The new speed becomes the song's own BPM. For other songs, and in a set, it is only remembered for this player or set |
+| Either of these in the player's own song | The new speed becomes the song's own BPM. In a set it stays with the set. For any other song it lasts until the player is left |
 | Either of these in a song whose sections differ | The number is for the section you are in. The other sections change in proportion |
 | Space, or a page-turn pedal | Pause or resume |
 
@@ -86,7 +86,6 @@ type Song = {
   beatsPerBar: number; barsPerLine: number; pickupBeats: number;
   sections: { name: string; lines: Line[] }[];
 };
-// `sections` can also hold `bpm`, a section's own tempo when the song is played at its `bpm`.
 type Line = { lyric: string; chords: { name: string; at: number }[]; bars?: number };
 ```
 
@@ -100,7 +99,6 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 - When `bars` isn't set, a row of only chords gets two or four times as long if it has that many times the chords of a sung line.
 - Lines start on the first full bar. Pickup words are sung just before it, so move the highlight early by `pickupBeats`.
 - Work from a clock (`performance.now()` or the audio clock), never by adding up timer ticks, so it does not drift.
-- A section with its own tempo changes the speed from its first beat. The count-in is four seconds all the same.
 - A tempo change keeps the current position within the line.
 - Keep the screen awake while playing (Screen Wake Lock). Ask for it again when the tab returns, and carry on quietly where it is not supported.
 
@@ -191,7 +189,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick that they wrote it and that Chordingly may show it to everyone. Needs an account.
 - **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. After an edit, the song's page says that everyone else still sees the old version, with one button: `Publish your changes`. The published copy tells its writer to open their own. On a device without that, `Edit it here` makes one from the published version.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
-- **Finding:** `Songs by players` on Home shows the newest five, and search finds them all. They can be played, put in a set and played together. An opened one also works offline.
+- **Finding:** the search list on Home shows the newest three, `Songs Submitted by Players` has them all, and search finds them. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
 - **Stopping a writer:** with a no, a reviewer can also stop the writer from publishing. All their songs go, the writer sees why, and it lasts after they delete their account. A reviewer can undo it, and the writer can then send songs again.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.

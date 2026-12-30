@@ -13,7 +13,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
 /** The lists of songs that have a page. */
 export type SongsList = 'everyone' | 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'players' } | { screen: 'publish'; id: string } | { screen: 'adjust'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'players' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 function subscribe(changed: () => void) {
   window.addEventListener('hashchange', changed)
@@ -47,8 +47,8 @@ export function useRoute(): Route {
     if (songId) return { screen: 'set', setId, step: setStep as 'song' | 'next' | 'play', songId }
     return { screen: 'set', setId, step: setStep === 'songs' || setStep === 'together' || setStep === 'end' ? setStep : 'list' }
   }
-  const [, screen, id] = hash.match(/^#\/(song|play|together|publish|adjust)\/([\w-]+)$/) ?? []
-  return id ? { screen: screen as 'song' | 'play' | 'together' | 'publish' | 'adjust', id } : { screen: 'home' }
+  const [, screen, id] = hash.match(/^#\/(song|play|together|publish)\/([\w-]+)$/) ?? []
+  return id ? { screen: screen as 'song' | 'play' | 'together' | 'publish', id } : { screen: 'home' }
 }
 
 export function address(route: Route) {
