@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import type { Browser } from '@playwright/test'
 import { googleSignsIn, idToken, REVIEWER } from './google'
-import { chooseTheme, expect, found, test, type Page } from './test'
+import { recentSongs, chooseTheme, expect, found, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
@@ -72,10 +72,10 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   await expect(page.getByTestId('first-line')).toContainText('Lanterns')
   const itsPage = new URL(page.url()).hash.replace('play', 'song')
   await page.goto('/')
-  await expect(page.getByRole('region', { name: 'Recent' })).toContainText(title)
+  await expect(await recentSongs(page)).toContainText(title)
 
   // A new version waits, while the old one stays up.
-  await writer.goto('/')
+  await writer.goto('/#/songs/own')
   await writer.getByRole('link', { name: title }).first().click()
   await link(writer, 'Publish song').click()
   await expect(writer.getByText('Your song is out there')).toBeVisible()
@@ -89,7 +89,7 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   await page.goto(`/${itsPage}`)
   await expect(heading(page)).toHaveText("This song isn't here any more")
   // The writer still has it.
-  await writer.goto('/')
+  await writer.goto('/#/songs/own')
   await expect(writer.getByRole('link', { name: title }).first()).toBeVisible()
   await writer.context().close()
   await owner.context().close()
@@ -258,7 +258,7 @@ test('a writer can be stopped from publishing, and let back in', async ({ page, 
   // The song that was up is gone too.
   await find(page, up)
   await expect(page.getByText('Not in your songs yet')).toBeVisible()
-  await writer.goto('/')
+  await writer.goto('/#/songs/own')
   await writer.getByRole('link', { name: up }).first().click()
   await link(writer, 'Publish song').click()
   await expect(writer.getByText('These songs are by someone else.')).toBeVisible()

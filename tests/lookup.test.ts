@@ -52,8 +52,19 @@ describe('filling in a draft', () => {
     expect(filled).toMatchObject({ bpm: 90, details: { composer: 'Sam', barsPerLine: 4 } })
   })
   it('never replaces what the player chose', () => {
-    const own = { ...draft, bpm: 70, barsKnown: true, details: { ...draft.details, composer: 'Me', barsPerLine: 3 } }
-    expect(withFound(own, 'k', found)).toMatchObject({ bpm: 70, details: { composer: 'Me', barsPerLine: 3 } })
+    const own = { ...draft, bpm: 70, barsKnown: true, details: { ...draft.details, barsPerLine: 3 } }
+    expect(withFound(own, 'k', found)).toMatchObject({ bpm: 70, details: { barsPerLine: 3 } })
+  })
+  it('puts a wrong composer and artist right, and remembers what was typed', () => {
+    const own = { ...draft, details: { ...draft.details, title: 'A', originalArtist: 'Greenday', composer: 'Billy Joel' } }
+    const right = withFound(own, 'k', { artist: 'Green Day', composer: 'Sam, Kit' })
+    expect(right).toMatchObject({ details: { originalArtist: 'Green Day', composer: 'Sam, Kit' }, typed: { originalArtist: 'Greenday', composer: 'Billy Joel' }, checked: 'a greenday' })
+    // Someone who is among them was right.
+    const some = { ...own, details: { ...own.details, originalArtist: 'green day', composer: 'kit' } }
+    expect(withFound(some, 'k', { artist: 'Green Day', composer: 'Sam, Kit' })).toMatchObject({ details: { originalArtist: 'Green Day', composer: 'kit' }, typed: undefined })
+    // Not knowing is no reason to change anything.
+    expect(withFound(own, 'k', {})).toMatchObject({ details: own.details, typed: undefined })
+    expect(withFound(own, 'k', { busy: true }).checked).toBeUndefined()
   })
   it('replaces its own answer when the artist is corrected', () => {
     const second = withFound(withFound(draft, 'k', found), 'k2', { composer: 'Kit' })
@@ -118,12 +129,12 @@ describe('asking', () => {
       if (url.includes('/recording/a')) {
         return json({ relations: [{ work: { relations: [{ type: 'writer', artist: { name: 'Sam' } }] } }] })
       }
-      return json({ recordings: [{ id: 'a', title: 'Tiny Sun', length: 200_000 }] })
+      return json({ recordings: [{ id: 'q', title: 'Tiny Sun', 'artist-credit': [{ name: 'Sparks Latifah' }] }, { id: 'a', title: 'Tiny Sun', length: 200_000, 'artist-credit': [{ name: 'Sparks' }] }] })
     })
     const result = lookUp('Tiny "Sun', 'The Sparks', new AbortController().signal, '')
     await vi.runAllTimersAsync()
     // The stray quote mark is taken out, so the search still works.
-    expect(await result).toEqual({ composer: 'Sam', bpm: 90, seconds: 200 })
+    expect(await result).toEqual({ artist: 'Sparks', composer: 'Sam', bpm: 90, seconds: 200 })
     expect(asked[1]).toContain('artist:"Sparks"')
     expect(asked).toHaveLength(4)
   })

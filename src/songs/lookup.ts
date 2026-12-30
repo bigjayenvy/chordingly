@@ -1,3 +1,5 @@
+import type { Typed } from './types'
+
 /**
  * Finds a song's composer and tempo from its title and artist, which are the
  * only things sent. The chords and words never leave the device.
@@ -14,11 +16,13 @@ const GETSONGBPM = 'https://api.getsong.co/search/'
  * Set when the app is built, and left out it only turns this source off. It is
  * no secret: anyone can read it in the app, as there is no server to hide it on.
  */
-const GETSONGBPM_KEY: string = import.meta.env.VITE_GETSONGBPM_KEY ?? ''
+export const GETSONGBPM_KEY: string = import.meta.env.VITE_GETSONGBPM_KEY ?? ''
 
 export type Time = { beats: number; name: string }
 
 export type Found = {
+  /** Who played it, as they spell it. Only when MusicBrainz has this very song. */
+  artist?: string
   composer?: string
   bpm?: number
   time?: Time
@@ -35,6 +39,7 @@ export type Recording = {
   title: string
   length?: number | null
   disambiguation?: string
+  'artist-credit'?: { name: string; artist?: { name: string } }[]
 }
 type Credit = { type: string; artist?: { name: string } }
 type Artist = { id: string; name: string; aliases?: { name: string }[] }
@@ -90,6 +95,22 @@ export function composerFrom(details: RecordingDetails): string | undefined {
     .filter((credit) => ['composer', 'writer', 'lyricist'].includes(credit.type))
     .flatMap((credit) => credit.artist?.name ?? [])
   return [...new Set(names)].join(', ') || undefined
+}
+
+/** The real name of the artist, when one of those credited is the one that was typed. */
+function creditedAs(recording: Recording, artist: string): string | undefined {
+  for (const { name, artist: real } of recording['artist-credit'] ?? []) {
+    if ([name, real?.name ?? ''].some((n) => plain(n) === plain(artist))) return real?.name ?? name
+  }
+  return undefined
+}
+
+/** Whether everyone who was typed is among those who were found, however they are joined. */
+export function samePeople(typed: string, found: string): boolean {
+  const names = (text: string) => text.split(/[,;/&]|\band\b/i).map(plain).filter(Boolean)
+  const known = names(found)
+  // Naming only some of them isn't wrong.
+  return names(typed).length > 0 && names(typed).every((name) => known.includes(name))
 }
 
 const middle = (numbers: number[]) => [...numbers].sort((a, b) => a - b)[Math.floor((numbers.length - 1) / 2)]
@@ -163,6 +184,15 @@ async function get<T>(address: string, query: Record<string, string>, signal: Ab
   }
 }
 
+/** What a lookup changes in the names a player typed. Nothing when they were right. */
+export function corrected(typed: Typed, { artist, composer }: Found): { names: Typed; typed?: Typed } {
+  const right = !composer || samePeople(typed.composer, composer)
+  const names = { originalArtist: artist ?? typed.originalArtist, composer: right ? typed.composer : composer }
+  // Capitals, accents and a missing "The" are not worth telling, nor is filling in what was empty.
+  const told = plain(names.originalArtist) !== plain(typed.originalArtist) || (names.composer !== typed.composer && typed.composer.trim() !== '')
+  return { names, ...(told && { typed: { originalArtist: typed.originalArtist, composer: typed.composer } }) }
+}
+
 export async function lookUp(
   title: string,
   artist: string,
@@ -204,8 +234,9 @@ async function askMusicBrainz(title: string, artist: string, signal: AbortSignal
     { query, fmt: 'json', limit: '25' },
     signal,
   )
-  const exact = sameSong(recordings, title)
-  const { same, as } = exact.length ? { same: exact, as: undefined } : await findNearly(title, artist, signal)
+  // The search also finds Queen Latifah when asked for Queen.
+  const exact = sameSong(recordings, title).filter((recording) => creditedAs(recording, artist))
+  const { same, by, as } = exact.length ? { same: exact, by: creditedAs(exact[0]!, artist), as: undefined } : await findNearly(title, artist, signal)
   if (!same.length) return {}
   const [{ composer, busy }, bpm] = await Promise.all([
     findComposer(same.slice(0, 3), signal),
@@ -213,14 +244,14 @@ async function askMusicBrainz(title: string, artist: string, signal: AbortSignal
     findTempo(same, signal).catch(() => undefined),
   ])
   const length = middle(same.flatMap((recording) => recording.length ?? []))
-  return { composer, busy, bpm, seconds: length && length / 1000, ...(as && { as }) }
+  return { artist: by, composer, busy, bpm, seconds: length && length / 1000, ...(as && { as }) }
 }
 
 /**
  * For "Greenday" and other slips. MusicBrainz knows the other names of artists,
  * so ask who is meant, and then for a song of theirs with nearly this title.
  */
-async function findNearly(title: string, artist: string, signal: AbortSignal): Promise<{ same: Recording[]; as?: string }> {
+async function findNearly(title: string, artist: string, signal: AbortSignal): Promise<{ same: Recording[]; by?: string; as?: string }> {
   // Only letters and digits, as the rest has a meaning in a search.
   const words = (text: string) => text.match(/[\p{L}\p{N}\p{M}]+/gu) ?? []
   const alike = (text: string) => words(text).map((word) => `${word}~`).join(' ')
@@ -240,7 +271,7 @@ async function findNearly(title: string, artist: string, signal: AbortSignal): P
   )
   const song = closest(title, recordings, (r) => [r.title])
   if (!song) return { same: [] }
-  return { same: sameSong(recordings, song.title), as: `${song.title} by ${meant.name}` }
+  return { same: sameSong(recordings, song.title), by: meant.name, as: `${song.title} by ${meant.name}` }
 }
 
 async function findComposer(recordings: Recording[], signal: AbortSignal): Promise<Pick<Found, 'composer' | 'busy'>> {

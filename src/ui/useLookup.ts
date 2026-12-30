@@ -1,28 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { usualBars } from '../player/timeline'
 import { EMPTY_DRAFT, type Draft } from '../songs/draft'
-import { guessBarsPerLine, lookUp, lookupKey, type Found } from '../songs/lookup'
+import { corrected, guessBarsPerLine, lookUp, lookupKey, type Found } from '../songs/lookup'
+import type { Typed } from '../songs/types'
 import { toSections } from '../songs/paste'
 
 /** Long enough to finish typing a name. */
 const TYPING = 1000
 
 /** What a lookup may still fill in: anything empty, or that a lookup filled. */
-const open = ({ details, bpm, barsKnown, timeKnown, found }: Draft) => ({
-  composer: !details.composer.trim() || details.composer === found?.composer,
+const open = ({ bpm, barsKnown, timeKnown, found }: Draft) => ({
   bpm: !bpm || bpm === found?.bpm,
   bars: !barsKnown,
   time: !timeKnown,
 })
 
-export function withFound(draft: Draft, key: string, { composer, bpm, time, seconds, busy, as }: Found): Draft {
+export function withFound(draft: Draft, key: string, answer: Found): Draft {
+  const { composer, bpm, time, seconds, busy, as } = answer
   const can = open(draft)
-  const details = { ...draft.details }
-  const found: Draft['found'] = { key, as }
-  if (can.composer) {
-    details.composer = found.composer = composer ?? ''
-    found.busy = busy
-  }
+  // What an earlier lookup filled in was for another song.
+  const old = draft.details.composer === draft.found?.composer
+  const { names, typed } = corrected({ originalArtist: draft.details.originalArtist, composer: old ? '' : draft.details.composer }, answer)
+  const details = { ...draft.details, ...names }
+  // With the artist put right it goes by another key, and needs no second look.
+  const now = lookupKey(details.title, details.originalArtist) || key
+  const found: Draft['found'] = { key: now, as, busy, ...(composer && details.composer === composer && { composer }) }
   if (can.bpm) found.bpm = bpm
   if (can.time) {
     details.beatsPerBar = time?.beats ?? EMPTY_DRAFT.details.beatsPerBar
@@ -36,12 +38,23 @@ export function withFound(draft: Draft, key: string, { composer, bpm, time, seco
     found.bars = Boolean(bars)
     details.barsPerLine = bars || EMPTY_DRAFT.details.barsPerLine
   }
-  return { ...draft, details, bpm: can.bpm ? bpm : draft.bpm, found }
+  return { ...draft, details, bpm: can.bpm ? bpm : draft.bpm, found, typed, checked: busy ? undefined : now }
+}
+
+/** "We changed the artist to Green Day and the composer to Sam." */
+export function whatChanged(typed: Typed, now: { originalArtist?: string; composer?: string }) {
+  const changes = [
+    now.originalArtist !== typed.originalArtist && `the artist to ${now.originalArtist}`,
+    now.composer !== typed.composer && `the composer to ${now.composer}`,
+  ].filter(Boolean)
+  return `We looked this song up and changed ${changes.join(' and ')}.`
 }
 
 export type Lookup = {
   message: string
   retry?: () => void
+  /** What the button says, when it isn't about trying again. */
+  action?: string
   /** Better to wait for the answer before going on. Never for long. */
   wait?: boolean
 }
@@ -73,8 +86,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
     setState('')
     setWait(false)
     const { draft } = latest.current
-    if (!begun || !key || draft.found?.key === key || !navigator.onLine) return
-    if (!Object.values(open(draft)).includes(true)) return
+    if (!begun || !key || draft.found?.key === key || draft.checked === key || !navigator.onLine) return
     const stop = new AbortController()
     setWait(true)
     const enough = setTimeout(() => setWait(false), TYPING + LONGEST_WAIT)
@@ -106,6 +118,18 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
   }
   if (state === 'failed') return { message: "We couldn't look this song up. Fill in the rest yourself, or try again.", retry }
   if (!found || found.key !== key) return { message: '', wait }
+  const { typed } = draft
+  if (typed) {
+    return {
+      message: whatChanged(typed, draft.details),
+      action: 'Use what I typed',
+      retry: () => {
+        const details = { ...draft.details, ...typed }
+        const mine = lookupKey(details.title, details.originalArtist)
+        onDraft({ ...draft, details, typed: undefined, checked: mine, found: { ...found, composer: undefined, key: mine } })
+      },
+    }
+  }
   const names = [
     found.composer && 'who composed it',
     found.bpm && `the tempo (${found.bpm} BPM)`,

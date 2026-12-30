@@ -3,12 +3,11 @@ import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
-import { readDraft, rowsInNewKey, sectionTempos, setSectionTempo, settled, toSong, type Details, type Draft } from '../songs/draft'
+import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
 import { CheckSong } from './CheckSong'
 import { fileAddress, readLink } from '../songs/fromLink'
 import { Icon } from './Icon'
-import { BpmField } from './BpmField'
 import { SlowerFaster } from './SlowerFaster'
 import { Steps } from './Steps'
 import { address, finishSteps, goTo, replaceWith, type AddStep, type EditStep, type Route } from './useRoute'
@@ -298,6 +297,8 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
   const [problem, setProblem] = useState(false)
   const { details } = draft
   const set = (change: Partial<Details>) => onDraft({ ...draft, details: { ...details, ...change } })
+  // What is typed after a lookup stands.
+  const rename = (change: Partial<Details>) => onDraft({ ...draft, typed: undefined, details: { ...details, ...change } })
   const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
   // Keeps a value the pasted song came with, even an unusual one.
   const including = <T,>(list: T[], value: T) => (list.includes(value) ? list : [...list, value])
@@ -334,17 +335,17 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
           name="Originally played by"
           placeholder="Artist or band name who originally played this song"
           value={details.originalArtist}
-          onChange={(originalArtist) => set({ originalArtist })}
+          onChange={(originalArtist) => rename({ originalArtist })}
         />
         <p role="status" className="body muted lookup">
           {lookup.message}
         </p>
         {lookup.retry && (
           <button type="button" className="button label" onClick={lookup.retry}>
-            Try again
+            {lookup.action ?? 'Try again'}
           </button>
         )}
-        <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => set({ composer })} />
+        <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => rename({ composer })} />
         <div className="field-pairs">
           <Choice name="Key" value={details.key} onChange={changeKey}>
             <option value="">Not sure</option>
@@ -453,36 +454,6 @@ export function Choice({ name, value, onChange, children }: {
   )
 }
 
-/** For an intro that is slower than the rest, and the like. */
-function SectionTempos({ draft, onDraft }: StepProps) {
-  const sections = sectionTempos(draft)
-  const [open, setOpen] = useState(sections.some((s) => s.bpm))
-  if (sections.length < 2) return null
-  return (
-    <details className="panel section-tempos" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="row body">
-        Different speeds for sections
-        <Icon name="forward" />
-      </summary>
-      <p className="body muted">Type a speed for each section that has its own. Leave the others empty.</p>
-      {sections.map(({ name, times, bpm }) => (
-        <div key={name} className="row body">
-          <span>
-            {name}
-            {times > 1 && <span className="small muted">{times} times</span>}
-          </span>
-          <BpmField
-            bpm={bpm}
-            label={`${name} in BPM`}
-            otherwise={draft.bpm ?? MIDDLE_BPM}
-            onChange={(next) => onDraft(setSectionTempo(draft, name, next))}
-          />
-        </div>
-      ))}
-    </details>
-  )
-}
-
 // Where Slower and Faster start from when nobody has tapped yet.
 const MIDDLE_BPM = 90
 
@@ -556,7 +527,6 @@ function TempoStep({ draft, onDraft, steps, onDone, onSave, onSaved }: StepProps
           onSlower={() => setBpm((bpm ?? MIDDLE_BPM) - BPM_STEP)}
           onFaster={() => setBpm((bpm ?? MIDDLE_BPM) + BPM_STEP)}
         />
-        <SectionTempos draft={draft} onDraft={onDraft} />
         <Problem>{problem}</Problem>
         <button type="button" className={onDone ? 'button main label' : 'button label'} onClick={onDone ?? (() => void save())}>
           {onDone ? 'Done editing' : 'Use this tempo'}

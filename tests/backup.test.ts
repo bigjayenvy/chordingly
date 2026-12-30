@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { readBackup, writeBackup } from '../src/songs/backup'
 import { demoSong } from '../src/songs/library'
 
-const song = { ...demoSong, id: 'my-1', title: 'Mine', composer: undefined, rights: 'private' as const, sections: [{ ...demoSong.sections[0]!, bpm: 60 }] }
+const song = { ...demoSong, id: 'my-1', title: 'Mine', composer: undefined, rights: 'private' as const, sections: [{ ...demoSong.sections[0]! }] }
 const set = { id: 'set-1', name: 'Friday', songs: [{ songId: 'my-1', bpm: 90, note: 'Slow' }, { songId: 'amazing-grace' }] }
 const all = {
   'songs/my-1': song,

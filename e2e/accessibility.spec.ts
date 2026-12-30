@@ -109,7 +109,7 @@ test('a song can be found, played and stopped with only a keyboard', async ({ pa
   await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeFocused()
 })
 
-test('the current line and beat still stand out in high-contrast mode', async ({ page, isMobile }) => {
+test('the current line and beat still stand out in high-contrast mode', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await page.goto('/')
   await page.getByRole('link', { name: 'Try the demo' }).click()
@@ -118,7 +118,6 @@ test('the current line and beat still stand out in high-contrast mode', async ({
   await expect(page.getByTestId('line-timer')).toBeVisible()
   expect(await style('.line-timer > span', 'background-color')).not.toBe(await style('.line-timer', 'background-color'))
   await page.keyboard.press('PageDown')
-  if (isMobile) await button(page, 'Sheet View').click()
   expect(await style('.sheet-line.line-box', 'border-top-color')).not.toBe(
     await style('.sheet-line:not(.line-box)', 'border-top-color'),
   )

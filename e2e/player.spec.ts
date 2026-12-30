@@ -18,10 +18,11 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const afterWords = (box: { width: number } | null) => ({ x: box!.width - 5, y: 5 })
 
 /** Opens a song with the clock stopped, so the test decides when time passes. */
-async function open(page: Page, id = 'tiny-sun') {
+async function open(page: Page, id = 'tiny-sun', view = 'Sheet') {
   await page.clock.install({ time: 0 })
   await page.goto(`/#/song/${id}`)
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  await page.getByRole('radio', { name: view }).check()
   await page.clock.pauseAt(10_000)
   await button(page, 'Play').click()
   await expect(status(page)).toBeVisible()
@@ -32,18 +33,17 @@ async function pass(page: Page, ms: number) {
   await page.clock.runFor(50)
 }
 
-test('opens Campfire View on a phone and Sheet View on a big screen', async ({ page, isMobile }) => {
+test('opens Sheet View on every device, until the player chooses', async ({ page }) => {
   await open(page)
-  await expect(page.locator(isMobile ? '.campfire' : '.sheet-view')).toBeVisible()
-  // The choice is remembered.
+  await expect(page.locator('.sheet-view')).toBeVisible()
   await page.keyboard.press('Space')
   await page.clock.runFor(50)
-  await button(page, isMobile ? 'Sheet View' : 'Campfire View').click()
+  await button(page, 'Campfire View').click()
   // Saving takes a moment, and a reload would cut it off.
-  await expect.poll(() => saved(page, 'view')).toBe(isMobile ? 'sheet' : 'campfire')
+  await expect.poll(() => saved(page, 'view')).toBe('campfire')
   await page.reload()
   await page.clock.runFor(50)
-  await expect(page.locator(isMobile ? '.sheet-view' : '.campfire')).toBeVisible()
+  await expect(page.locator('.campfire')).toBeVisible()
   // A reload waits for the player.
   await expect(status(page)).toHaveAttribute('data-status', 'ready')
 })
@@ -183,8 +183,6 @@ test('a speed can be typed, also while the song plays', async ({ page }) => {
   await page.clock.runFor(50)
   await expect(status(page)).toHaveAttribute('data-status', 'playing')
   await expect(page.locator('.player-details')).toContainText('60 BPM')
-  await page.reload()
-  await expect(speed).toHaveValue('60')
 })
 
 test('controls are hidden while playing, and a tap that pauses brings them back', async ({ page }) => {
@@ -226,7 +224,7 @@ test('a phone has a menu button that shows every control without pausing', async
 test('tapping a line moves there only while paused', async ({ page, isMobile }) => {
   await open(page)
   await pass(page, 4_050)
-  const next = isMobile ? page.getByTestId('line-next') : page.locator('.sheet-line').nth(1)
+  const next = page.locator('.sheet-line').nth(1)
   // With a finger on a phone, as a mouse brings the controls up over it.
   const press = async () => next[isMobile ? 'tap' : 'click']({ position: afterWords(await next.boundingBox()) })
   await press()
@@ -252,7 +250,7 @@ test('jumps to a section, and Resume counts in', async ({ page }) => {
   await expect(status(page)).toHaveAttribute('data-status', 'count-in')
 })
 
-test('remembers a new speed for that song only', async ({ page }) => {
+test("a new speed for someone else's song lasts while it is played", async ({ page }) => {
   await open(page)
   await page.keyboard.press('PageDown')
   await page.clock.runFor(50)
@@ -260,12 +258,12 @@ test('remembers a new speed for that song only', async ({ page }) => {
   await button(page, 'Slower').click()
   await page.clock.runFor(50)
   await expect(page.locator('.bpm input')).toHaveValue('88')
+  await button(page, 'Resume').click()
+  await page.clock.runFor(50)
+  await expect(page.locator('.player-details')).toContainText('88 BPM')
   await page.reload()
   await page.clock.runFor(50)
-  await expect(page.locator('.bpm input')).toHaveValue('88')
-  await page.goto('/#/play/amazing-grace')
-  await page.clock.runFor(50)
-  await expect(page.locator('.bpm input')).toHaveValue('80')
+  await expect(page.locator('.bpm input')).toHaveValue('92')
 })
 
 test('Stop and the back button both lead back to the song, then Home', async ({ page }) => {
@@ -291,7 +289,7 @@ for (const [name, width, height] of [
 ] as const) {
   test(`Campfire View fits every line on a ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    await open(page, 'amazing-grace')
+    await open(page, 'amazing-grace', 'Campfire')
     await expect(page.locator('.campfire')).toBeVisible()
     const line = 12 * (60_000 / 80)
     await pass(page, 4_000)

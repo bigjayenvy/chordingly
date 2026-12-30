@@ -23,10 +23,10 @@ const isId = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,
 
 /** Any song of the player's own, with nothing in it but a song. */
 function readSong(raw: unknown, id: string): Song | undefined {
-  const { composer } = (raw ?? {}) as Record<string, unknown>
+  const { composer, checked } = (raw ?? {}) as Record<string, unknown>
   // A published song needs someone who wrote it. The player's own doesn't.
   const song = cleanSong({ ...(raw as object), composer: composer || '-' }, id)
-  return song && { ...song, composer: composer ? song.composer : undefined, rights: 'private' }
+  return song && { ...song, ...(typeof checked === 'string' && { checked: checked.slice(0, 300) }), composer: composer ? song.composer : undefined, rights: 'private' }
 }
 
 function readSet(raw: unknown, id: string): SetList | undefined {
@@ -92,7 +92,7 @@ export function readBackup(text: string, here: Records, newId: () => string = ()
     else if (!(name in here)) {
       result.add[name] = song
       result.songs++
-    } else if (same(readSong(here[name], id), song)) result.same++
+    } else if (same({ ...readSong(here[name], id), checked: '' }, { ...song, checked: '' })) result.same++
     else {
       const other = `my-${newId()}`
       moved.set(id, other)

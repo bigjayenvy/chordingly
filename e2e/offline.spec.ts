@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { expect, found, test, type Page } from './test'
+import { recentSongs, expect, found, test, type Page } from './test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
@@ -114,7 +114,7 @@ test('a stuck old version can be thrown away, and the songs stay', async ({ page
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Old' })).toBeVisible()
   await page.goto('/update.html')
-  await expect(page.getByRole('region', { name: 'Recent' })).toContainText('Mine')
+  await expect(await recentSongs(page)).toContainText('Mine')
   await ready(page)
   expect(await page.evaluate(async () => (await caches.match('/update.html')) === undefined)).toBe(true)
 })

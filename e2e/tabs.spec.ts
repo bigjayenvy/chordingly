@@ -26,7 +26,7 @@ test('reads pasted tab, and shows it for checking', async ({ page }) => {
   await expect(page.locator('.check-tab')).toHaveCount(4)
   await expect(page.getByText(/skipped/)).toHaveCount(0)
   await page.locator('.check-tab').first().click()
-  await expect(page.getByText('2 bars', { exact: true })).toBeVisible()
+  await expect(page.locator('.stepper [role=status]')).toHaveText('2 bars')
   await expect(page.getByText('Line type')).toHaveCount(0)
   await check(page, 'check')
   await button(page, 'Remove').click()

@@ -23,9 +23,9 @@ export type Line = {
 export type Section = {
   name: string
   lines: Line[]
-  /** Its own tempo, when the song is played at its `bpm`. */
-  bpm?: number
 }
+
+export type Typed = { originalArtist: string; composer: string }
 
 export type Song = {
   id: string
@@ -40,4 +40,8 @@ export type Song = {
   barsPerLine: number
   pickupBeats: number
   sections: Section[]
+  /** Only on this player's own songs: the title and artist that were looked up, so it happens once. */
+  checked?: string
+  /** What the player typed, when the lookup knew better. */
+  typed?: Typed
 }
