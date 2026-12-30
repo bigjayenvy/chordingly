@@ -485,6 +485,40 @@ h1:focus-visible {
   text-align: center;
 }
 
+/* A new device asks to be unlocked. */
+.unlock-request {
+  position: fixed;
+  z-index: 3;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  left: max(var(--space-4), env(safe-area-inset-left));
+  display: grid;
+  gap: var(--space-4);
+  max-width: 28rem;
+  max-height: calc(100dvh - var(--space-8));
+  margin-inline: auto;
+  padding: var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.unlock-request:not(:has(p)) {
+  padding: 0;
+  border: 0;
+}
+
+.unlock-request .heading {
+  justify-content: flex-start;
+}
+
+/* The same number on both screens. */
+.match {
+  color: var(--chord);
+  text-align: center;
+}
+
 /* Before someone pays more than they do now. */
 .plan-reminder {
   padding: var(--space-3) var(--space-4);

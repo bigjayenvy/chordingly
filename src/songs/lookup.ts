@@ -7,6 +7,7 @@
  * GetSongBPM has the time signature, and needs a key and a link to its site.
  */
 const MUSICBRAINZ = 'https://musicbrainz.org/ws/2/recording'
+const ARTISTS = 'https://musicbrainz.org/ws/2/artist'
 const ACOUSTICBRAINZ = 'https://acousticbrainz.org/api/v1/low-level'
 const GETSONGBPM = 'https://api.getsong.co/search/'
 /**
@@ -25,6 +26,8 @@ export type Found = {
   seconds?: number
   /** MusicBrainz was too busy to say who composed it, so it's worth asking again. */
   busy?: boolean
+  /** The song and artist as they are really spelled, when that isn't what was typed. */
+  as?: string
 }
 
 export type Recording = {
@@ -34,6 +37,7 @@ export type Recording = {
   disambiguation?: string
 }
 type Credit = { type: string; artist?: { name: string } }
+type Artist = { id: string; name: string; aliases?: { name: string }[] }
 type RecordingDetails = { relations?: { work?: { relations?: Credit[] } }[] }
 type Entry = { title?: string; tempo?: string | number; time_sig?: string; artist?: { name?: string } }
 type Entries = { search?: Entry[] | { error: string } }
@@ -50,6 +54,27 @@ const plain = (text: string) =>
 /** The same song and artist always give the same text, however they are typed. */
 export const lookupKey = (title: string, artist: string) =>
   plain(title) && plain(artist) ? `${plain(title)} ${plain(artist)}` : ''
+
+/** How many letters have to change to turn one into the other. */
+function slips(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + Number(a[i - 1] !== b[j - 1]))
+    }
+    row = next
+  }
+  return row[b.length]!
+}
+
+/** The one spelled most like it. One slip in five letters is let through, so short names have to be right. */
+export function closest<T>(typed: string, from: T[], names: (one: T) => string[]): T | undefined {
+  const best = from
+    .map((one) => ({ one, off: Math.min(...names(one).map((name) => slips(plain(typed), plain(name)))) }))
+    .sort((a, b) => a.off - b.off)[0]
+  return best && best.off <= Math.floor(plain(typed).length / 5) ? best.one : undefined
+}
 
 const isLive = (recording: Recording) => /\blive\b/i.test(recording.disambiguation ?? '')
 
@@ -179,7 +204,8 @@ async function askMusicBrainz(title: string, artist: string, signal: AbortSignal
     { query, fmt: 'json', limit: '25' },
     signal,
   )
-  const same = sameSong(recordings, title)
+  const exact = sameSong(recordings, title)
+  const { same, as } = exact.length ? { same: exact, as: undefined } : await findNearly(title, artist, signal)
   if (!same.length) return {}
   const [{ composer, busy }, bpm] = await Promise.all([
     findComposer(same.slice(0, 3), signal),
@@ -187,7 +213,34 @@ async function askMusicBrainz(title: string, artist: string, signal: AbortSignal
     findTempo(same, signal).catch(() => undefined),
   ])
   const length = middle(same.flatMap((recording) => recording.length ?? []))
-  return { composer, busy, bpm, seconds: length && length / 1000 }
+  return { composer, busy, bpm, seconds: length && length / 1000, ...(as && { as }) }
+}
+
+/**
+ * For "Greenday" and other slips. MusicBrainz knows the other names of artists,
+ * so ask who is meant, and then for a song of theirs with nearly this title.
+ */
+async function findNearly(title: string, artist: string, signal: AbortSignal): Promise<{ same: Recording[]; as?: string }> {
+  // Only letters and digits, as the rest has a meaning in a search.
+  const words = (text: string) => text.match(/[\p{L}\p{N}\p{M}]+/gu) ?? []
+  const alike = (text: string) => words(text).map((word) => `${word}~`).join(' ')
+  await wait(1100, signal)
+  const { artists = [] } = await get<{ artists?: Artist[] }>(
+    ARTISTS,
+    { query: `"${words(artist).join(' ')}" OR artist:(${alike(artist)}) OR alias:(${alike(artist)})`, fmt: 'json', limit: '10' },
+    signal,
+  )
+  const meant = closest(artist, artists, (a) => [a.name, ...(a.aliases ?? []).map((alias) => alias.name)])
+  if (!meant) return { same: [] }
+  await wait(1100, signal)
+  const { recordings = [] } = await get<{ recordings?: Recording[] }>(
+    MUSICBRAINZ,
+    { query: `arid:${meant.id} AND recording:(${alike(title)})`, fmt: 'json', limit: '50' },
+    signal,
+  )
+  const song = closest(title, recordings, (r) => [r.title])
+  if (!song) return { same: [] }
+  return { same: sameSong(recordings, song.title), as: `${song.title} by ${meant.name}` }
 }
 
 async function findComposer(recordings: Recording[], signal: AbortSignal): Promise<Pick<Found, 'composer' | 'busy'>> {

@@ -10,6 +10,7 @@ import { ProfileCard } from './ProfileCard'
 import { PlanReminder } from './Subscribe'
 import { SongFile } from './SongFile'
 import { SignIn } from './SignIn'
+import { useAskToUnlock } from './useAskToUnlock'
 import { useScreen } from './useScreen'
 import { CopyButton, QrCode } from './QrCode'
 import { usePremium } from '../premium/usePremium'
@@ -161,6 +162,7 @@ function EnterCode() {
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState(false)
   const [lost, setLost] = useState(false)
+  const [byCode, setByCode] = useState(false)
   const { busy, run, problem } = useWork()
   const enter = (text: string) => run(async () => setWrong(!(await enterCode(text))))
 
@@ -170,6 +172,7 @@ function EnterCode() {
     sessionStorage.removeItem(KEY_WAITING)
     if (!waiting) return
     setCode(waiting)
+    setByCode(true)
     enter(waiting)
   })
   useEffect(() => enterWaiting(), [])
@@ -177,45 +180,77 @@ function EnterCode() {
   return (
     <section className="panel step">
       <h2 className="heading">Unlock your songs</h2>
-      <p className="body muted">
-        On a device that already syncs, open Your Account and choose Pair Device. Scan the code with this one, or type your
-        recovery code here.
-      </p>
-      <form
-        className="step"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          enter(code)
-        }}
-      >
-        <TextField
-          name="Recovery code"
-          placeholder="7 groups of letters and numbers"
-          value={code}
-          problem={wrong ? "That code doesn't open your songs. Check each group." : problem}
-          onChange={(next) => {
-            setWrong(false)
-            setCode(next)
-          }}
-        />
-        <button className="button main label" aria-disabled={busy}>
-          Unlock
-        </button>
-      </form>
-      {lost ? (
-        <Sure
-          question="Without the code, the songs in your account can't be opened by anyone. Start again with the songs on this device? The locked ones will be deleted."
-          yes="Start again"
-          onYes={startAgain}
-          onNo={() => setLost(false)}
-        />
+      <Ask />
+      {byCode ? (
+        <>
+          <form
+            className="step"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              enter(code)
+            }}
+          >
+            <TextField
+              name="Recovery code"
+              placeholder="7 groups of letters and numbers"
+              value={code}
+              problem={wrong ? "That code doesn't open your songs. Check each group." : problem}
+              onChange={(next) => {
+                setWrong(false)
+                setCode(next)
+              }}
+            />
+            <button className="button main label" aria-disabled={busy}>
+              Unlock
+            </button>
+          </form>
+          {lost ? (
+            <Sure
+              question="Without the code, the songs in your account can't be opened by anyone. Start again with the songs on this device? The locked ones will be deleted."
+              yes="Start again"
+              onYes={startAgain}
+              onNo={() => setLost(false)}
+            />
+          ) : (
+            <button type="button" className="link label back" onClick={() => setLost(true)}>
+              I lost my code
+            </button>
+          )}
+        </>
       ) : (
-        <button type="button" className="link label back" onClick={() => setLost(true)}>
-          I lost my code
+        <button type="button" className="link label back" onClick={() => setByCode(true)}>
+          Use my recovery code instead
         </button>
       )}
     </section>
+  )
+}
+
+/** The easy way: another device of the player's says yes. */
+function Ask() {
+  const { state, number, again } = useAskToUnlock()
+  return (
+    <>
+      <div className="step" role="status">
+        {state === 'waiting' && (
+          <p className="body muted">Open Chordingly on a device that already syncs. It will ask if you want to unlock this one.</p>
+        )}
+        {state === 'compare' && (
+          <>
+            <p className="body muted">Your other device shows a number. If it's the same as this one, tap Approve there.</p>
+            <p className="match title">{number}</p>
+          </>
+        )}
+        {state === 'no' && <p className="body">Your other device said no, so your songs stay locked here.</p>}
+        {state === 'over' && <p className="body">That took too long, or another device asked too.</p>}
+      </div>
+      {(state === 'no' || state === 'over') && (
+        <button type="button" className="button main label" onClick={again}>
+          Ask again
+        </button>
+      )}
+    </>
   )
 }
 
@@ -290,8 +325,9 @@ function Devices({ synced }: { synced: number }) {
       {adding && (
         <div className="panel step">
           <p className="body muted">
-            Scan this with the other device, then sign in there with the same Google account. Don't show it to anyone else, as it
-            holds your recovery code.
+            Sign in on the other device with the same account, and keep Chordingly open here. This one will ask if you want to
+            unlock it. You can also scan this with the other device first. Don't show it to anyone else, as it holds your recovery
+            code.
           </p>
           <QrCode link={`${location.origin}/#/unlock/${code}`} label="QR code to pair a device" />
           <button type="button" className="button label" onClick={() => setAdding(false)}>

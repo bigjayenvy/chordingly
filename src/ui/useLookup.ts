@@ -15,10 +15,10 @@ const open = ({ details, bpm, barsKnown, timeKnown, found }: Draft) => ({
   time: !timeKnown,
 })
 
-export function withFound(draft: Draft, key: string, { composer, bpm, time, seconds, busy }: Found): Draft {
+export function withFound(draft: Draft, key: string, { composer, bpm, time, seconds, busy, as }: Found): Draft {
   const can = open(draft)
   const details = { ...draft.details }
-  const found: Draft['found'] = { key }
+  const found: Draft['found'] = { key, as }
   if (can.composer) {
     details.composer = found.composer = composer ?? ''
     found.busy = busy
@@ -119,6 +119,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
       : { message: "We couldn't find anything more about this song. Fill in the rest yourself." }
   }
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
-  const message = `We found ${list}. Check that it looks right.`
+  // It may be another song, so say which one this is about.
+  const message = `We found ${list}${found.as ? `, for ${found.as}` : ''}. Check that it looks right.`
   return busy ? { message: `${message} ${busy}`, retry } : { message }
 }

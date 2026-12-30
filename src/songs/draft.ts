@@ -37,7 +37,7 @@ export type Draft = {
   /** The same for the time signature. */
   timeKnown?: boolean
   /** What the last lookup filled in, and for which title and artist. */
-  found?: { key: string; composer?: string; bpm?: number; time?: string; bars?: boolean; busy?: boolean }
+  found?: { key: string; composer?: string; bpm?: number; time?: string; bars?: boolean; busy?: boolean; as?: string }
 }
 
 export const EMPTY_DRAFT: Draft = {

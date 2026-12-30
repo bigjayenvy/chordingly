@@ -42,6 +42,7 @@ import { AddToSet, NewSet } from './ui/SetList'
 import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { JoinGroup, PlayTogether } from './ui/Together'
+import { UnlockRequest } from './ui/UnlockRequest'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
 import { useSets } from './ui/useSets'
 import { address, goTo, replaceWith, useRoute, type Route, type SongsList } from './ui/useRoute'
@@ -63,8 +64,17 @@ export function App({ proof, ...props }: AppProps) {
   return (
     <AccountContext value={account}>
       <Screens {...props} synced={synced} onRestored={changed} />
+      <AskedToUnlock />
     </AccountContext>
   )
+}
+
+/** Nothing may cover a song that is being played. */
+function AskedToUnlock() {
+  const route = useRoute()
+  const { session } = useGroup()
+  const playing = route.screen === 'play' || (route.screen === 'set' && (route.step === 'play' || route.step === 'next')) || session
+  return hasAccounts && !playing && <UnlockRequest />
 }
 
 function Screens({ initialTheme, initialSongs, initialSets, initialPublished, synced, onRestored }: Omit<AppProps, 'proof'> & {

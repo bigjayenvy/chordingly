@@ -8,7 +8,7 @@
   // under Your account.
   "vars": {
     // Approve songs, and always have premium.
-    "REVIEWERS": "2334e7aa9f16cc7406a18b220685299934254053dd84bc2185ace9c597a51013",
+    "REVIEWERS": "2334e7aa9f16cc7406a18b220685299934254053dd84bc2185ace9c597a51013 402206208f65ec39ac4c4591ca6864c055c642dc5cc0dcc1a0c5815088d88441",
     // Have premium without paying, such as testers.
     "PREMIUM_ACCOUNTS": "",
     // Who the codes for signing in by email come from. The domain has to be

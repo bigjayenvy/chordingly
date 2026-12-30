@@ -34,6 +34,25 @@ export type AccountInfo = {
   toReview?: number
 }
 
+/**
+ * A new device that asks the player's others for the recovery code. They fill
+ * this in, one after the other. See unlock.ts.
+ */
+export type Asked = {
+  /** Missing when nobody asks. */
+  id?: string
+  promise?: string
+  /** The key of the device that answers. */
+  helper?: string
+  /** Then the new one's own, and what it is, locked. */
+  key?: string
+  nonce?: string
+  about?: string
+  /** The recovery code, locked. */
+  code?: string
+  no?: true
+}
+
 export const MOST_CHANGES = 50
 export const LONGEST_ITEM = 400_000
 /** Changes sent at once stay below this, unless one alone is longer. */
