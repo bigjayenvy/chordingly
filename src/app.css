@@ -510,6 +510,22 @@ h1:focus-visible {
   }
 }
 
+/* Its button sits inside the field. */
+.password {
+  position: relative;
+  margin-block: var(--space-1);
+}
+
+.password .field {
+  padding-inline-end: var(--space-16);
+}
+
+.password > .link {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+}
+
 /* Between two ways to sign in. */
 .or {
   text-align: center;

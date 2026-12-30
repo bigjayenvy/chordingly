@@ -404,8 +404,13 @@ for (const theme of ['Campfire', 'Daylight']) {
     await chooseTheme(page, theme)
     await page.goto('/#/account')
     await expect(button(page, 'Continue with Google')).toBeVisible()
-    await expect(button(page, 'Email me a code')).toBeVisible()
-    await check('signed out')
+    await expect(button(page, 'Sign up')).toBeVisible()
+    await check('sign up')
+    await page.getByRole('radio', { name: 'Log in' }).check()
+    await check('log in')
+    await button(page, 'Forgot password?').click()
+    await check('forgot password')
+    await button(page, 'Back').click()
     await googleSignsIn(context, randomUUID())
     await signIn(page)
     await expect(button(page, 'Turn on sync')).toBeVisible()
@@ -426,26 +431,51 @@ for (const theme of ['Campfire', 'Daylight']) {
   })
 }
 
-test.describe('signing in by email', () => {
+test.describe('signing in with a password', () => {
   const at = 'http://localhost:8787/account'
   const site = { Origin: 'http://localhost:4173' }
   const codeFor = async (page: Page, to: string) =>
     ((await (await page.request.get(`http://localhost:8790/test/mail?to=${encodeURIComponent(to)}`)).json()) as { text: string }).text.match(/\d{6}/)![0]
+  /** What a device sends for a password, which is never the password. */
+  const sent = (password: string) => password.padEnd(43, '_')
+  const fill = async (page: Page, email: string, password: string, name = 'Password') => {
+    await page.getByRole('textbox', { name: 'Email' }).fill(email)
+    await page.getByLabel(name, { exact: true }).fill(password)
+  }
 
-  test('Your Account asks for it first, and a code from the mail is enough', async ({ page }) => {
+  test('signing up asks for a code, and the password opens it from then on', async ({ page, browser }) => {
+    test.slow()
     const email = `sam-${randomUUID()}@example.com`
+    const out: string[] = []
+    page.on('request', (r) => r.url().startsWith(at) && out.push(r.postData() ?? ''))
     await page.goto('/')
     await link(page, 'Your Account').click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in or sign up')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign up')
     await expect(page.getByText('Personalize Accent')).toHaveCount(0)
-    await button(page, 'Email me a code').click()
+    // Google is there too, but second.
+    await expect(button(page, 'Continue with Google')).not.toHaveClass(/main/)
+    await button(page, 'Sign up').click()
     await expect(page.getByText('Type your email address first.')).toBeVisible()
-    await page.getByRole('textbox', { name: 'Email' }).fill(` ${email.toUpperCase()} `)
-    await button(page, 'Email me a code').click()
+    await fill(page, ` ${email.toUpperCase()} `, 'password1')
+    await button(page, 'Sign up').click()
+    await expect(page.getByText('That one is too easy to guess.')).toBeVisible()
+    await page.getByLabel('Password', { exact: true }).fill('three warm coals')
+    await button(page, 'Show what I typed').click()
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
+    await button(page, 'Sign up').click()
     await expect(page.getByLabel('Code')).toBeFocused()
+
+    // Nothing opens before the address is confirmed.
+    const other = await (await browser.newContext()).newPage()
+    await other.goto('/#/account')
+    await other.getByRole('radio', { name: 'Log in' }).check()
+    await fill(other, email, 'three warm coals')
+    await button(other, 'Log in').click()
+    await expect(other.getByText("That email and password don't go together.")).toBeVisible()
+
     const code = await codeFor(page, email)
     await page.getByLabel('Code').fill(code === '000000' ? '000001' : '000000')
-    await button(page, 'Sign in').click()
+    await button(page, 'Confirm').click()
     await expect(page.getByText("That code isn't right")).toBeVisible()
     await page.getByLabel('Code').fill(code)
     await page.keyboard.press('Enter')
@@ -455,21 +485,45 @@ test.describe('signing in by email', () => {
     await synced(page)
     await page.reload()
     await synced(page)
+
+    await button(other, 'Log in').click()
+    await expect(other.locator('.email')).toHaveText(email)
+    await expect(other.getByText('Unlock your songs')).toBeVisible()
+    // The password itself never left.
+    expect(out.join()).not.toMatch(/three|coals|password1/)
+
+    // Forgotten: a new one, with a code, which signs the others out.
     await button(page, 'Sign out').click()
     await button(page, 'Sign out').click()
-    await expect(button(page, 'Continue with Google')).toBeVisible()
+    await page.getByRole('radio', { name: 'Log in' }).check()
+    await button(page, 'Forgot password?').click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Set a new password')
+    await fill(page, email, 'four cold stones', 'New password')
+    await button(page, 'Email me the numbers').click()
+    await expect(page.getByLabel('Code')).toBeFocused()
+    await page.getByLabel('Code').fill(await codeFor(page, email))
+    await button(page, 'Confirm').click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account')
+    await other.reload()
+    await expect(other.getByText('You were signed out. Sign in again to keep syncing.')).toBeVisible()
+    await expect(other.getByRole('heading', { level: 1 })).toHaveText('Log in')
+    await fill(other, email, 'three warm coals')
+    await button(other, 'Log in').click()
+    await expect(other.getByText("That email and password don't go together.")).toBeVisible()
+    await other.context().close()
   })
 
-  test('the same person has one account, by email and with Google', async ({ request, page }) => {
+  test('the same person has one account, with a password and with Google', async ({ request, page }) => {
+    const number = async (answer: Awaited<ReturnType<typeof request.post>>) => ((await answer.json()) as { token: string }).token.split('.')[0]
     const byEmail = async (email: string) => {
       expect((await request.post(`${at}/email`, { headers: site, data: { email } })).status()).toBe(200)
-      const answer = await request.post(`${at}/email/code`, { headers: site, data: { email, code: await codeFor(page, email) } })
-      return ((await answer.json()) as { token: string }).token.split('.')[0]
+      const first = await number(await request.post(`${at}/email/code`, { headers: site, data: { email, code: await codeFor(page, email), password: sent('mine') } }))
+      expect(await number(await request.post(`${at}/log-in`, { headers: site, data: { email, password: sent('mine') } }))).toBe(first)
+      return first
     }
     const byGoogle = async (person: string, email: string) => {
       const token = idToken(person, 'n', { email, email_verified: true })
-      const answer = await request.post(`${at}/sign-in`, { headers: site, data: { idToken: token, nonce: 'n' } })
-      return ((await answer.json()) as { token: string }).token.split('.')[0]
+      return number(await request.post(`${at}/sign-in`, { headers: site, data: { idToken: token, nonce: 'n' } }))
     }
     // Google first, and email first.
     const [ann, ben, cat] = [randomUUID(), randomUUID(), randomUUID()]
@@ -485,11 +539,14 @@ test.describe('signing in by email', () => {
   test('a code works once, not for others, and not after five guesses', async ({ request, page }) => {
     const email = `${randomUUID()}@example.com`
     const ask = (to = email) => request.post(`${at}/email`, { headers: site, data: { email: to } })
-    const tryIt = async (code: string, by = email) => (await request.post(`${at}/email/code`, { headers: site, data: { email: by, code } })).status()
+    const tryIt = async (code: string, by = email, password = sent('mine')) =>
+      (await request.post(`${at}/email/code`, { headers: site, data: { email: by, code, password } })).status()
     expect((await ask('nonsense')).status()).toBe(400)
     expect((await ask(`broken-${email}`)).status()).toBe(502)
     await ask()
     const code = await codeFor(page, email)
+    // A password that a device didn't stretch is refused.
+    expect(await tryIt(code, email, 'mine')).toBe(400)
     expect(await tryIt(code, `x${email}`)).toBe(401)
     expect(await tryIt(code)).toBe(200)
     expect(await tryIt(code)).toBe(401)
@@ -500,5 +557,27 @@ test.describe('signing in by email', () => {
     // Five an hour to one address.
     for (let i = 0; i < 3; i++) expect((await ask()).status()).toBe(200)
     expect((await ask()).status()).toBe(429)
+  })
+
+  test('five wrong passwords lock the login, until a code opens it', async ({ request, page }) => {
+    const email = `${randomUUID()}@example.com`
+    const set = async (password: string) => {
+      await request.post(`${at}/email`, { headers: site, data: { email } })
+      return (await request.post(`${at}/email/code`, { headers: site, data: { email, code: await codeFor(page, email), password: sent(password) } })).status()
+    }
+    const logIn = async (password: string, by = email) => (await request.post(`${at}/log-in`, { headers: site, data: { email: by, password: sent(password) } })).status()
+    expect(await set('right')).toBe(200)
+    // A good one starts the count again. Many at once don't get more guesses.
+    for (let i = 0; i < 4; i++) expect(await logIn('wrong')).toBe(401)
+    expect(await logIn('right')).toBe(200)
+    const many = await Promise.all(Array.from({ length: 8 }, () => logIn('wrong')))
+    expect(many.filter((status) => status === 401)).toHaveLength(5)
+    expect(many.filter((status) => status === 429)).toHaveLength(3)
+    expect(await logIn('right')).toBe(429)
+    // The same answer for someone who has no account.
+    expect(await logIn('wrong', `x${email}`)).toBe(401)
+    expect(await set('new')).toBe(200)
+    expect(await logIn('new')).toBe(200)
+    expect(await logIn('right')).toBe(401)
   })
 })

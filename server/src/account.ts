@@ -91,14 +91,31 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     return answer({})
   }
   if (what === 'POST /account/email/code') {
-    const { email: raw, code } = (await body()) ?? {}
+    // Signing up and a forgotten password are the same here: whoever reads the
+    // mail sets the password. So nobody can hold an address that isn't theirs.
+    const { email: raw, code, password } = (await body()) ?? {}
     const email = cleanEmail(raw)
-    if (!email || typeof code !== 'string' || !/^\d{6}$/.test(code)) return refuse(400, 'Not understood')
+    if (!email || typeof code !== 'string' || !/^\d{6}$/.test(code) || !isStretched(password)) return refuse(400, 'Not understood')
     const address = await digest(`email:${email}`)
     if (!(await door(env, address).tryCode(await digest(`${email} ${code}`)))) return refuse(401, 'Wrong code')
     const userId = (await door(env, address).owner()) ?? address
     await own(env, userId, address)
+    // Someone who knew the old one shouldn't stay signed in.
+    if (await door(env, address).setPassword(password)) await account(env, userId).signOutAll()
     return answer({ token: await letIn(env, userId) })
+  }
+  if (what === 'POST /account/log-in') {
+    const { email: raw, password } = (await body()) ?? {}
+    const email = cleanEmail(raw)
+    if (!email || !isStretched(password)) return refuse(400, 'Not understood')
+    const from = await digest(`log-in:${request.headers.get('CF-Connecting-IP') ?? ''}`)
+    if (!(await door(env, from).mayAsk(MOST_LOG_INS))) return refuse(429, 'Too many')
+    const address = await digest(`email:${email}`)
+    const right = await door(env, address).checkPassword(password)
+    if (right === 'locked') return refuse(429, 'Too many')
+    const userId = right && (await door(env, address).owner())
+    // The same answer whether or not the address has an account.
+    return userId ? answer({ token: await letIn(env, userId) }) : refuse(401, 'Wrong')
   }
 
   const [, userId, secret] = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})\.([0-9a-f]{64})$/) ?? []
@@ -276,6 +293,20 @@ async function stopPaying(env: AccountEnv, mine: DurableObjectStub<Account>, num
 // It is kept under a scrambled name, and knows which account it leads to.
 const MOST_TO_ONE_ADDRESS = 5
 const MOST_FROM_ONE_PLACE = 30
+/** Many people can share one address on the internet, such as at a school. */
+const MOST_LOG_INS = 100
+const MOST_GUESSES = 5
+const LOCKED_FOR = 15 * 60 * 1000
+/** As many as Cloudflare allows. The player's device did six times that before. */
+const ROUNDS = 100_000
+
+const isStretched = (password: unknown): password is string => typeof password === 'string' && /^[\w-]{43}$/.test(password)
+
+async function scramble(password: string, salt: string): Promise<string> {
+  const text = new TextEncoder()
+  const base = await crypto.subtle.importKey('raw', text.encode(password), 'PBKDF2', false, ['deriveBits'])
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text.encode(salt), iterations: ROUNDS }, base, 256))
+}
 const door = (env: AccountEnv, name: string) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName(`door-${name}`))
 
 async function own(env: AccountEnv, userId: string, way: string) {
@@ -306,6 +337,13 @@ async function letIn(env: AccountEnv, userId: string): Promise<string> {
 
 export const theShelf = (env: AccountEnv) => env.SHELF.get(env.SHELF.idFromName('published'))
 const account = (env: AccountEnv, userId: string) => env.ACCOUNTS.get(env.ACCOUNTS.idFromName(userId))
+
+/** Takes as long wherever the difference is. */
+function sameText(a: string, b: string) {
+  let off = a.length ^ b.length
+  for (let i = 0; i < a.length; i++) off |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return off === 0
+}
 
 const isNote = (note: unknown): note is string => typeof note === 'string' && /^[\w-]{1,500}$/.test(note)
 
@@ -469,6 +507,34 @@ export class Account extends DurableObject<AccountEnv> {
     if (kept.code === code || kept.tries <= 1) await this.ctx.storage.delete('code')
     else await this.ctx.storage.put('code', { ...kept, tries: kept.tries - 1 })
     return kept.code === code
+  }
+
+  /** Says whether there was one before. */
+  async setPassword(password: string): Promise<boolean> {
+    const before = await this.ctx.storage.get('password')
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)))
+    await this.ctx.storage.put('password', { salt, hash: await scramble(password, salt) })
+    await this.ctx.storage.delete('guesses')
+    return before !== undefined
+  }
+
+  async checkPassword(password: string): Promise<boolean | 'locked'> {
+    const now = Date.now()
+    const kept = await this.ctx.storage.get<{ count: number; until: number }>('guesses')
+    const guesses = kept && kept.until > now ? kept : { count: 0, until: now + LOCKED_FOR }
+    if (guesses.count >= MOST_GUESSES) return 'locked'
+    // Counted before it is checked, so many at once don't slip through.
+    await this.ctx.storage.put('guesses', { ...guesses, count: guesses.count + 1 })
+    const known = await this.ctx.storage.get<{ salt: string; hash: string }>('password')
+    // Without an account it takes as long, so time doesn't tell either.
+    const hash = await scramble(password, known?.salt ?? 'none')
+    if (!known || !sameText(hash, known.hash)) return false
+    await this.ctx.storage.delete('guesses')
+    return true
+  }
+
+  async signOutAll() {
+    await this.ctx.storage.delete('sessions')
   }
 
   // The doors that lead here.
