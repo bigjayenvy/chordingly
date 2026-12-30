@@ -145,7 +145,7 @@ export function SignIn() {
       <AgreeBySigningIn />
       <p className="backed-up">
         <Icon name="song" />
-        <span className="body muted">Your songs are backed up safely. Access chord sheets and set-lists anytime, anywhere.</span>
+        <span className="body muted">Turn on sync to back up your songs. Then open your chord sheets and set-lists anytime, anywhere.</span>
       </p>
     </>
   )
