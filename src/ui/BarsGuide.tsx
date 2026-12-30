@@ -14,9 +14,9 @@ const seen = () => {
 const BEAT = 0.5
 const MOST = 8
 
-/** Shows how bars make one line slower or faster. Opens by itself the first time. */
-export function BarsGuide() {
-  const [open, setOpen] = useState(() => !seen())
+/** Shows how bars make one line slower or faster. `first` opens it by itself, until it was seen once. */
+export function BarsGuide({ first = false }: { first?: boolean }) {
+  const [open, setOpen] = useState(() => first && !seen())
   return (
     <>
       <button type="button" className="link label back" onClick={() => setOpen(true)}>
