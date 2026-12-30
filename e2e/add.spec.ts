@@ -412,6 +412,22 @@ test('a link to a song file fills the box, and a web page is never read', async 
   await expect(page.getByLabel('Title')).toHaveValue('Shared')
 })
 
+test('how to make a line slower or faster can be read before pasting a song', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.getItem('kept') || (localStorage.removeItem('chordingly-bars-guide'), sessionStorage.setItem('kept', 'yes')))
+  await page.goto('/#/add')
+  await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[G]Sparks are [D]climbing')
+  const guide = page.getByRole('dialog', { name: 'How to make a line slower or faster' })
+  await expect(guide).toHaveCount(0)
+  await button(page, 'How to make a line slower or faster').click()
+  await expect(guide).toBeVisible()
+  await button(page, 'Got it').click()
+  // What was pasted is still there, and the guide doesn't come up again.
+  await expect(page.locator('textarea')).toHaveValue(/Sparks/)
+  await button(page, 'Next').click()
+  await expect(page.locator('.line-bars')).toHaveText(['4 bars'])
+  await expect(guide).toHaveCount(0)
+})
+
 test('how to make a line slower or faster is shown once, and again when asked', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.getItem('kept') || (localStorage.removeItem('chordingly-bars-guide'), sessionStorage.setItem('kept', 'yes')))
   await page.goto('/#/add')

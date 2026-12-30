@@ -294,7 +294,7 @@ export function CheckSong({ draft, onDraft, onNext, steps, onDone }: Props) {
         </>
       }
     >
-      <BarsGuide />
+      <BarsGuide first />
       {cards.map(({ section, lines }, i) => (
         <section key={i} className="check-section">
           {section && (

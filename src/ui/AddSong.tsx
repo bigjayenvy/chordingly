@@ -5,6 +5,7 @@ import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
 import type { Song } from '../songs/types'
+import { BarsGuide } from './BarsGuide'
 import { CheckSong } from './CheckSong'
 import { fileAddress, readLink } from '../songs/fromLink'
 import { Icon } from './Icon'
@@ -261,6 +262,7 @@ function PasteStep({ draft, onDraft, onNext }: StepProps & NextProps) {
             : 'Paste the words with the chords above them.'}
         </p>
         <Example of={draft.playWith} />
+        <BarsGuide />
         <AddByLink
           onText={(text) => {
             setProblem('')
