@@ -90,6 +90,8 @@ test('near the end people hear it, and paying again adds a month', async ({ page
   const ago = [26, 27, 28, 29, 30, 31].map((days) => Date.now() - days * DAY).find((time) => addMonths(time, 1) - Date.now() < 2.9 * DAY)!
   await buy(new Date(ago).toISOString())
   const first = (await info(request, mine)).plan.until
+  // As it will be once premium costs money.
+  await page.evaluate(() => localStorage.setItem('limits', 'on'))
   await page.goto('/#/')
   await expect(page.getByRole('note')).toContainText(/^Your premium ends on .+\. Pay for another month$/)
   await page.getByRole('link', { name: 'Pay for another month' }).click()

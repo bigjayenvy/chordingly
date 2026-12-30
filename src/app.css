@@ -796,6 +796,11 @@ h1:focus-visible {
   background: var(--surface);
 }
 
+/* Closer to its neighbours, so that Home still fits a screen. */
+.plan-reminder.notice {
+  margin-block: calc(-1 * var(--space-4));
+}
+
 .plan-reminder a {
   color: inherit;
 }

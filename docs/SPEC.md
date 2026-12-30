@@ -200,13 +200,13 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Premium
 
 - **In premium:** sync, publishing a new song, and more than one set-list. Everything else is free, including leading and following a group.
-- **Free for everyone while testing.** `FREE_FOR_ALL` in `src/premium/limits.ts` is the one switch, for the app and the server. Turn it off only when people can pay. Until then, each part of premium carries a short note, and `Premium` lists what is in it. `CHARGE_FROM` there is the day it ends. Once set, Home tells everyone.
-- **Price:** US$9 for one month. No trial, and nothing renews by itself. Not on sale yet.
+- **Free for everyone until 1 February 2027.** `CHARGE_FROM` in `src/premium/limits.ts` is that day, for the app and the server, and a test checks that the terms name the same one. Until then each part of premium carries a short note, and Home tells everyone what will change. If PayPal isn't set up for real money by then, the server keeps premium free.
+- **Price:** US$9 for one month. No trial, and nothing renews by itself.
 - **Paying** goes through PayPal, on its own page, which shows the form for a card first. The server makes each order with the account number, takes the payment once it is agreed to, and asks PayPal how it stands. Nothing the browser says about a payment counts. A payment that is paid back ends its month. Set up in `docs/payments.md`.
 - **On `Premium`** people see the price, and until when they have paid. Someone can pay for the next month from a week before the end, and loses no days. Home and Your account say so 3 days before the end and for a week after it. `Add songs by playing it` is listed as coming later, so nobody pays for what isn't there.
 - **Nobody loses anything.** Set-lists made before are kept and can be played and changed. When premium ends, changes wait on the device, and everything in the account can still be fetched. A published song stays up, and its writer can still correct it or take it back.
 - **The server holds the limits** on sync and publishing by itself. Set-lists are only on the device, so the app holds that one.
-- **Without paying:** reviewers, and the accounts in `PREMIUM_ACCOUNTS` in `server/wrangler.jsonc`.
+- **Without paying:** reviewers, and the accounts in `PREMIUM_ACCOUNTS` in `server/wrangler.jsonc`. They see no button to pay. Accounts in `TRY_BUYING` can buy before everyone else.
 - Hidden with accounts on the live site.
 
 ### Legal texts
@@ -214,10 +214,6 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Terms of use** and **Privacy policy** are pages of their own, linked at the bottom of Home, where people sign in and where they publish. Their text is in `legal/`, as plain Markdown.
 - **In force** since 30 December 2026. `LEGAL_READY` in `src/legal/legal.ts` turns them off, and a test refuses to have it on while a `[blank]` is left in either text. Accounts on the live site need them.
 - When what the app sends or keeps changes, the privacy policy has to change with it.
-
-### Still to build
-
-- **Payments,** with the move to chordingly.com: prices, a payment provider, terms and a privacy policy.
 
 ## Phase 5: listening
 

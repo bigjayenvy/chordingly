@@ -10,7 +10,7 @@ This summary is only a guide. The sections below are the agreement.
 
 ## Who this agreement is with
 
-These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
+These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We changed the part about premium on 31 December 2026. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
 
 ## Using Chordingly
 
@@ -84,7 +84,17 @@ We may stop someone from publishing if they keep sending songs that aren't their
 
 ## Premium
 
-Sync, publishing and more than one set-list are part of premium. Premium is free for everyone while we test Chordingly. We will tell you in the app before that changes, and we will never charge you without your clear agreement. If you don't choose premium then, you keep every song and set-list you have made.
+Sync, publishing and more than one set-list are part of premium. It is free for everyone until 1 February 2027. From that day, premium costs US$9 for one month.
+
+You pay once for each month. It doesn't renew by itself, and we never charge you again unless you pay again. You can pay for the next month from a week before the end, and it is added to the days you have left.
+
+When premium ends, or if you don't choose it, you keep every song and set-list you have made, and can still play them all. Songs you published stay up.
+
+If you are under 18, ask a parent or guardian before you pay.
+
+**Refunds.** If you aren't happy with premium, write to us within 14 days of paying and we will pay you back in full. Premium then ends. After that we don't pay back part of a month, unless the law gives you that right. If you delete your account, the time you have left is lost.
+
+PayPal takes the payment, on its own page and under its own terms. What we describe as "coming later" may change or not come, so please don't buy premium for it.
 
 ## Changes and ending
 
