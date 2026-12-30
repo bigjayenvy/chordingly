@@ -165,3 +165,18 @@ describe('asking', () => {
     expect(asked[2]).toBe('arid:band AND recording:(Tinny~ Sun~)')
   })
 })
+
+it('keeps asking a database that is busy for a while', async () => {
+  vi.useFakeTimers()
+  let asked = 0
+  vi.stubGlobal('fetch', async () => (++asked < 9 ? new Response('', { status: 503 }) : Response.json({ recordings: [], artists: [] })))
+  try {
+    const answer = lookUp('Mine', 'The Embers', new AbortController().signal, '')
+    await vi.runAllTimersAsync()
+    expect(await answer).toMatchObject({})
+    expect(asked).toBeGreaterThanOrEqual(9)
+  } finally {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  }
+})
