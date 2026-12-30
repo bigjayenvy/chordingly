@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ON_LIVE_SITE } from '../src/account/google'
 import { LEGAL, LEGAL_READY } from '../src/legal/legal'
@@ -26,5 +27,12 @@ describe('legal texts', () => {
 
   it('come before accounts on the live site', () => {
     if (ON_LIVE_SITE) expect(LEGAL_READY).toBe(true)
+  })
+
+  it('keeps the promise that nobody counts visitors', () => {
+    expect(LEGAL.privacy.text).toContain('use analytics or tracking tools')
+    // Without this Cloudflare adds a script of its own to the pages.
+    const headers = readFileSync('public/_headers', 'utf8')
+    expect(headers).toMatch(/^\/\n {2}Cache-Control: .*no-transform$/m)
   })
 })

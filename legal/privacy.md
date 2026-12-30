@@ -59,8 +59,8 @@ We share data only with the services that make Chordingly work. Each one also se
 
 | Service | What it does | What it receives |
 | --- | --- | --- |
-| Vercel | Delivers the app | Your visit |
-| Cloudflare | Runs our server for groups, accounts, sync and published songs | What is listed above for those features |
+| Cloudflare | Delivers the app, and runs our server for groups, accounts, sync and published songs | Your visit, and what is listed above for those features |
+| Vercel | Delivers the app at its earlier address, chordingly.vercel.app | Your visit there |
 | Google | Signs you in, if you use an account | That you are signing in to Chordingly |
 | PayPal | Takes payments for premium | Your account number, and what you enter on its page |
 | Resend | Sends the codes that confirm an email address | Your email address and the code |
