@@ -10,7 +10,7 @@ This summary is only a guide. The sections below are the agreement.
 
 ## Who this agreement is with
 
-These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We last changed them on **1 January 2027**: the parts about accounts, premium, publishing 10 songs for free, artist pages, and showing a group on an artist page. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
+These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We last changed them on **1 January 2027**: the parts about accounts, premium, publishing 10 songs for free, artist pages, showing a group on an artist page, and pictures of songs. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
 
 ## Using Chordingly
 
@@ -53,6 +53,7 @@ You can only publish songs you wrote. You keep all your rights in them.
 **What you promise.** Each time you publish a song, you promise that:
 
 - you wrote the words and the music, or everyone who wrote it with you agrees
+- the picture you added to it, if any, is yours too, or you may use it
 - nobody else, such as a publisher, label or collecting society, has rights that stop you from publishing it here
 - the credits are true
 - the song doesn't break the law or anyone's rights

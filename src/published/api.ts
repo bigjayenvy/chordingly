@@ -10,6 +10,21 @@ export const SONGS = `${GROUP_URL.replace(/^ws/, 'http')}/songs`
 const plain = { credentials: 'omit', referrerPolicy: 'no-referrer' } as const
 
 /** By its id, or by the name in its address. */
+/** Where the picture of a published song is. Another picture has another address. */
+export const songPicture = (id: string, mark: string) => `${SONGS}/${id}/image?${mark}`
+
+/** A published song as one of the player's own, with its picture. */
+export async function asOwn({ pictureMark, slug: _, artist: __, ...song }: Song, id: string): Promise<Song> {
+  const own: Song = { ...song, id, rights: 'private' }
+  if (!pictureMark) return own
+  const response = await fetch(songPicture(song.id, pictureMark), plain)
+  if (!response.ok) throw new Error(`The picture answered ${response.status}`)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return { ...own, picture: btoa(binary) }
+}
+
 export const isPublished = (id: string) => PUBLISHED_ID.test(id) || isPublicSlug(id)
 
 /** Every published song, newest first. Throws without a signal. */

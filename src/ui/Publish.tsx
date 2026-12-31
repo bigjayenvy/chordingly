@@ -4,9 +4,11 @@ import { fetchSong, isPublished, report } from '../published/api'
 import { cleanSong, counts, type MySongs } from '../published/protocol'
 import { FREE_PUBLISHED } from '../premium/limits'
 import { usePremium } from '../premium/usePremium'
+import { markOf } from '../songs/picture'
 import { cleanLink, cleanListen, SERVICES, type Listen, type Service } from '../songs/listen'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
+import { BrandMark } from './BrandMark'
 import { Icon } from './Icon'
 import { MoreInTerms } from './Legal'
 import { PartOfPremium } from './Premium'
@@ -39,16 +41,16 @@ export function useAnswer<T>(path: string, ready: boolean) {
 
 /** What everyone gets to see of a song. Credits are the writer's to change. */
 export function toSend(song: Song, writer: string) {
-  const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen } = song
-  const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen }
+  const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture } = song
+  const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture }
   return { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
 }
 
 /** Whether the player's copy differs from what everyone sees, whatever the credits. */
 export function isChanged(song: Song, published: Song) {
   const plain = (s: Song) => {
-    const { composer: _, originalArtist: __, ...rest } = cleanSong(toSend(s, 'x'), 'x') ?? { composer: '', title: '' }
-    return JSON.stringify(rest)
+    const { composer: _, originalArtist: __, picture: ___, ...rest } = cleanSong(toSend(s, 'x'), 'x') ?? { composer: '', title: '' }
+    return JSON.stringify([rest, s.picture ? markOf(s.picture) : s.pictureMark])
   }
   return plain(song) !== plain(published)
 }
@@ -285,6 +287,7 @@ export function PublishSong({ song, onListen }: {
           <TextField
             key={service}
             name={name}
+            icon={<BrandMark of={service} />}
             placeholder={example}
             value={links[service] ?? ''}
             problem={wrong === service ? `That isn't a link to ${name}. Copy it from the song's Share button there.` : undefined}
@@ -300,6 +303,11 @@ export function PublishSong({ song, onListen }: {
         copyright checks. You may proceed if you are a co-writer and have permission from all other contributors; otherwise, your
         song may be rejected or removed.
       </Tick>
+      {song.picture && (
+        <p className="small muted">
+          The song's picture is published too, so it has to be yours. <a href={address({ screen: 'edit', id: song.id, step: 'details' })}>Change it</a>
+        </p>
+      )}
       <MoreInTerms />
       <Problem>{problem}</Problem>
       <button className="button main label" aria-disabled={busy}>
@@ -395,9 +403,8 @@ export function Again({ onAgain }: { onAgain: () => unknown }) {
   )
 }
 
-/** On a song by another player. */
+/** What is wrong with a song by another player. */
 export function ReportSong({ id }: { id: string }) {
-  const [asking, setAsking] = useState(false)
   const [reason, setReason] = useState('')
   const [problem, setProblem] = useState('')
   const [sent, setSent] = useState(false)
@@ -406,13 +413,6 @@ export function ReportSong({ id }: { id: string }) {
       <p role="status" className="body">
         Thanks for telling us. We'll look at it.
       </p>
-    )
-  }
-  if (!asking) {
-    return (
-      <button type="button" className="link label back" onClick={() => setAsking(true)}>
-        Report this song
-      </button>
     )
   }
   return (

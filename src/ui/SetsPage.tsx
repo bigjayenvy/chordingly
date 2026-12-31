@@ -4,7 +4,7 @@ import type { Theme } from '../theme/theme'
 import { FREE_SETS } from '../premium/limits'
 import { hasAccounts } from '../account/useAccount'
 import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
-import { TopBar } from './TopBar'
+import { AppHeader, NavBar } from './NavBar'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
@@ -28,8 +28,8 @@ export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: The
   // The first one is free.
   const another = hasAccounts && sets.length >= FREE_SETS
   return (
-    <main className="page ready">
-      <TopBar at="lists" sets={sets.length} theme={theme} onTheme={onTheme} />
+    <main className="page ready with-nav lists">
+      <AppHeader theme={theme} onTheme={onTheme} />
       <header>
         <h1 className="title">Set-lists</h1>
         <p className="body muted">
@@ -41,6 +41,7 @@ export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: The
       <a className="button main label" aria-description={another ? IN_PREMIUM : undefined} href={address({ screen: 'new-set' })}>
         <Icon name="plus" /> Make a set-list {another && <PremiumMark />}
       </a>
+      <NavBar at="sets" sets={sets.length} />
     </main>
   )
 }

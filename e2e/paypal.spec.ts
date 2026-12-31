@@ -33,9 +33,10 @@ test('a month is paid on PayPal, and ends by itself', async ({ page, request }, 
   test.slow()
   const mine = await begin(page, request, `free-pay-${project.name}`)
   await page.getByRole('link', { name: 'Plan Free' }).click()
-  await expect(page.getByText('US$9 a month. You pay for one month at a time.')).toBeVisible()
+  await expect(page.getByText('US$9 a month', { exact: true })).toBeVisible()
+  await expect(page.getByText('You pay for one month at a time.')).toBeVisible()
   await expect(page.getByText('Test mode. No real money moves.')).toBeVisible()
-  await expect(page.getByText('Add songs by playing it (coming later)')).toBeVisible()
+  await expect(page.getByText('Add songs by playing it Coming later')).toBeVisible()
   await expect(page.getByText(/trial/i)).toHaveCount(0)
   const check = async () => {
     const { violations } = await new AxeBuilder({ page }).analyze()

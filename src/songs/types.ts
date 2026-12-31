@@ -42,6 +42,10 @@ export type Song = {
   barsPerLine: number
   pickupBeats: number
   sections: Section[]
+  /** Its own picture: a small square JPEG, as text. */
+  picture?: string
+  /** Only on a song by a player: tells its picture apart, which the server keeps. */
+  pictureMark?: string
   /** Where the song can be heard. */
   listen?: Listen
   /** Only on a song by a player: the name in its address, which the server gives it. */

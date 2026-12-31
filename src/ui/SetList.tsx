@@ -3,6 +3,7 @@ import { songKeys } from '../chords/names'
 import type { Shared } from '../group/protocol'
 import { canPlayTogether, canShare, songRef, useGroup } from '../group/useGroup'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
+import { PageTop } from './NavBar'
 import { useWakeLock } from '../player/useWakeLock'
 import {
   clockTime,
@@ -185,9 +186,7 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
 
   return (
     <main className="page ready">
-      <button className="link label back" onClick={() => goTo({ screen: 'sets' })}>
-        Back
-      </button>
+      <PageTop onBack={() => goTo({ screen: 'sets' })} />
       <header>
         <h1 className="title">{set.name}</h1>
         <p className="body muted">{ready.length ? setLength(ready) : 'No songs yet. Add the first one.'}</p>

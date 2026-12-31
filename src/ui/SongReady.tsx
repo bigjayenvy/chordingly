@@ -8,7 +8,10 @@ import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
-import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
+import { Cover } from './Cover'
+import { Icon, type IconName, IN_PREMIUM, PremiumMark } from './Icon'
+import { MoreMenu } from './MoreMenu'
+import { PageTop } from './NavBar'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { whatChanged } from './useLookup'
@@ -49,8 +52,9 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
   const withTab = hasTab(song)
   const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
   const shown: Shown = tabs ? 'tabs' : view
-  const views: [Shown, string][] = [['campfire', 'Campfire'], ['sheet', 'Sheet']]
-  if (withTab) views.unshift(['tabs', 'Tabs'])
+  const views: [Shown, string, IconName][] = [['campfire', 'Campfire', 'fire'], ['sheet', 'Sheet', 'sheet']]
+  if (withTab) views.unshift(['tabs', 'Tabs', 'guitar'])
+  const [reporting, setReporting] = useState(false)
   function changeView(next: Shown) {
     setTabs(next === 'tabs')
     if (withTab) void saveTabs(next === 'tabs')
@@ -71,46 +75,60 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
   }
 
   return (
-    <main className="page ready song-page">
-      <button className="link label back" onClick={onBack}>
-        Back
-      </button>
-      <h1 className="title">{song.title}</h1>
-      <dl className="rows body">
-        <Row name="Key" value={key ?? 'Not set'} />
-        <Row name="Capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
-        <Row name="Tempo" value={`${Math.round(bpm)} BPM`} />
-        <Row name="Originally played by" value={song.originalArtist} link={song.artist && address({ screen: 'artist', slug: song.artist })} />
-        <Row name="Composed by" value={song.composer} />
+    <main className={own ? 'page ready song-page with-bar' : 'page ready song-page'}>
+      <PageTop onBack={onBack}>
+        {isPublished(song.id) && !reporting && (
+          <button type="button" className="small" onClick={() => setReporting(true)}>
+            <Icon name="flag" /> Report this song
+          </button>
+        )}
+        {own && (
+          <MoreMenu about={song.title}>
+            {() => (
+              <a className="label" href={address({ screen: 'edit', id: song.id, step: 'details' })}>
+                <Icon name="picture" /> {song.picture ? 'Change picture' : 'Add a picture'}
+              </a>
+            )}
+          </MoreMenu>
+        )}
+      </PageTop>
+      {reporting && <ReportSong id={song.id} />}
+      <header className="song-head">
+        <Cover song={song} />
         <div>
-          <dt id="view-row">View</dt>
-          <dd>
-            <div className="choices" role="radiogroup" aria-labelledby="view-row">
-              {views.map(([value, name]) => (
-                <label key={value} className="theme-option label">
-                  <input type="radio" name="view" checked={shown === value} onChange={() => changeView(value)} />
-                  {name}
-                </label>
-              ))}
-            </div>
-          </dd>
+          {/* Beside the picture there is less room. */}
+          <h1 className={song.title.length > 18 ? 'heading' : 'title'}>{song.title}</h1>
+          <dl className="body">
+            <Credit name="Originally played by" value={song.originalArtist} link={song.artist && address({ screen: 'artist', slug: song.artist })} />
+            <Credit name="Composed by" value={song.composer} />
+          </dl>
+        </div>
+      </header>
+      <dl className="tiles body">
+        <Tile name="Key" icon="note" value={key ?? 'Not set'} />
+        <Tile name="Capo" icon="capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
+        <Tile name="Tempo" icon="metronome" value={`${Math.round(bpm)} BPM`} />
+      </dl>
+      <section className="view-card" aria-labelledby="view-row">
+        <h2 className="label" id="view-row">
+          View mode
+        </h2>
+        <div className="segments" role="radiogroup" aria-labelledby="view-row">
+          {views.map(([value, name, icon]) => (
+            <label key={value} className="segment-option label">
+              <input type="radio" name="view" checked={shown === value} onChange={() => changeView(value)} />
+              <Icon name={icon} /> {name}
+            </label>
+          ))}
         </div>
         {canListen() && (
-          <div>
-            <dt id="listen-row">Pause when I stop</dt>
-            <dd>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                aria-labelledby="listen-row"
-                checked={listening}
-                onChange={(e) => void changeListening(e.target.checked)}
-              />
-            </dd>
-          </div>
+          <label className="listen-row label">
+            <Icon name="mic" />
+            <span>Pause when I stop</span>
+            <input type="checkbox" role="switch" className="switch" checked={listening} onChange={(e) => void changeListening(e.target.checked)} />
+          </label>
         )}
-      </dl>
+      </section>
       {own && song.typed && (
         <div className="notes">
           <p className="body muted">{whatChanged(song.typed, song)}</p>
@@ -145,12 +163,12 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         )}
       </div>
       {(song.rights !== 'private' || everyones) && (
-        <>
+        <div className="controls-main">
           <ShareSong song={song} id={song.rights !== 'private' ? song.id : everyones!} />
-          <a className="button label" href={address({ screen: 'story', id: song.rights !== 'private' ? song.id : everyones! })}>
-            <Icon name="camera" /> Make a story picture
+          <a className="button label" aria-label="Make a story picture" href={address({ screen: 'story', id: song.rights !== 'private' ? song.id : everyones! })}>
+            <Icon name="picture" /> Story picture
           </a>
-        </>
+        </div>
       )}
       <ListenOn song={song} />
       {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />}
@@ -164,7 +182,6 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
           <SongWords song={transposeSong(song, key)} heading="h3" />
         </section>
       )}
-      {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>
   )
 }
@@ -174,23 +191,23 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
   const [failed, setFailed] = useState(false)
   if (!asking) {
     return (
-      <div className="controls-links one-line">
-        <button className="link label" aria-label="Edit song" onClick={onEdit}>
+      <div className="bottom-bar own-bar">
+        <button className="label" aria-label="Edit song" onClick={onEdit}>
           <Icon name="edit" /> Edit
         </button>
         {hasAccounts && (
-          <a className="link label" aria-label="Publish song" href={address({ screen: 'publish', id })}>
+          <a className="label" aria-label="Publish song" href={address({ screen: 'publish', id })}>
             <Icon name="publish" /> Publish
           </a>
         )}
-        <button className="link label" aria-label="Delete song" onClick={() => setAsking(true)}>
+        <button className="label danger" aria-label="Delete song" onClick={() => setAsking(true)}>
           <Icon name="delete" /> Delete
         </button>
       </div>
     )
   }
   return (
-    <div className="step" role="group" aria-labelledby="delete-question">
+    <div className="bottom-bar step" role="group" aria-labelledby="delete-question">
       <p className="body" id="delete-question">
         Delete this song from your device? You can't undo this.
       </p>
@@ -208,12 +225,29 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
   )
 }
 
-function Row({ name, value, link }: { name: string; value?: string; link?: string }) {
+function Credit({ name, value, link }: { name: string; value?: string; /** To the artist's page, which an approver has looked at. */ link?: string }) {
   if (!value) return null
   return (
     <div>
-      <dt>{name}</dt>
-      <dd>{link ? <a href={link}>{value}</a> : value}</dd>
+      <dt className="small muted">{name}</dt>
+      <dd>
+        {link ? (
+          <a href={link}>
+            {value} <Icon name="done" />
+          </a>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   )
 }
+
+const Tile = ({ name, icon, value }: { name: string; icon: IconName; value: string }) => (
+  <div>
+    <dt className="small muted">{name}</dt>
+    <dd className="label">
+      <Icon name={icon} /> {value}
+    </dd>
+  </div>
+)

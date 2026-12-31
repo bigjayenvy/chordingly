@@ -35,7 +35,7 @@ Start from `ground`, deep pine at night. Most of the screen stays quiet so two w
 - `chord` marks chords, the time left on the line and the ring around where you are, which includes the line you are editing and its bars, and nothing else. It is yellow at night and burnt orange in Daylight. Players learn that it means "play this".
 - `ink` is the current line. `ink-next` is the line that is waiting.
 - The `accent` colours are a player's own choice for their account page, mixed into `surface`. They go nowhere else. `good` marks a working connection there.
-- `glow` and `pine` are for posters, posts and covers. They are not interface colours.
+- `glow` and `pine` are for posters, posts, and the artwork of songs. In the app, `pine` also fills the small play button on a song in a list and the list that is open.
 
 The dark theme is the default. Use Daylight outdoors in the sun. Never show state by colour alone: the current line is also larger, and the time left on it is also a length.
 
@@ -47,13 +47,19 @@ The dark theme is the default. Use Daylight outdoors in the sun. Never show stat
 
 ## Shape and space
 
-Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`. The one exception is the profile card on the account page, which fades from `ember` to the player's accent.
+Rounded, like a worn pick. Buttons and lyric bars use `radius-pill`, cards use `radius-md`, posters use `radius-lg`. Surfaces are flat: no shadows, gradients or glow effects. Separate layers with `surface` and `surface-raised`. The owner chose three exceptions: the profile card on the account page, which fades from `ember` to the player's accent, the circle to tap a tempo, which glows, and the premium pass, which has a soft `chord` light.
 
 Keep `space-4` at the sides of a phone screen. Buttons are at least `space-12` high, with `space-6` beside the words, or `space-3` where several share a row. `Add a Song` on Home is `space-16` high, like the search box.
 
 ## The song-line pattern
 
 Dots over rounded bars: chords over lyrics. Use it large, on one flat colour, with a single row lit. Do not run it behind text.
+
+## Artwork of songs
+
+A song without a picture gets a drawing: a guitar, the song-line pattern, a fire, a record, or the sun over the sea, on one of the accent colours. The same title and artist always get the same one. Never draw or show another artist's album cover, logo or face.
+
+The marks of Spotify, PayPal and others are only for saying where a link goes or how to pay, always with the name.
 
 ## Motion
 

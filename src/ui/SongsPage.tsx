@@ -1,17 +1,21 @@
+import { useState } from 'react'
+import { chordNamesOf, searchSongs } from '../songs/search'
 import type { Theme } from '../theme/theme'
-import { SongCards, type Stars } from './SongCards'
+import { SongCards, type SortBy, type Stars } from './SongCards'
 import type { Played } from '../player/preferences'
 import type { Song } from '../songs/types'
-import { SongFile } from './SongFile'
-import { TopBar } from './TopBar'
-import { address, type SongsList } from './useRoute'
+import { Icon } from './Icon'
+import { AppHeader, NavBar } from './NavBar'
+import { some, SongFile } from './SongFile'
+import { address, type Route, type SongsList } from './useRoute'
 import { useScreen } from './useScreen'
 
 const LISTS: Record<SongsList, { name: string; none: string }> = {
+  own: { name: 'Your songs', none: 'Songs you add show here.' },
   recent: { name: 'Recent', none: 'Songs you play show here.' },
   starred: { name: 'Starred', none: 'Tap the star on a song to keep it here.' },
-  own: { name: 'Your songs', none: 'Songs you add show here.' },
 }
+const SORTS: [SortBy, string][] = [['title', 'A to Z'], ['new', 'Newest'], ['plays', 'Most played']]
 
 type Props = {
   list: SongsList
@@ -19,37 +23,82 @@ type Props = {
   played: Played[]
   stars: Stars
   onPlay: (id: string) => void
+  /** Only the player's own songs can be changed. */
+  isOwn: (id: string) => boolean
+  onDelete: (id: string) => Promise<void>
   sets: number
   theme: Theme
   onTheme: (theme: Theme) => void
   onRestored: () => void
 }
 
-export function SongsPage({ list, songs, played, stars, onPlay, sets, theme, onTheme, onRestored }: Props) {
+export function SongsPage({ list, songs, played, stars, onPlay, isOwn, onDelete, sets, theme, onTheme, onRestored }: Props) {
   useScreen('Songs')
+  const [query, setQuery] = useState('')
+  const [sorting, setSorting] = useState(false)
+  // Recent songs start with the last one played.
+  const [sort, setSort] = useState<SortBy>()
+  const found = query.trim()
+    ? (() => {
+        const ids = searchSongs(songs.map((song) => ({ ...song, chordNames: chordNamesOf(song) })), query).map((song) => song.id)
+        return ids.map((id) => songs.find((song) => song.id === id)!)
+      })()
+    : songs
+  const chip = (name: string, route: Route, on: boolean, star = false) => (
+    <a key={name} className="list-chip label" href={address(route)} aria-current={on ? 'page' : undefined}>
+      {star && <Icon name="star" filled />} {name}
+    </a>
+  )
   return (
-    <main className="page ready">
-      <TopBar at="lists" sets={sets} theme={theme} onTheme={onTheme} />
-      <h1 className="title">{LISTS[list].name}</h1>
-      <nav className="choices start" aria-label="Lists of songs">
-        {(Object.keys(LISTS) as SongsList[]).map((other) => (
-          <a
-            key={other}
-            className="theme-option label"
-            href={address({ screen: 'songs', list: other })}
-            aria-current={other === list ? 'page' : undefined}
-          >
-            {LISTS[other].name}
-          </a>
-        ))}
+    <main className="page ready with-nav lists">
+      <AppHeader theme={theme} onTheme={onTheme}>
+        <div className="list-search">
+          <Icon name="search" />
+          <input
+            type="search"
+            className="field body"
+            placeholder="Search your songs…"
+            aria-label="Search these songs"
+            autoComplete="off"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <button type="button" className="icon-button" aria-label="Sort" aria-expanded={sorting} onClick={() => setSorting(!sorting)}>
+            <Icon name="sliders" />
+          </button>
+        </div>
+        {sorting && (
+          <div className="segments" role="radiogroup" aria-label="Sort by">
+            {SORTS.map(([by, name]) => (
+              <label key={by} className="segment-option label">
+                <input type="radio" name="sort" checked={(sort ?? (list === 'recent' ? undefined : 'title')) === by} onChange={() => setSort(by)} />
+                {name}
+              </label>
+            ))}
+          </div>
+        )}
+      </AppHeader>
+      <div className="list-head">
+        <h1 className="title">{LISTS[list].name}</h1>
+        <span className="small muted">{some(songs.length, 'song')}</span>
+        <a className="button label" href={address({ screen: 'add', step: 'paste' })}>
+          <Icon name="plus" /> Add song
+        </a>
+      </div>
+      <nav className="list-chips" aria-label="Lists of songs">
+        {(Object.keys(LISTS) as SongsList[]).map((other) => chip(LISTS[other].name, { screen: 'songs', list: other }, other === list, other === 'starred'))}
+        {chip('Set-lists', { screen: 'sets' }, false)}
       </nav>
-      {songs.length ? (
-        <SongCards songs={songs} played={played} stars={stars} onPlay={onPlay} />
+      {found.length ? (
+        <SongCards songs={found} sort={query.trim() ? undefined : sort} played={played} stars={stars} onPlay={onPlay} isOwn={isOwn} onDelete={onDelete} />
       ) : (
-        <p className="body muted">{LISTS[list].none}</p>
+        <p className="body muted" role="status">
+          {songs.length ? 'None of these songs match. Search all songs on Home.' : LISTS[list].none}
+        </p>
       )}
       {/* Here too, as it needs no account. */}
       {list === 'own' && <SongFile onRestored={onRestored} />}
+      <NavBar at="songs" sets={sets} />
     </main>
   )
 }

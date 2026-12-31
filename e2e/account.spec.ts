@@ -82,7 +82,7 @@ test('songs and sets reach a second device, locked on the way', async ({ page, c
   // Shown without a reload.
   await toOwnSongs(other)
   await expect(own(other, 'Mine')).toBeVisible()
-  await link(other, 'Set-lists').click()
+  await other.goto('/#/sets')
   await other.getByRole('link', { name: 'Friday' }).click()
   await expect(other.locator('.set-songs a .label')).toHaveText(['Mine'])
 
@@ -117,7 +117,7 @@ test('a name and photo show on every device, and leave it only locked', async ({
   page.on('request', (r) => r.url().includes('/account/') && sent.push(r.postData() ?? ''))
   await googleSignsIn(context, person)
   await signIn(page)
-  await button(page, 'Edit Profile').click()
+  await button(page, 'Edit profile').click()
   await page.getByLabel('Your name').fill('Kahel')
   await page.locator('.photo-change input').setInputFiles({ name: 'me.txt', mimeType: 'text/plain', buffer: Buffer.from('no picture') })
   await expect(page.getByText("We can't read that picture.")).toBeVisible()
@@ -167,7 +167,7 @@ test('two accounts on one phone each have their own name and photo', async ({ pa
     await expect(page.locator('.email')).toHaveText(`${person}@example.com`)
   }
   const rename = async (to: string) => {
-    await button(page, 'Edit Profile').click()
+    await button(page, 'Edit profile').click()
     await page.getByLabel('Your name').fill(to)
     await button(page, 'Save profile').click()
     await expect(name).toHaveText(to)
@@ -415,7 +415,7 @@ for (const theme of ['Campfire', 'Daylight']) {
     await googleSignsIn(context, randomUUID())
     await signIn(page)
     await expect(button(page, 'Turn on sync')).toBeVisible()
-    await button(page, 'Edit Profile').click()
+    await button(page, 'Edit profile').click()
     await page.locator('.photo-change input').setInputFiles('public/icon-192.png')
     await expect(page.getByRole('img', { name: 'Your photo' })).toBeVisible()
     await check('new')
@@ -450,7 +450,7 @@ test.describe('signing in with a password', () => {
     const out: string[] = []
     page.on('request', (r) => r.url().startsWith(at) && out.push(r.postData() ?? ''))
     await page.goto('/')
-    await link(page, 'Your Account').click()
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Account' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
     await page.getByRole('radio', { name: 'Sign up' }).check()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign up')
