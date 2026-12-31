@@ -1,3 +1,5 @@
+import type { Listen } from './listen'
+
 export type Rights = 'public-domain' | 'original' | 'licensed' | 'private'
 
 export type Chord = {
@@ -40,6 +42,8 @@ export type Song = {
   barsPerLine: number
   pickupBeats: number
   sections: Section[]
+  /** Where the song can be heard. */
+  listen?: Listen
   /** Only on a song by a player: the name in its address, which the server gives it. */
   slug?: string
   /** Only on this player's own songs: when it was added. */

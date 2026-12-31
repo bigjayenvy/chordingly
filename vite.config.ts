@@ -24,7 +24,7 @@ function offline(): Plugin {
           // For the host, such as _headers. It can't be fetched, and one
           // missing file would stop the whole app from being kept.
           // Nor may the page that gets rid of a stuck version be kept itself.
-          if (name.startsWith('_') || name === 'update.html' || /\.(txt|xml)$/.test(name)) continue
+          if (name.startsWith('_') || name === 'update.html' || /\.(txt|xml)$/.test(name) || name.startsWith('share')) continue
           hash.update(name).update(readFileSync(`public/${name}`))
           files.push(`/${name}`)
         }

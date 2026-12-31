@@ -47,6 +47,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
     for (const row of this.#rows('song IS NOT NULL AND slug IS NULL ORDER BY shown_at')) {
       this.#sql.exec('UPDATE songs SET slug = ? WHERE id = ?', this.#newSlug(JSON.parse(row.song!) as Song, row.shown_at), row.id)
     }
+    this.#sql.exec('CREATE TABLE IF NOT EXISTS pictures (song TEXT PRIMARY KEY, png BLOB NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
   }
@@ -97,6 +98,17 @@ export class Shelf extends DurableObject<ShelfEnv> {
     return row?.song ? JSON.stringify({ ...(JSON.parse(row.song) as Song), slug: row.slug }) : null
   }
 
+  /** What a link to the song shows. By its id, or the name in its address. */
+  picture(id: string): ArrayBuffer | null {
+    const sql = 'SELECT png FROM pictures JOIN songs ON songs.id = pictures.song WHERE (songs.id = ? OR songs.slug = ?) AND songs.song IS NOT NULL'
+    return this.#sql.exec<{ png: ArrayBuffer }>(sql, id, id).toArray()[0]?.png ?? null
+  }
+
+  keepPicture(id: string, text: string) {
+    if (!this.read(id)) return
+    this.#sql.exec('INSERT OR REPLACE INTO pictures (song, png) VALUES (?, ?)', id, Uint8Array.from(atob(text), (c) => c.charCodeAt(0)))
+  }
+
   report(id: string, reason: string) {
     if (!this.read(id)) return
     const { count } = this.#sql.exec<{ count: number }>('SELECT COUNT(*) AS count FROM reports WHERE song = ?', id).one()
@@ -144,6 +156,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
   #remove(id: string) {
     this.#sql.exec('DELETE FROM songs WHERE id = ?', id)
     this.#sql.exec('DELETE FROM reports WHERE song = ?', id)
+    this.#sql.exec('DELETE FROM pictures WHERE song = ?', id)
   }
 
   waitingCount(): number {
@@ -162,6 +175,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
         song: JSON.parse(row.waiting!) as Song,
         update: row.song !== null,
       })),
+      unpictured: this.#rows('song IS NOT NULL AND id NOT IN (SELECT song FROM pictures) LIMIT 5').map((row) => JSON.parse(row.song!) as Song),
       reported: reported.flatMap(({ song, reasons }) => {
         const row = this.#rows('id = ?', song)[0]
         return row?.song ? [{ id: song, title: (JSON.parse(row.song) as Song).title, reasons: JSON.parse(reasons) as string[] }] : []

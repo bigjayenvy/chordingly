@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
+import { pictureText } from '../published/picture'
 import type { ToReview } from '../published/protocol'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
 import { Icon } from './Icon'
 import { Preview } from './Preview'
 import { Again, Tick, toSend, TRY_AGAIN, useAnswer } from './Publish'
+import { ListenOn } from './ShareSong'
 import { SongWords } from './SongWords'
 import { address, goTo } from './useRoute'
 
@@ -25,6 +27,17 @@ export function ReviewSongs() {
       await again()
     }
   }
+  // Songs from before links had pictures get theirs while an approver is here.
+  const unpictured = answer?.unpictured
+  useEffect(() => {
+    if (!unpictured?.length) return
+    void (async () => {
+      for (const song of unpictured) {
+        const picture = await pictureText(song)
+        if (picture) await call('PUT', `/review/${song.id}/picture`, { picture })
+      }
+    })().catch(() => {})
+  }, [unpictured, call])
   const letPublish = async (owner: string) => {
     await call('DELETE', `/stopped/${owner}`)
     await again()
@@ -124,8 +137,10 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
   const decide = async (decision: Decision) => {
     try {
       const { version } = item
-      const sent = mine && decision.yes ? { song: toSend(song, song.composer ?? '') } : {}
-      await call('POST', `/review/${id}`, { version, ...decision, ...sent })
+      const sent = mine && decision.yes ? { song: toSend({ ...song, listen: song.listen ?? item.song.listen }, song.composer ?? '') } : {}
+      // What links to it will show, drawn here, as this is the one who has just seen it.
+      const picture = decision.yes ? await pictureText(song) : undefined
+      await call('POST', `/review/${id}`, { version, ...decision, ...sent, picture })
       onForget()
       back()
     } catch (error) {
@@ -160,6 +175,7 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
       <div className="review-words sheet" role="region" aria-label={`Words and chords of ${song.title}`} tabIndex={0}>
         <SongWords song={song} heading="h2" />
       </div>
+      <ListenOn song={{ ...song, listen: song.listen ?? item.song.listen }} />
       <Decide yes="Publish" no="Don't publish" onDecide={decide} />
       {playing && <Preview song={song} onClose={() => setPlaying(false)} />}
     </section>,

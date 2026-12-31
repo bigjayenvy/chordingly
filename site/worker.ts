@@ -35,14 +35,27 @@ async function songPage(request: Request, env: Env, name: string): Promise<Respo
     return new Response(plain.body, { status: song === 'none' && name.endsWith('-pub') ? 404 : 200, headers: plain.headers })
   }
   const [title, about, address] = [songTitle(song), songDescription(song), `${HOME}/song/${encodeURIComponent(name)}`]
+  const picture = `${HOME}/share/${encodeURIComponent(name)}.png`
   return new HTMLRewriter()
     .on('title', { element: (el) => void el.setInnerContent(title) })
     .on('meta[name=description]', set('content', about))
     .on('meta[property="og:title"]', set('content', title))
     .on('meta[property="og:description"]', set('content', about))
     .on('meta[property="og:url"]', set('content', address))
+    .on('meta[property="og:image"]', set('content', picture))
+    .on('meta[property="og:image:alt"]', set('content', title))
     .on('link[rel=canonical]', set('href', address))
     .transform(page)
+}
+
+/** What a link to a song shows. Our own picture when the song has none. */
+async function sharePicture(request: Request, env: Env, name: string): Promise<Response> {
+  if (isPublicSlug(name) && !INCLUDED.some((song) => songSlug(song, 'pub') === name)) {
+    const found = await ask(env, `/${encodeURIComponent(name)}/picture`).catch(() => undefined)
+    if (found?.ok) return new Response(found.body, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } })
+    return env.ASSETS.fetch(new URL('/share.png', request.url))
+  }
+  return env.ASSETS.fetch(request)
 }
 
 async function sitemap(env: Env): Promise<Response> {
@@ -60,6 +73,8 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/sitemap.xml') return sitemap(env)
+    const [, picture] = pathname.match(/^\/share\/([^/]+)\.png$/) ?? []
+    if (picture) return sharePicture(request, env, decodeURIComponent(picture)).catch(() => env.ASSETS.fetch(new URL('/share.png', request.url)))
     const [, coded] = pathname.match(/^\/song\/([^/]+)$/) ?? []
     if (!coded) return env.ASSETS.fetch(request)
     try {

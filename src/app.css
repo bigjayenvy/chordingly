@@ -3032,6 +3032,31 @@ button.song {
   display: none;
 }
 
+/* Outside a row, a button still takes the whole width. */
+.button.wide {
+  width: 100%;
+}
+
+.told {
+  padding-top: var(--space-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.listen-on {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.listen-links {
+  gap: var(--space-4);
+  border: 0;
+}
+
+.listen-links legend {
+  margin-bottom: var(--space-3);
+}
+
 /* One line for how a song stands, so the buttons below stay in reach. */
 .publish-line {
   display: flex;

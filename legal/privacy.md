@@ -41,7 +41,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Sign up with an email address | Your email address, which we pass to Resend to send you a code, and a scrambled form of your password | To check it is you |
 | Turn on sync | Locked copies of your songs, set-lists, tempos, keys, and profile name and photo | To keep your devices the same |
 | Buy premium | Your account number, to PayPal. You pay on PayPal's page, and we never receive your card details | To know that your premium is paid |
-| Publish a song | The song, its credits, and your confirmation that you wrote it | To review it and show it to everyone |
+| Publish a song | The song, its credits, links to where it can be heard, and your confirmation that you wrote it | To review it and show it to everyone |
 | Report a song | The reason you write. You don't give a name | To review the song |
 
 **Your account.** We use the sign-in proof or code once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number or your email address, so we can recognise you next time. If you use a password, your device scrambles it before sending it, and we scramble it again before we keep it. We never receive the password itself.
