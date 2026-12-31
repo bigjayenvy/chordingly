@@ -441,6 +441,87 @@ test('a picture that never gets drawn does not hold up an approval', async ({ br
   for (const p of [writer, owner]) await p.context().close()
 })
 
+test('an artist sees how often a song is used, and nobody is named', async ({ page, browser }) => {
+  test.slow()
+  const [title, band] = [newTitle(), `Band ${randomUUID().slice(0, 8)}`]
+  const writer = await signedIn(browser, randomUUID())
+  await writer.goto('/#/numbers')
+  await expect(writer.getByText('Publish a song first.')).toBeVisible()
+  await addSong(writer, title)
+  await link(writer, 'Publish song').click()
+  await writer.getByLabel('Spotify').fill('https://open.spotify.com/track/1')
+  await writer.getByRole('checkbox').check()
+  await button(writer, 'Send for approval').click()
+  await link(writer, 'Your artist page').click()
+  await writer.getByLabel('Artist or band').fill(band)
+  await writer.getByLabel('Spotify').fill('https://open.spotify.com/artist/1')
+  await writer.getByRole('checkbox').check()
+  await button(writer, 'Send for approval').click()
+  await expect(writer.getByText('Nobody else can see it yet.')).toBeVisible()
+  const owner = await signedIn(browser, REVIEWER)
+  await (await review(owner, title)).getByRole('button', { name: 'Publish', exact: true }).click()
+  await card(owner, `Page of ${band}`).getByRole('button', { name: 'Show this page' }).click()
+  await expect(card(owner, `Page of ${band}`)).toHaveCount(0)
+
+  const sent: { url: string; body: string | null; headers: Record<string, string> }[] = []
+  const listen = (p: Page) => p.on('request', (r) => r.url().endsWith('/count') && sent.push({ url: r.url(), body: r.postData(), headers: r.headers() }))
+  const kinds = () => sent.map(({ url, body }) => `${url.includes('/artists/') ? 'page' : 'song'} ${JSON.parse(body!).kind}`)
+  listen(page)
+  await page.context().route('https://open.spotify.com/**', (route) => route.fulfill({ body: 'Spotify' }))
+  await page.goto(`/artist/${band.toLowerCase().replace(' ', '-')}`)
+  await expect.poll(kinds).toEqual(['page open'])
+  await page.getByRole('link', { name: title }).click()
+  await expect.poll(kinds).toEqual(['page open', 'song open'])
+  await link(page, 'Spotify').click()
+  await expect.poll(kinds).toEqual(['page open', 'song open', 'song listen'])
+  await button(page, 'Play').click()
+  await expect.poll(kinds).toEqual(['page open', 'song open', 'song listen', 'song play'])
+  for (const { headers, body } of sent) {
+    expect(headers.authorization).toBeUndefined()
+    expect(headers.cookie).toBeUndefined()
+    expect(Object.keys(JSON.parse(body!))).toEqual(['kind'])
+  }
+  // The same phone counts once a day.
+  await page.reload()
+  await page.waitForTimeout(4000)
+  expect(sent).toHaveLength(4)
+
+  // The writer looks at the page and the song too, which doesn't count.
+  listen(writer)
+  await writer.goto('/')
+  await writer.goto('/#/songs/own')
+  await writer.getByRole('link', { name: title }).first().click()
+  await expect(state(writer)).toHaveText('Published')
+  await writer.goto(`/artist/${band.toLowerCase().replace(' ', '-')}`)
+  await writer.getByRole('link', { name: title }).waitFor()
+  await writer.waitForTimeout(4000)
+  expect(sent).toHaveLength(4)
+  await writer.goto('/#/account')
+  await writer.getByRole('link', { name: 'Your numbers' }).click()
+  await expect(card(writer, title).locator('dd')).toHaveText(['1', '1', '1'])
+  await expect(card(writer, 'Your artist page').locator('dd')).toHaveText(['1', '0'])
+  await writer.getByText('All time').click()
+  await expect(card(writer, title).locator('dd')).toHaveText(['1', '1', '1'])
+  expect((await new AxeBuilder({ page: writer }).analyze()).violations.map((v) => v.id)).toEqual([])
+  for (const p of [writer, owner]) await p.context().close()
+})
+
+test('a browser that asks not to be followed is not counted, and nonsense is refused', async ({ page, request }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'globalPrivacyControl', { value: true }))
+  const id = `pub-${randomUUID()}`
+  const song = { id, slug: 'chords-lyrics-paper-boats-by-sam-pub', title: 'Paper Boats', composer: 'Sam', rights: 'original', capo: 0, bpm: 90, beatsPerBar: 4, barsPerLine: 4, pickupBeats: 0, sections: [{ name: 'Verse', lines: [{ lyric: 'la', chords: [] }] }] }
+  await page.route((url) => [song.id, song.slug].some((name) => url.href.endsWith(`/songs/${name}`)), (route) => route.fulfill({ json: song, headers: { 'access-control-allow-origin': '*' } }))
+  let counted = 0
+  page.on('request', (r) => r.url().endsWith('/count') && counted++)
+  await page.goto(`/song/${song.slug}`)
+  await expect(heading(page)).toHaveText('Paper Boats')
+  await page.waitForTimeout(3600)
+  expect(counted).toBe(0)
+  const send = async (data: unknown) => (await request.post(`http://localhost:8787/songs/${id}/count`, { headers: { Origin: 'http://localhost:4173' }, data: JSON.stringify(data) })).status()
+  expect(await send({ kind: 'steal' })).toBe(400)
+  expect(await send('x')).toBe(400)
+})
+
 test('only the one who leads a group can show it on their page', async ({ request }) => {
   const at = 'http://localhost:8787/account'
   const { token } = await (await request.post(`${at}/sign-in`, { headers: { Origin: 'http://localhost:4173' }, data: { idToken: idToken(randomUUID(), 'n'), nonce: 'n' } })).json()

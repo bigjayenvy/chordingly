@@ -12,6 +12,7 @@ import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { whatChanged } from './useLookup'
+import { countSong, useOpened } from '../published/count'
 import { ListenOn, ShareSong } from './ShareSong'
 import { SongWords } from './SongWords'
 import { useScreen } from './useScreen'
@@ -59,6 +60,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
   }
   const [listening, setListening] = useState(saved.listen ?? false)
   const [refused, setRefused] = useState(false)
+  useOpened(song.id, () => countSong(song.id, 'open'))
 
   async function changeListening(on: boolean) {
     setRefused(false)

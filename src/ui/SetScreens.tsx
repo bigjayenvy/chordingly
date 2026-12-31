@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { addRecent, loadListening, loadPreferences, loadTabs, loadView, type SongPreferences, type View } from '../player/preferences'
 import { canPlayTogether, canShare, songRef } from '../group/useGroup'
 import { readySong, setLength, type ReadySong, type SetList } from '../songs/sets'
+import { countSong } from '../published/count'
 import type { Song } from '../songs/types'
 import { Player } from './Player'
 import { NextUp, PickSongs, SetPage, SetSongPage } from './SetList'
@@ -113,7 +114,10 @@ function SetPlayer({ item, view, listen, tabs, ...rest }: {
   // Held as it was at the start: a longer line must not begin the song again.
   const [{ song, key, bpm }] = useState(item)
   const [saved] = useState({ view, key, bpm, listen, tabs })
-  return <Player song={song} saved={saved} onPlayed={() => void addRecent(song.id)} {...rest} />
+  return <Player song={song} saved={saved} onPlayed={() => {
+    countSong(song.id, 'play')
+    void addRecent(song.id)
+  }} {...rest} />
 }
 
 /** The key and tempo each song has outside this set, and the chosen view. */

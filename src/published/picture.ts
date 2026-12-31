@@ -27,12 +27,15 @@ export async function drawPicture(song: About, photo?: string): Promise<Blob> {
   drawLine(pen, look, song.originalArtist || song.composer || '', { x: EDGE, y: bottom + 88, room, size: 52 })
 
   const top = HEIGHT - EDGE - 72
-  drawChords(pen, look, firstChords(song, MOST_CHORDS), { x: EDGE, y: top, high: 72, back: look.colour('surface-raised'), front: look.colour('chord') })
-  if (photo) drawPhoto(pen, await loadImage(`data:image/jpeg;base64,${photo}`), WIDTH - EDGE - PHOTO, EDGE, PHOTO, 28)
-
   pen.font = `700 34px ${look.text}`
   const name = 'chordingly.com'
   const wide = pen.measureText(name).width
+  // The chords end well before the logo.
+  const free = WIDTH - 2 * EDGE - wide - 72 - 48
+  drawChords(pen, look, firstChords(song, MOST_CHORDS), { x: EDGE, y: top, high: 72, room: free, back: look.colour('surface-raised'), front: look.colour('chord') })
+  if (photo) drawPhoto(pen, await loadImage(`data:image/jpeg;base64,${photo}`), WIDTH - EDGE - PHOTO, EDGE, PHOTO, 28)
+
+  pen.font = `700 34px ${look.text}`
   pen.fillStyle = look.colour('ink-muted')
   pen.fillText(name, WIDTH - EDGE - wide, top + 48)
   pen.drawImage(await loadPick(), WIDTH - EDGE - wide - 72, top + 8, 56, 56)

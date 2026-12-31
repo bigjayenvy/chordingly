@@ -1,4 +1,4 @@
-import { cleanText, LONGEST_REASON, PUBLISHED_ID } from '../../src/published/protocol'
+import { cleanText, COUNTED, type Kind, LONGEST_REASON, PUBLISHED_ID } from '../../src/published/protocol'
 import { ARTIST_SLUG, isPublicSlug } from '../../src/songs/slug'
 import { answer, refuse, theShelf, type AccountEnv, theRoom } from './account'
 
@@ -24,6 +24,12 @@ export async function handleSongs(request: Request, env: AccountEnv): Promise<Re
     return png ? new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }) : refuse(404, 'Not found')
   }
   if (!PUBLISHED_ID.test(id)) return refuse(404, 'Not found')
+  if (request.method === 'POST' && act === 'count') {
+    const kind = await kindOf(request)
+    if (!kind) return refuse(400, 'Not understood')
+    await shelf.count(id, kind)
+    return answer({})
+  }
   if (request.method === 'POST' && act === 'report') {
     const text = await request.text()
     let reason = ''
@@ -39,11 +45,23 @@ export async function handleSongs(request: Request, env: AccountEnv): Promise<Re
   return refuse(404, 'Not found')
 }
 
-/** Everything under /artists. Only to read, and open to everyone. */
+/** One more, with nothing about who. Undefined when it isn't asked for well. */
+async function kindOf(request: Request): Promise<Kind | undefined> {
+  const text = await request.text()
+  try {
+    const { kind } = JSON.parse(text.slice(0, 100)) as { kind?: Kind }
+    return COUNTED.find((one) => one === kind)
+  } catch {
+    return undefined
+  }
+}
+
+/** Everything under /artists. To read and to count, and open to everyone. */
 export async function handleArtists(request: Request, env: AccountEnv): Promise<Response> {
   const [, , name = '', act] = new URL(request.url).pathname.split('/')
   const shelf = theShelf(env)
-  if (request.method !== 'GET') return refuse(404, 'Not found')
+  const counting = request.method === 'POST' && act === 'count'
+  if (request.method !== 'GET' && !counting) return refuse(404, 'Not found')
   if (!name) return answer({ artists: await shelf.artistSlugs() })
   let slug = ''
   try {
@@ -52,6 +70,12 @@ export async function handleArtists(request: Request, env: AccountEnv): Promise<
     // Answered below.
   }
   if (!ARTIST_SLUG.test(slug)) return refuse(404, 'Not found')
+  if (counting) {
+    const kind = await kindOf(request)
+    if (!kind) return refuse(400, 'Not understood')
+    await shelf.count(slug, kind)
+    return answer({})
+  }
   if (act === 'photo' || act === 'picture') {
     const image = act === 'photo' ? await shelf.artistPhoto(slug) : await shelf.artistPicture(slug)
     if (!image) return refuse(404, 'Not found')

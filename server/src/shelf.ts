@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { LONGEST_REASON, listed, type Listed, type MySongs, type ToReview } from '../../src/published/protocol'
 import type { Song } from '../../src/songs/types'
+import { PUBLISHED_ID, type Kind, type Numbers } from '../../src/published/protocol'
 import type { Artist, ArtistPage, MyArtist } from '../../src/published/artist'
 import { artistSlug, INCLUDED, songSlug } from '../../src/songs/slug'
 import { tellAdmin, type EmailEnv } from './email'
@@ -44,6 +45,7 @@ type ArtistRow = {
 }
 
 type ShelfEnv = EmailEnv & { TEST_SUMMARY_AFTER?: string }
+const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10)
 const toBytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 type SignUps = Record<string, number>
 
@@ -66,6 +68,8 @@ export class Shelf extends DurableObject<ShelfEnv> {
       owner TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, slug TEXT UNIQUE, page TEXT, waiting TEXT,
       version INTEGER NOT NULL, refused TEXT, picture BLOB)`)
     if (!this.#sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'artists').toArray().some(({ name }) => name === 'live')) this.#sql.exec('ALTER TABLE artists ADD COLUMN live TEXT')
+    // How often, on which day, and nothing about who. `what` is a song's id or an artist's.
+    this.#sql.exec('CREATE TABLE IF NOT EXISTS counts (what TEXT NOT NULL, kind TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (what, kind, day))')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS pictures (song TEXT PRIMARY KEY, png BLOB NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
@@ -176,6 +180,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
   }
 
   removeArtist(owner: string) {
+    this.#sql.exec('DELETE FROM counts WHERE what IN (SELECT id FROM artists WHERE owner = ?)', owner)
     this.#sql.exec('DELETE FROM artists WHERE owner = ?', owner)
   }
 
@@ -195,6 +200,32 @@ export class Shelf extends DurableObject<ShelfEnv> {
     }
     this.#sql.exec('UPDATE artists SET page = waiting, waiting = NULL, refused = NULL, slug = ?, picture = ? WHERE id = ?', slug, picture ? toBytes(picture) : null, id)
     return true
+  }
+
+  // ---- How often
+
+  /** One more. For a song by its id, for an artist by the name in the address. */
+  count(name: string, kind: Kind) {
+    const what = PUBLISHED_ID.test(name) ? this.#rows('id = ? AND song IS NOT NULL', name)[0]?.id : this.#artists('slug = ? AND page IS NOT NULL', name)[0]?.id
+    if (!what) return
+    this.#sql.exec('INSERT INTO counts (what, kind, day, n) VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', what, kind, dayOf(Date.now()))
+  }
+
+  numbers(owner: string): Numbers {
+    const from = dayOf(Date.now() - 29 * 24 * 60 * 60 * 1000)
+    const of = (what: string) => {
+      const [month, all] = [{ open: 0, play: 0, listen: 0 }, { open: 0, play: 0, listen: 0 }]
+      for (const row of this.#sql.exec<{ kind: Kind; month: number; total: number }>('SELECT kind, SUM(CASE WHEN day >= ? THEN n ELSE 0 END) AS month, SUM(n) AS total FROM counts WHERE what = ? GROUP BY kind', from, what)) {
+        month[row.kind] = row.month
+        all[row.kind] = row.total
+      }
+      return { month, all }
+    }
+    const artist = this.#artists('owner = ? AND page IS NOT NULL', owner)[0]
+    return {
+      songs: this.#rows('owner = ? AND song IS NOT NULL', owner).map((row) => ({ id: row.id, title: (JSON.parse(row.song!) as Song).title, ...of(row.id) })),
+      ...(artist && { page: of(artist.id) }),
+    }
   }
 
   /** What a link to the song shows. By its id, or the name in its address. */
@@ -256,6 +287,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
     this.#sql.exec('DELETE FROM songs WHERE id = ?', id)
     this.#sql.exec('DELETE FROM reports WHERE song = ?', id)
     this.#sql.exec('DELETE FROM pictures WHERE song = ?', id)
+    this.#sql.exec('DELETE FROM counts WHERE what = ?', id)
   }
 
   waitingCount(): number {

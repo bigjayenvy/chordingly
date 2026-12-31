@@ -5,6 +5,7 @@ import { artistPhoto, fetchArtist } from '../published/api'
 import { LONGEST_ABOUT, LONGEST_ARTIST, type Artist, type ArtistPage, type MyArtist } from '../published/artist'
 import { counts, type MySongs } from '../published/protocol'
 import type { Song } from '../songs/types'
+import { countArtist, useOpened } from '../published/count'
 import { cleanLink, LINKS, SERVICES, type Links, type Service } from '../songs/listen'
 import { artistDescription, artistTitle } from '../songs/about'
 import { Problem, StepPage, TextField } from './AddSong'
@@ -24,7 +25,7 @@ const LOOK_EVERY = 60_000
 const LISTEN = new Set<string>(SERVICES.map(([service]) => service))
 
 /** The links, those to listen first. Plain ones, as with songs. */
-export function ArtistLinks({ links }: { links: Links }) {
+export function ArtistLinks({ links, onListen }: { links: Links; onListen?: () => void }) {
   const part = (heading: string, listen: boolean) => {
     const some = LINKS.filter(([service]) => links[service] && LISTEN.has(service) === listen)
     if (!some.length) return null
@@ -33,7 +34,7 @@ export function ArtistLinks({ links }: { links: Links }) {
         <h2 className="label">{heading}</h2>
         <div className="controls-main">
           {some.map(([service, name]) => (
-            <a key={service} className="button label" href={links[service]} target="_blank" rel="noopener noreferrer">
+            <a key={service} className="button label" href={links[service]} target="_blank" rel="noopener noreferrer" onClick={listen ? onListen : undefined}>
               {name}
             </a>
           ))}
@@ -66,6 +67,8 @@ export function ArtistScreen({ slug }: { slug: string }) {
   }, [slug, turn])
   const found = typeof page === 'object' ? page : undefined
   const here = found !== undefined
+  const ids = found?.songs.map((song) => song.id) ?? []
+  useOpened(here ? slug : undefined, () => countArtist(slug, ids, 'open'))
   // Someone who scanned a poster early waits here for the first song.
   useEffect(() => {
     if (!here) return
@@ -119,7 +122,7 @@ export function ArtistScreen({ slug }: { slug: string }) {
           </section>
         )}
       </div>
-      <ArtistLinks links={found.links} />
+      <ArtistLinks links={found.links} onListen={() => countArtist(slug, ids, 'listen')} />
       <section className="part">
         <h2 className="heading">{shortCount(found.songs.length, 'song')} to play along</h2>
         <ul className="songs">
@@ -232,6 +235,9 @@ export function MyArtistPage({ own }: { /** The songs on this device. */ own: So
           </ShareLink>
           <a className="button label" href={address({ screen: 'poster', slug: answer.slug })}>
             <Icon name="download" /> Make a gig poster
+          </a>
+          <a className="button label" href={address({ screen: 'numbers' })}>
+            <Icon name="eye" /> See your numbers
           </a>
         </div>
       )}

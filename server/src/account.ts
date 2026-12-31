@@ -245,6 +245,8 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       if (!premium && !(before && counts(before)) && songs.filter(counts).length >= FREE_PUBLISHED) return refuse(402, 'Premium')
       return (await shelf.submit(userId, source, clean)) ? answer({}) : refuse(429, 'Too many')
     }
+    case 'GET /account/numbers':
+      return answer(await shelf.numbers(userId))
     case 'GET /account/artist':
       return answer(await shelf.myArtist(userId))
     case 'PUT /account/artist': {

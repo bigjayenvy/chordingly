@@ -115,6 +115,7 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
           <RowLink name="Set-lists" value={sets} href={address({ screen: 'sets' })} />
           <RowLink name="Your songs" value={songs.own} href={address({ screen: 'songs', list: 'own' })} />
           {signedIn && <RowLink name="Artist page" value="" href={address({ screen: 'my-artist' })} />}
+          {signedIn && <RowLink name="Your numbers" value="" href={address({ screen: 'numbers' })} />}
           <RowLink name="Starred" value={songs.starred} href={address({ screen: 'songs', list: 'starred' })} />
           <RowLink name="Recently played" value={songs.recent} href={address({ screen: 'songs', list: 'recent' })} />
         </div>

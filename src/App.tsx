@@ -41,6 +41,8 @@ import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { ArtistScreen, MyArtistPage } from './ui/Artist'
 import { PosterPage, StoryPage } from './ui/Pictures'
+import { countSong } from './published/count'
+import { NumbersPage } from './ui/NumbersPage'
 import { NeedsAccount } from './ui/NeedsAccount'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { lookupKey } from './songs/lookup'
@@ -132,7 +134,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = songId && !song && reviewed?.id !== songId && hasAccounts && isPublished(songId) ? songId : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'artist', 'my-artist', 'story', 'poster', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'artist', 'my-artist', 'story', 'poster', 'numbers', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
   const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
   const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
@@ -299,6 +301,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if ((route.screen === 'terms' || route.screen === 'privacy') && showLegal) return <LegalText page={route.screen} />
   if (route.screen === 'premium') return <PremiumPage />
   if (route.screen === 'artist') return <ArtistScreen key={route.slug} slug={route.slug} />
+  if (route.screen === 'numbers' && hasAccounts) return <NumbersPage />
   if (route.screen === 'story') return <StoryPage key={route.id} id={route.id} />
   if (route.screen === 'poster') return <PosterPage key={route.slug} slug={route.slug} />
   if (route.screen === 'my-artist' && hasAccounts) return <MyArtistPage own={ownSongs} />
@@ -458,7 +461,10 @@ function SongScreens(props: {
         song={song}
         saved={saved.preferences}
         playNow={started}
-        onPlayed={() => void addRecent(song.id)}
+        onPlayed={() => {
+          countSong(song.id, 'play')
+          void addRecent(song.id)
+        }}
         onBars={own ? own.onBars : undefined}
         onStop={() => {
           if (started) history.back()

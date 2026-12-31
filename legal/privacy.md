@@ -2,7 +2,7 @@
 
 You can play songs in Chordingly without an account. To add your own you need one, and they still stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **30 December 2026**.
 
-- We don't show ads, sell your data, or use analytics or tracking tools.
+- We don't show ads, sell your data, or use analytics or tracking tools. We count how often published songs and artist pages are used, without knowing by whom.
 - We don't set cookies.
 - If you turn on sync, your songs are locked on your device before they are sent. We can't read them, unless you choose to let us keep the key so you can unlock devices by email.
 - If you publish a song, everyone can see it. You choose this for each song, and you can take it back.
@@ -44,6 +44,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Buy premium | Your account number, to PayPal. You pay on PayPal's page, and we never receive your card details | To know that your premium is paid |
 | Publish a song | The song, its credits, links to where it can be heard, and your confirmation that you wrote it | To review it and show it to everyone |
 | Make an artist page | The name, photo, words and links you put on it | To review it and show it to everyone |
+| Open or play a published song, open an artist page, or tap a link there to Spotify, Apple Music or YouTube | That it happened, once a day from each device. Nothing about you, your device or your account | To show the artist how often |
 | Report a song | The reason you write. You don't give a name | To review the song |
 
 **Your account.** We use the sign-in proof or code once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number or your email address, so we can recognise you next time. If you use a password, your device scrambles it before sending it, and we scramble it again before we keep it. We never receive the password itself.
@@ -55,6 +56,8 @@ What we receive depends on what you use. Most of it only happens when you choose
 **Premium.** We store the number PayPal gives each payment, and its date. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
 
 **Artist pages.** Everything on an artist page is public, with the photo and the songs that account has published. We look at each page before it is shown.
+
+**Counting.** For each published song and artist page we keep how many times a day it was opened, played or listened to elsewhere, and nothing else. We can't tell who it was, or that two of them came from the same person. Only the artist sees the numbers in the app. Your device remembers what it has counted that day, so it doesn't count twice. If your browser sends Global Privacy Control, nothing is counted.
 
 **Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
 
@@ -87,6 +90,7 @@ These services may handle data in countries other than yours, including the Unit
 - **Artist pages:** until you take the page down or delete your account.
 - **Published songs:** until you take the song back, delete your account, or we remove the song. If we don't publish a song or take it down, we keep the reason so you can read it.
 - **If we stop you from publishing:** your account number and the reason, for as long as that lasts. We keep these even if you delete your account.
+- **Counts:** as long as the song or artist page is up.
 - **Reports:** until we have reviewed them.
 - **Backups:** deleted data can stay in our provider's recovery system for up to 30 days.
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Song } from '../songs/types'
 import { SERVICES } from '../songs/listen'
+import { countSong } from '../published/count'
 import { Icon } from './Icon'
 import { address } from './useRoute'
 
@@ -49,7 +50,7 @@ export function ListenOn({ song }: { song: Song }) {
       </h2>
       <div className="controls-main">
         {links.map(({ name, link }) => (
-          <a key={name} className="button label" href={link} target="_blank" rel="noopener noreferrer">
+          <a key={name} className="button label" href={link} target="_blank" rel="noopener noreferrer" onClick={() => countSong(song.id, 'listen')}>
             {name}
           </a>
         ))}
