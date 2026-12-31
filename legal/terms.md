@@ -55,7 +55,7 @@ You can only publish songs you wrote. You keep all your rights in them.
 - the credits are true
 - the song doesn't break the law or anyone's rights
 
-**What you allow.** You give us permission to store the song, show its words, chords, tab and credits to everyone who uses Chordingly, and let people play it, alone or together. You also let us change how it looks, such as its layout or key, so it works on every screen.
+**What you allow.** You give us permission to store the song, show its words, chords, tab and credits to everyone who uses Chordingly, and let people play it, alone or together. You also let us change how it looks, such as its layout or key, so it works on every screen, and correct small mistakes before we show it, such as a misspelled word, a chord or a credit. We tell you when we do, and you can publish your own version again.
 
 This permission is free of charge, covers the whole world, and doesn't stop you from using the song elsewhere. It ends when you take the song back. We don't sell your song or use it in advertising without asking you.
 
@@ -84,7 +84,7 @@ We may stop someone from publishing if they keep sending songs that aren't their
 
 ## Premium
 
-Sync, publishing, leading Play together and more than one set-list are part of premium. It is free for everyone until 1 February 2027. From that day, premium costs US$9 for one month.
+Sync, publishing, leading Play together and more than one set-list are part of premium. It is free for everyone right now. Before that changes, we will say so in the app at least 30 days ahead. From then on, premium costs US$9 for one month.
 
 You pay once for each month. It doesn't renew by itself, and we never charge you again unless you pay again. You can pay for the next month from a week before the end, and it is added to the days you have left.
 

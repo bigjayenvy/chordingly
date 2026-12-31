@@ -31,7 +31,7 @@ export function PlanReminder() {
 /** For everyone, before premium stops being free. */
 export function ChargeNotice() {
   const { toReview } = useAccount()
-  if (!hasAccounts || !isFree() || toReview !== undefined) return null
+  if (!CHARGE_FROM || !hasAccounts || !isFree() || toReview !== undefined) return null
   return (
     <p className="body plan-reminder notice" role="note">
       {chargeText(CHARGE_FROM)} <a href={address({ screen: 'premium' })}>What changes</a>{' '}

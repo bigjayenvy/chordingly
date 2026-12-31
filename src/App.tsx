@@ -22,7 +22,8 @@ import { SongsPage } from './ui/SongsPage'
 import { useProfile } from './account/useProfile'
 import { SetsPage } from './ui/SetsPage'
 import { usePublished } from './published/usePublished'
-import { OpeningSong, PublishSong, ReviewSongs } from './ui/Publish'
+import { OpeningSong, PublishSong } from './ui/Publish'
+import { ReviewSong, ReviewSongs, type Reviewed } from './ui/Review'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
 import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
@@ -97,6 +98,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // The song being added. Kept here so leaving to look something up loses nothing.
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [edit, setEdit] = useState<{ id: string; draft: Draft }>()
+  // A song someone sent in, with what the approver changed. Nothing is sent until it is approved.
+  const [reviewed, setReviewed] = useState<Reviewed>()
   // Kept here so the search is still there after looking at a song.
   const [query, setQuery] = useState('')
   // The song started from inside the app. Then Stop can go back, and the
@@ -104,10 +107,11 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   const [started, setStarted] = useState<string>()
   const route = useRoute()
   const songs = [...ownSongs, ...librarySongs, demoSong, ...published.songs]
-  const song = 'id' in route ? songs.find((s) => s.id === route.id) : undefined
+  const songId = 'id' in route && route.screen !== 'review' ? route.id : undefined
+  const song = songs.find((s) => s.id === songId)
   const set = route.screen === 'set' ? sets.all.find((s) => s.id === route.setId) : undefined
   // A song by a player that isn't on this device yet.
-  const opening = 'id' in route && !song && hasAccounts && isPublished(route.id) ? route.id : undefined
+  const opening = songId && !song && reviewed?.id !== songId && hasAccounts && isPublished(songId) ? songId : undefined
   // An address for something that is gone also shows Home.
   const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
   const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
@@ -203,6 +207,23 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     own: [...ownSongs].sort(byTitle),
   }
 
+  if (route.screen === 'edit' && reviewed?.id === route.id) {
+    const { id, song } = reviewed
+    // What the writer typed stands, so it isn't looked up again.
+    const checked = { ...song, lookedUp: lookupKey(song.title, song.originalArtist ?? '') }
+    return (
+      <AddSong
+        key={id}
+        step={route.step}
+        editing={id}
+        after={{ screen: 'review', id }}
+        draft={edit?.id === id ? edit.draft : draftOf(checked, song.bpm)}
+        onDraft={(draft) => setEdit({ id, draft })}
+        onSave={async (song) => setReviewed({ ...reviewed, song, changed: true })}
+        onSaved={() => setEdit(undefined)}
+      />
+    )
+  }
   if (route.screen === 'edit' && song && ownSongs.includes(song)) {
     return (
       <AddSong
@@ -225,6 +246,21 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   }
   if (route.screen === 'unlock') return <Unlock code={route.code} />
   if (opening) return <OpeningSong state={published.missing[opening]} onAgain={() => open(opening)} />
+  if (route.screen === 'review' && route.id) {
+    return (
+      <ReviewSong
+        key={route.id}
+        id={route.id}
+        reviewed={reviewed}
+        onEdit={(song) => {
+          setReviewed(song)
+          setEdit(undefined)
+          goTo({ screen: 'edit', id: song.id, step: 'check' })
+        }}
+        onForget={() => setReviewed(undefined)}
+      />
+    )
+  }
   if (route.screen === 'review') return <ReviewSongs />
   if ((route.screen === 'terms' || route.screen === 'privacy') && showLegal) return <LegalText page={route.screen} />
   if (route.screen === 'premium') return <PremiumPage />
@@ -275,6 +311,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         everyones={myPublished[song.id]}
         onDevice={(id) => ownSongs.some((s) => s.id === id)}
         onEditHere={editHere}
+        onTake={(published, source) => saveChanges({ ...published, id: source, rights: 'private' })}
         own={
           ownSongs.includes(song) && {
             onEdit: (bpm, key) => {
@@ -357,8 +394,10 @@ function SongScreens(props: {
   everyones?: string
   onDevice: (id: string) => boolean
   onEditHere: (published: Song, source: string) => Promise<void>
+  /** Puts the published version in place of the writer's own. */
+  onTake: (published: Song, source: string) => Promise<void>
 }) {
-  const { song, screen, started, onStart, own, everyones, onDevice, onEditHere } = props
+  const { song, screen, started, onStart, own, everyones, onDevice, onEditHere, onTake } = props
   const [saved, setSaved] = useState<{ screen: Route['screen']; preferences: SongPreferences }>()
 
   useEffect(() => {
@@ -412,6 +451,7 @@ function SongScreens(props: {
       everyones={everyones}
       onDevice={onDevice}
       onEditHere={onEditHere}
+      onTake={onTake}
       onPlay={play}
       onBack={() => goTo({ screen: 'home' })}
     />

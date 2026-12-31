@@ -8,17 +8,15 @@ A payment button made on PayPal's site wouldn't do. It doesn't tell the server w
 
 Never put the secret in this repository, a chat or a screenshot. It lets anyone act for your PayPal account.
 
-## Going live
+## Starting to charge
 
-Premium starts to cost money on the day in `CHARGE_FROM` in `src/premium/limits.ts`, by itself. The terms name the same day. Before then:
+PayPal is set up for real money, and one real payment went through on 31 December 2026. Premium is free until `CHARGE_FROM` in `src/premium/limits.ts` is set.
 
-1. In PayPal, turn on **PayPal account optional** in the settings for website payments, so that people can pay by card.
-2. At [developer.paypal.com](https://developer.paypal.com), switch **Apps & Credentials** to **Live** and create the app `Chordingly` there.
-3. In Cloudflare, open the Worker `chordingly-group`, then **Settings**, **Variables and Secrets**. Replace the values of `PAYPAL_CLIENT_ID` and `PAYPAL_SECRET` with those of the live app. Both stay of the type **Secret**.
-4. Buy a month once with real money. Accounts that approve songs have premium already and see no button, so this takes another account. Put its number in `TRY_BUYING` in `server/wrangler.jsonc`.
-5. Refund that payment in PayPal, and check that the month goes again.
+1. Choose a day at least 30 days ahead, as the terms promise.
+2. Set `CHARGE_FROM` to it, and in `legal/terms.md` change "right now" in the part about premium to "until" that day. A test checks that they are the same. Home then tells everyone.
+3. On that day premium costs money by itself.
 
-If the keys are wrong or missing on the day, nobody can pay. Without keys the server keeps premium free. With test keys it can't tell, so do step 4.
+If the keys in Cloudflare change, buy a month once with an account in `TRY_BUYING`, and refund it.
 
 ## Trying without real money
 

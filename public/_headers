@@ -6,6 +6,12 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+/about
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/faq
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /update
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 

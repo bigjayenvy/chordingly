@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { LONGEST_REASON, listed, type Listed, type MySongs, type ToReview } from '../../src/published/protocol'
 import type { Song } from '../../src/songs/types'
+import { tellAdmin, type EmailEnv } from './email'
 
 // The songs players chose to show to everyone. A song is seen by nobody but
 // the reviewers until one of them approves it, and a changed song keeps its
@@ -21,27 +22,45 @@ type Row = {
   refused: string | null
   listed: string | null
   shown_at: number
+  /** 1 when the approver changed something before showing it. */
+  edited: number
 }
 
-export class Shelf extends DurableObject {
+type ShelfEnv = EmailEnv & { TEST_SUMMARY_AFTER?: string }
+type SignUps = Record<string, number>
+
+export class Shelf extends DurableObject<ShelfEnv> {
   #sql = this.ctx.storage.sql
 
-  constructor(ctx: DurableObjectState, env: unknown) {
-    super(ctx, env as never)
+  constructor(ctx: DurableObjectState, env: ShelfEnv) {
+    super(ctx, env)
     this.#sql.exec(`CREATE TABLE IF NOT EXISTS songs (
       id TEXT PRIMARY KEY, owner TEXT NOT NULL, source TEXT NOT NULL, song TEXT, waiting TEXT,
       version INTEGER NOT NULL, refused TEXT, listed TEXT, shown_at INTEGER NOT NULL DEFAULT 0, UNIQUE (owner, source))`)
+    const columns = this.#sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'songs').toArray()
+    if (!columns.some(({ name }) => name === 'edited')) this.#sql.exec('ALTER TABLE songs ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
   }
 
-  /** Small things for the server itself. Nothing about people. */
-  async note(name: string): Promise<string | undefined> {
-    return this.ctx.storage.get<string>(`note-${name}`)
+  /** Counts someone who is new, by how they signed up. Nothing about who they are. */
+  async countSignUp(way: string) {
+    const counts = (await this.ctx.storage.get<SignUps>('sign-ups')) ?? {}
+    await this.ctx.storage.put('sign-ups', { ...counts, [way]: (counts[way] ?? 0) + 1 })
+    if (await this.ctx.storage.getAlarm()) return
+    // At the end of the day in UTC, which is 8 in the morning in the Philippines.
+    const midnight = new Date().setUTCHours(24, 0, 0, 0)
+    await this.ctx.storage.setAlarm(this.env.TEST_SUMMARY_AFTER ? Date.now() + Number(this.env.TEST_SUMMARY_AFTER) : midnight)
   }
 
-  async keepNote(name: string, text: string) {
-    await this.ctx.storage.put(`note-${name}`, text)
+  /** One email a day about the new people. When it fails, Cloudflare tries again. */
+  async alarm() {
+    const counts = await this.ctx.storage.get<SignUps>('sign-ups')
+    if (!counts) return
+    const all = Object.values(counts).reduce((sum, count) => sum + count, 0)
+    const ways = Object.entries(counts).map(([way, count]) => `${way}: ${count}`)
+    await tellAdmin(this.env, `${all} new ${all === 1 ? 'sign-up' : 'sign-ups'} on Chordingly`, `New accounts since the last summary: ${all}\n\n${ways.join('\n')}`)
+    await this.ctx.storage.delete('sign-ups')
   }
 
   #rows = (where: string, ...values: (string | number)[]) =>
@@ -75,6 +94,7 @@ export class Shelf extends DurableObject {
       source: row.source,
       id: row.song ? row.id : undefined,
       waiting: row.waiting !== null,
+      ...(row.song && row.edited && { edited: true }),
       refused: row.refused ?? undefined,
     }))
     return { songs, stopped: this.whyStopped(owner) }
@@ -135,13 +155,16 @@ export class Shelf extends DurableObject {
   }
 
   /** False when the player sent a newer version, or took the song back. */
-  decide(id: string, version: number, yes: boolean, reason: string): boolean {
+  decide(id: string, version: number, yes: boolean, reason: string, changed?: Song): boolean {
     const row = this.#rows('id = ? AND version = ? AND waiting IS NOT NULL', id, version)[0]
     if (!row) return false
     if (yes) {
+      const text = changed ? JSON.stringify({ ...changed, id }) : row.waiting!
       this.#sql.exec(
-        'UPDATE songs SET song = waiting, waiting = NULL, refused = NULL, listed = ?, shown_at = ? WHERE id = ?',
-        JSON.stringify(listed(JSON.parse(row.waiting!) as Song)),
+        'UPDATE songs SET song = ?, edited = ?, waiting = NULL, refused = NULL, listed = ?, shown_at = ? WHERE id = ?',
+        text,
+        Number(text !== row.waiting),
+        JSON.stringify(listed(JSON.parse(text) as Song)),
         row.shown_at || Date.now(),
         id,
       )

@@ -63,7 +63,7 @@ We share data only with the services that make Chordingly work. Each one also se
 | Vercel | Delivers the app at its earlier address, chordingly.vercel.app | Your visit there |
 | Google | Signs you in, if you use an account | That you are signing in to Chordingly |
 | PayPal | Takes payments for premium | Your account number, and what you enter on its page |
-| Resend | Sends the codes that confirm an email address | Your email address and the code |
+| Resend | Sends the codes that confirm an email address, and tells us by email when someone pays and how many people signed up in a day | Your email address and the code. For a payment, your account number and the order number |
 | MusicBrainz | Looks up artists and composers | The title and artist of a song you added |
 | AcousticBrainz | Looks up tempos | Public recording numbers for that song |
 | GetSongBPM | Looks up tempo and time signature, once we turn it on | The title and artist of a song you add |

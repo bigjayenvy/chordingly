@@ -21,16 +21,19 @@ async function check(page: Page, screen: string) {
   expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 120)}`)), screen).toEqual([])
 }
 
-test('until the first day it costs money, everything is free and says so', async ({ page }) => {
+test('while premium is free, nothing gets in the way', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('note')).toContainText('From February 1, 2027, premium is US$9 a month.')
+  // Without a day set, nothing on Home talks about paying.
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await expect(page.getByText(/US\$|February/)).toHaveCount(0)
   await check(page, 'home')
   await makeSet(page, 'One')
   await page.goto('/#/new-set')
-  await expect(page.getByText('Free for everyone until February 1, 2027.')).toBeVisible()
+  await expect(page.getByText(/Free for everyone|Part of premium/)).toHaveCount(0)
   await makeSet(page, 'Two')
   await page.goto('/#/new-set')
-  await link(page, 'Part of premium').click()
+  await page.goto('/#/premium')
+  await expect(page.getByText('Free for everyone right now.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Always free' })).toBeVisible()
   await check(page, 'premium')
 })

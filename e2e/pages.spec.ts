@@ -1,0 +1,88 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { idToken } from './google'
+import { expect, test } from './test'
+
+const button = (name: string) => ({ name, exact: true })
+
+for (const [name, heading] of [['about', 'About Chordingly'], ['faq', 'Questions and answers']] as const) {
+  test(`${name} can be read without the app`, async ({ browser }) => {
+    const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+    await page.goto(`/${name}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    await page.context().close()
+  })
+  test(`${name} has no known accessibility problems`, async ({ page }) => {
+    await page.goto(`/${name}`)
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map((v) => v.id)).toEqual([])
+    await page.getByRole('link', { name: 'Open Chordingly' }).click()
+    await expect(page.getByRole('searchbox')).toBeVisible()
+  })
+}
+
+test('Home leads to both, also once the app is kept on the device', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r))
+  })
+  await page.getByRole('link', button('Questions')).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Questions and answers')
+  await page.goBack()
+  await page.getByRole('link', button('About')).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About Chordingly')
+})
+
+test('search engines get the same questions that people read', async () => {
+  const html = readFileSync('faq.html', 'utf8')
+  const plain = (text: string) => text.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')
+  const shown = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>\s*<p>(.*?)<\/p>/g)].map(([, q, a]) => [plain(q!), plain(a!)])
+  const { mainEntity } = JSON.parse(/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]!) as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] }
+  expect(mainEntity.map((one) => [one.name, one.acceptedAnswer.text])).toEqual(shown)
+  expect(shown.length).toBeGreaterThan(10)
+})
+
+test('the pick shows while the app loads, and then goes', async ({ page }) => {
+  let go = () => {}
+  const held = new Promise<void>((resolve) => (go = resolve))
+  await page.route(/assets\/.*\.js$/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.getByRole('status', { name: 'Chordingly is loading' })).toBeVisible()
+  go()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await expect(page.locator('.splash')).toHaveCount(0)
+})
+
+test('a section can be played before the song is saved, and its bars changed', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.locator('textarea').fill('[Verse]\n[G]Lanterns on the [D]water\n[Em]Drifting [C]slow\n[Chorus]\n[C]Shine on')
+  await page.getByRole('button', button('Next')).click()
+  await page.getByRole('button', button('Preview Chorus')).click()
+  const preview = page.getByRole('dialog')
+  await expect(preview).toContainText('Shine on')
+  await expect(preview).not.toContainText('Lanterns')
+  await preview.getByRole('button', button('One bar more')).click()
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  // Also on a phone held sideways, where there is little room.
+  await page.setViewportSize({ width: 740, height: 340 })
+  await preview.getByRole('button', button('Close')).click()
+  await expect(preview).toHaveCount(0)
+  // The rest of the song is as it was.
+  await expect(page.locator('.line-bars')).toHaveText(['4 bars', '4 bars', '5 bars'])
+})
+
+test('new people are counted once, and nobody is named', async ({ request }) => {
+  const person = randomUUID()
+  const enter = () => request.post('http://localhost:8787/account/sign-in', { headers: { Origin: 'http://localhost:4173' }, data: { idToken: idToken(person, 'n'), nonce: 'n' } })
+  expect((await enter()).ok()).toBe(true)
+  await expect
+    .poll(async () => (await (await request.get('http://localhost:8790/test/mail?to=admin@bigcavestudios.com&has=Google')).json()).text ?? '')
+    .toMatch(/^New accounts since the last summary: \d+\n\n[\w: \n]+$/)
+})

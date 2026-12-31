@@ -15,6 +15,8 @@
     "TRY_BUYING": "ca85bbd8016acc96be5e6043b6dcd4666830fa33b1d49f18975528ee714608e4",
     // Who the codes for signing in by email come from. The domain has to be
     // checked at resend.com first. See docs/hosting.md.
+    // Hears about each payment, and once a day how many people signed up.
+    "ADMIN_EMAIL": "admin@bigcavestudios.com",
     "EMAIL_FROM": "Chordingly <hello@chordingly.com>",
     // "yes" takes real money, and needs the keys of the live app at PayPal.
     // Anything else is PayPal's test mode. See docs/payments.md.

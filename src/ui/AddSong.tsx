@@ -25,6 +25,8 @@ type Props = StepProps & {
   editing?: string
   onSave: (song: Song) => Promise<void>
   onSaved: () => void
+  /** Where to go at the end, when that isn't the song. */
+  after?: Route
 }
 type NextProps = { onNext: () => void }
 export type SharedProps = {
@@ -35,7 +37,7 @@ export type SharedProps = {
 }
 
 /** Paste, check, details, tempo. Only the title and artist are ever sent, to look the song up. */
-export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Props) {
+export function AddSong({ step, editing, draft, onDraft, onSave, onSaved, after }: Props) {
   const to = (step: EditStep): Route => (editing ? { screen: 'edit', id: editing, step } : { screen: 'add', step })
   const depth = useDepth(address(editing ? to(step as EditStep) : { screen: 'add', step }))
   const next = (step: EditStep) => {
@@ -67,7 +69,7 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved }: Prop
   if (lost) return null
 
   // The page before the first of these is where the song is shown.
-  const leave = (id: string) => finishSteps(depth.now() - (editing ? 0 : 1), { screen: 'song', id }, onSaved)
+  const leave = (id: string) => finishSteps(depth.now() - (editing ? 0 : 1), after ?? { screen: 'song', id }, onSaved)
   const shared = {
     draft,
     onDraft: change,

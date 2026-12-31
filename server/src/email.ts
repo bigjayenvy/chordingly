@@ -8,6 +8,8 @@ export type EmailEnv = {
   RESEND_API_KEY?: string
   /** Such as "Chordingly <hello@chordingly.com>", on a domain that Resend has checked. */
   EMAIL_FROM?: string
+  /** Who hears about sign-ups and payments. Empty for nobody. */
+  ADMIN_EMAIL?: string
   /** For the tests. */
   TEST_EMAIL_URL?: string
 }
@@ -23,16 +25,24 @@ export function cleanEmail(raw: unknown): string | undefined {
 
 export const CODE_MINUTES = 10
 
-export async function sendCode(env: EmailEnv, to: string, code: string) {
+async function send(env: EmailEnv, to: string, subject: string, text: string) {
   const response = await fetch(env.TEST_EMAIL_URL ?? 'https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: env.EMAIL_FROM,
-      to: [to],
-      subject: `${code} is your Chordingly code`,
-      text: `Your Chordingly code is ${code}.\n\nType it in the app to confirm your email address and your password. It works for ${CODE_MINUTES} minutes. Never give it to anyone.\n\nIf you didn't ask for it, you can ignore this email. Nothing changes without the code.`,
-    }),
+    body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, text }),
   })
   if (!response.ok) throw new Error(`The email service answered ${response.status}`)
+}
+
+export const sendCode = (env: EmailEnv, to: string, code: string) =>
+  send(
+    env,
+    to,
+    `${code} is your Chordingly code`,
+    `Your Chordingly code is ${code}.\n\nType it in the app to confirm your email address and your password. It works for ${CODE_MINUTES} minutes. Never give it to anyone.\n\nIf you didn't ask for it, you can ignore this email. Nothing changes without the code.`,
+  )
+
+/** Tells whoever runs Chordingly. Never a name or an address of a player. */
+export async function tellAdmin(env: EmailEnv, subject: string, text: string) {
+  if (canEmail(env) && env.ADMIN_EMAIL) await send(env, env.ADMIN_EMAIL, subject, text)
 }

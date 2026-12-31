@@ -8,9 +8,19 @@ import { Problem, StepPage, type SharedProps } from './AddSong'
 import { GuideLink } from './BarsGuide'
 import { Icon } from './Icon'
 import { LineEditor } from './LineEditor'
+import { Preview } from './Preview'
 import { StackedLine } from './StackedLine'
 
 const barsText = (bars: number) => `${bars} ${bars === 1 ? 'bar' : 'bars'}`
+
+/** Until the tempo is known, which is the last step. */
+const PREVIEW_BPM = 90
+
+const PreviewButton = ({ name, onClick }: { name: string; onClick: () => void }) => (
+  <button type="button" className="link label" aria-label={`Preview ${name}`} onClick={onClick}>
+    <Icon name="playLine" /> Preview
+  </button>
+)
 
 type Props = { draft: Draft; onDraft: (draft: Draft) => void; onNext: () => void; onGuide: () => void } & SharedProps
 /** `focus` moves the cursor there, for new lines and for keyboards. */
@@ -21,6 +31,8 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   const { rows, skippedTabs } = draft
   const [selected, setSelected] = useState<Selected>()
   const [problem, setProblem] = useState('')
+  /** The section that is played, before anything is saved. */
+  const [playing, setPlaying] = useState<number>()
   const wordsField = useRef<HTMLInputElement>(null)
   // The line that was just closed gets the focus back.
   const closed = useRef<number>(undefined)
@@ -205,17 +217,22 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
 
   const cards: { section?: { row: number; name: string }; lines: ReactNode[] }[] = []
   const names: Section[] = []
+  /** For each section, the row that holds the bars of each of its lines. */
+  const barRows: number[][] = []
   for (const block of blocks) {
     if (block.kind === 'section') {
       cards.push({ section: block, lines: [] })
       names.push({ name: block.name, lines: [] })
+      barRows.push([])
       continue
     }
     if (!cards.length) {
       cards.push({ lines: [] })
       names.push({ name: NO_HEADING, lines: [] })
+      barRows.push([])
     }
     names.at(-1)!.lines.push(block.line)
+    barRows.at(-1)!.push((block.tab ?? block.chords ?? block.lyrics)!)
     const first = (block.chords ?? block.tab ?? block.lyrics)!
     const isOpen = selected && [block.chords, block.lyrics, block.tab].includes(selected.row)
     const whole = { row: block.tab ?? block.lyrics ?? block.chords! }
@@ -253,6 +270,30 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     const good = toSections(rows).length > 0
     if (!good) setProblem(onDone ? 'There are no lines left to play. Add one, or undo your changes.' : 'There are no lines left to play. Go back and paste the song again.')
     return good
+  }
+
+  /** One section as a song of its own, with each line as long as it is in the whole song. */
+  function sectionSong(i: number) {
+    const { name, lines } = names[i]!
+    const { capo, key, originalArtist, title, beatsPerBar, barsPerLine } = draft.details
+    return {
+      id: 'preview',
+      title: title.trim() || 'Your song',
+      originalArtist: originalArtist.trim() || undefined,
+      rights: 'private' as const,
+      key: key || undefined,
+      capo,
+      bpm: draft.bpm ?? PREVIEW_BPM,
+      beatsPerBar,
+      barsPerLine,
+      pickupBeats: 0,
+      sections: [{ name, lines: lines.map((line) => ({ ...line, bars: line.bars ?? usual(line) })) }],
+    }
+  }
+  const preview = (i: number) => {
+    const { rows } = tidied()
+    setRows(rows)
+    setPlaying(i)
   }
 
   const notes = startsWithNotes(names)
@@ -297,8 +338,14 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
       <GuideLink onOpen={onGuide} />
       {cards.map(({ section, lines }, i) => (
         <section key={i} className="check-section">
+          {!section && lines.length > 0 && !notes && (
+            <div className="section-head">
+              <PreviewButton name="this part" onClick={() => preview(i)} />
+            </div>
+          )}
           {section && (
             <>
+              <div className="section-head">
               <h2>
                 <button
                   type="button"
@@ -310,6 +357,8 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
                   {section.name}
                 </button>
               </h2>
+              {lines.length > 0 && !(i === 0 && notes) && <PreviewButton name={section.name} onClick={() => preview(i)} />}
+              </div>
               {selected?.row === section.row && <div className="check-card editing">{editor(selected)}</div>}
             </>
           )}
@@ -336,6 +385,16 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
         </section>
       ))}
       <Problem>{problem}</Problem>
+      {playing !== undefined && names[playing]?.lines.length && (
+        <Preview
+          song={sectionSong(playing)}
+          onBars={(line, bars) => {
+            const row = barRows[playing]![line]!
+            setRow(row, { ...rows[row]!, bars })
+          }}
+          onClose={() => setPlaying(undefined)}
+        />
+      )}
       <button
         type="button"
         className="button main label"

@@ -15,6 +15,8 @@ export type Mine = {
   id?: string
   /** A version is waiting for approval. */
   waiting: boolean
+  /** Whoever approved it put something right first, so it isn't quite what was sent. */
+  edited?: boolean
   /** Why the last version was not published. */
   refused?: string
 }

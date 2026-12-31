@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 
 const PORT = 8790
 const orders = new Map()
-const mail = new Map()
+const mail = []
 let count = 0
 const id = (start) => `${start}${String(++count).padStart(4, '0')}${Date.now().toString(36).toUpperCase()}`
 
@@ -19,12 +19,12 @@ createServer(async (request, response) => {
   }
   const what = `${request.method} ${url.pathname}`
   if (what === 'GET /') return send(200, {})
-  if (what === 'GET /test/mail') return send(200, mail.get(url.searchParams.get('to')) ?? {})
+  if (what === 'GET /test/mail') return send(200, mail.findLast((one) => one.to[0] === url.searchParams.get('to') && one.text.includes(url.searchParams.get('has') ?? '')) ?? {})
   if (what === 'POST /emails') {
     if (request.headers.authorization !== 'Bearer mail-key') return send(401, {})
     const sent = JSON.parse(text)
     if (sent.to[0].startsWith('broken')) return send(500, {})
-    mail.set(sent.to[0], sent)
+    mail.push(sent)
     return send(200, { id: 'mail' })
   }
   const [, tested] = what.match(/^PUT \/test\/([\w-]+)$/) ?? []

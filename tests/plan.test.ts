@@ -41,8 +41,12 @@ it('says that nothing renews, and what will change before it does', () => {
 })
 
 it('stops being free on the day that the terms name', () => {
-  expect([isFreeOn(Date.parse('2027-01-31T23:59:00Z')), isFreeOn(Date.parse('2027-02-01T12:00:00Z'))]).toEqual([true, false])
+  const free = (day: string) => isFreeOn(Date.parse(day), '2027-05-01')
+  expect([free('2027-04-30T23:59:00Z'), free('2027-05-01T12:00:00Z')]).toEqual([true, false])
+  expect(isFreeOn(Date.parse('2099-01-01'), '')).toBe(true)
+  const terms = readFileSync('legal/terms.md', 'utf8')
+  if (!CHARGE_FROM) return expect(terms).toContain('It is free for everyone right now.')
   const [year, month, day] = CHARGE_FROM.split('-').map(Number) as [number, number, number]
-  const inWords = `${day} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][month - 1]} ${year}`
-  expect(readFileSync('legal/terms.md', 'utf8')).toContain(`until ${inWords}`)
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  expect(terms).toContain(`until ${day} ${months[month - 1]} ${year}`)
 })

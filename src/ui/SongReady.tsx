@@ -29,11 +29,13 @@ type Props = {
   /** Whether the player has this song of their own here. */
   onDevice: (id: string) => boolean
   onEditHere: (published: Song, source: string) => Promise<void>
+  /** Puts the published version in place of the writer's own. */
+  onTake: (published: Song, source: string) => Promise<void>
   onPlay: () => void
   onBack: () => void
 }
 
-export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, onPlay, onBack }: Props) {
+export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, onTake, onPlay, onBack }: Props) {
   useScreen('Song ready')
   const keys = songKeys(song)
   const key = saved.key && keys.includes(saved.key) ? saved.key : song.key
@@ -136,7 +138,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
           </a>
         )}
       </div>
-      {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} />}
+      {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
       {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>

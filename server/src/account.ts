@@ -11,9 +11,9 @@ import {
 } from '../../src/account/protocol'
 import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
 import { isFreeOn } from '../../src/premium/limits'
-import { canPayNow, planOf, type Payment, type Plan } from '../../src/premium/plan'
+import { canPayNow, planOf, PRICE, type Payment, type Plan } from '../../src/premium/plan'
 import { canSell, isLive, settleOrder, startOrder, type PayPalEnv } from './paypal'
-import { canEmail, cleanEmail, CODE_MINUTES, sendCode, type EmailEnv } from './email'
+import { canEmail, cleanEmail, CODE_MINUTES, sendCode, tellAdmin, type EmailEnv } from './email'
 import { whoSignedIn, type SignInEnv } from './google'
 import type { Shelf } from './shelf'
 
@@ -98,7 +98,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     if (typeof idToken !== 'string' || typeof nonce !== 'string') return refuse(400, 'Not understood')
     const who = await whoSignedIn(idToken, nonce, env)
     if (!who) return refuse(401, 'Not signed in')
-    return answer({ token: await letIn(env, await googleAccount(env, await digest(`google:${who.person}`), cleanEmail(who.email))) })
+    return answer({ token: await letIn(env, await googleAccount(env, await digest(`google:${who.person}`), cleanEmail(who.email)), 'Google') })
   }
   if (what === 'GET /account/ways') return answer({ email: canEmail(env) })
   if (what === 'POST /account/email') {
@@ -132,7 +132,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     await own(env, userId, address)
     // Someone who knew the old one shouldn't stay signed in.
     if (await door(env, address).setPassword(password)) await account(env, userId).signOutAll()
-    return answer({ token: await letIn(env, userId) })
+    return answer({ token: await letIn(env, userId, 'Email') })
   }
   if (what === 'POST /account/log-in') {
     const { email: raw, password } = (await body()) ?? {}
@@ -145,7 +145,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     if (right === 'locked') return refuse(429, 'Too many')
     const userId = right && (await door(env, address).owner())
     // The same answer whether or not the address has an account.
-    return userId ? answer({ token: await letIn(env, userId) }) : refuse(401, 'Wrong')
+    return userId ? answer({ token: await letIn(env, userId, 'Email') }) : refuse(401, 'Wrong')
   }
 
   const [, userId, secret] = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})\.([0-9a-f]{64})$/) ?? []
@@ -166,13 +166,15 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   }
   const [, id] = what.match(/^POST \/account\/review\/(pub-[0-9a-f-]{36})$/) ?? []
   if (id && reviewer) {
-    const { version, yes, reason, stop } = (await body()) ?? {}
+    const { version, yes, reason, stop, song } = (await body()) ?? {}
+    const changed = song === undefined ? undefined : cleanSong(song, id)
+    if (song !== undefined && !changed) return refuse(422, 'Not a whole song')
     const why = cleanText(reason, LONGEST_REASON)
     if (typeof yes !== 'boolean' || (!yes && !why)) return refuse(400, 'Not understood')
     if (stop === true && !yes) await shelf.stopWriter(id, why)
     else if (version === undefined) await shelf.answerReports(id, yes, why)
     else if (typeof version !== 'number') return refuse(400, 'Not understood')
-    else if (!(await shelf.decide(id, version, yes, why))) return refuse(409, 'Changed')
+    else if (!(await shelf.decide(id, version, yes, why, changed))) return refuse(409, 'Changed')
     return answer({})
   }
 
@@ -288,7 +290,11 @@ async function lookAtPayPal(env: AccountEnv, mine: DurableObjectStub<Account>, n
   if (canSell(env)) {
     for (const id of open) {
       try {
-        await mine.keepOrder(id, test, await settleOrder(env, id, number))
+        const isNew = await mine.keepOrder(id, test, await settleOrder(env, id, number))
+        if (isNew) {
+          const text = `Someone paid US$${PRICE.month} for a month of premium.\n\nAccount number: ${number}\nPayPal order: ${id}\n\nThe payment is in the PayPal account of Big Cave Studios.`
+          await tellAdmin(env, `${test ? 'Test: ' : ''}New premium payment, US$${PRICE.month}`, text)
+        }
       } catch (error) {
         // PayPal can be away for a while. What we knew still counts.
         console.error(String(error))
@@ -339,9 +345,11 @@ async function googleAccount(env: AccountEnv, google: string, email?: string): P
   return google
 }
 
-async function letIn(env: AccountEnv, userId: string): Promise<string> {
+async function letIn(env: AccountEnv, userId: string, way: string): Promise<string> {
   const secret = hex(crypto.getRandomValues(new Uint8Array(32)))
-  await account(env, userId).signIn(await digest(secret))
+  const isNew = await account(env, userId).signIn(await digest(secret))
+  // Counting must never keep anyone out.
+  if (isNew) await theShelf(env).countSignUp(way).catch((error) => console.error(String(error)))
   return `${userId}.${secret}`
 }
 
@@ -391,11 +399,15 @@ type Waiting = { id: string; at: number; test: boolean; held?: boolean }[]
 export class Account extends DurableObject<AccountEnv> {
   #sql = this.ctx.storage.sql
 
-  async signIn(session: string) {
+  /** Returns whether this account is new. */
+  async signIn(session: string): Promise<boolean> {
+    const known = (await this.ctx.storage.get('since')) ?? (await this.ctx.storage.get('sessions'))
+    if (!(await this.ctx.storage.get('since'))) await this.ctx.storage.put('since', Date.now())
     this.#sql.exec('CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL)')
     this.#sql.exec('CREATE INDEX IF NOT EXISTS by_rev ON items (rev)')
     const others = Object.entries(await this.#sessions()).slice(1 - MOST_SESSIONS)
     await this.ctx.storage.put('sessions', { ...Object.fromEntries(others), [session]: Date.now() + SIGNED_IN_FOR })
+    return known === undefined
   }
 
   async isSignedIn(session: string) {
@@ -544,6 +556,8 @@ export class Account extends DurableObject<AccountEnv> {
   }
 
   async signOutAll() {
+    // An older account doesn't have this yet, and is not a new one.
+    if ((await this.ctx.storage.get('sessions')) && !(await this.ctx.storage.get('since'))) await this.ctx.storage.put('since', Date.now())
     await this.ctx.storage.delete('sessions')
   }
 
@@ -579,15 +593,15 @@ export class Account extends DurableObject<AccountEnv> {
     await this.ctx.storage.put('orders', [...held, ...waiting.filter((one) => !one.held).slice(-4), { id, test, at: Date.now() }])
   }
 
-  /** Writes down what PayPal says about an order. */
-  async keepOrder(id: string, test: boolean, said: Awaited<ReturnType<typeof settleOrder>>) {
+  /** Writes down what PayPal says about an order. Returns whether money came in that wasn't known. */
+  async keepOrder(id: string, test: boolean, said: Awaited<ReturnType<typeof settleOrder>>): Promise<boolean> {
     const [paid, waiting] = await this.#orders()
     const known = paid.some((one) => one.id === id)
     if (known) await this.ctx.storage.put('paid-checked', Date.now())
-    if (!said) return
+    if (!said) return false
     if (said.state === 'held') {
       await this.ctx.storage.put('orders', waiting.map((one) => (one.id === id ? { ...one, held: true } : one)))
-      return
+      return false
     }
     const others = paid.filter((one) => one.id !== id)
     const next = said.state === 'paid' ? [...others, { id, time: said.time, test }] : others
@@ -596,6 +610,7 @@ export class Account extends DurableObject<AccountEnv> {
       orders: waiting.filter((one) => one.id !== id),
       'paid-checked': Date.now(),
     })
+    return said.state === 'paid' && !known
   }
 
   async #orders(): Promise<[Payment[], Waiting]> {

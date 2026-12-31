@@ -2862,6 +2862,62 @@ button.song {
   display: none;
 }
 
+/* One line for how a song stands, so the buttons below stay in reach. */
+.publish-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  padding-inline: var(--space-3) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.publish-line > [role='status'] {
+  flex: 1 1 auto;
+  padding-block: var(--space-2);
+}
+
+.publish-line .icon {
+  color: var(--good);
+  vertical-align: middle;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section-head > .link {
+  margin-inline-start: auto;
+}
+
+/* A part of a song, played over the page. */
+.preview {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+/* The buttons take room of their own here, so the sheet has less to spare. */
+.preview .sheet-view {
+  padding-bottom: 30vh;
+}
+
+.preview .controls-main {
+  position: relative;
+  z-index: 1;
+  background: var(--ground);
+  padding-block: var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
 .publish-card {
   display: grid;
   gap: var(--space-3);
