@@ -236,6 +236,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### About and questions
 
 - `/about` and `/faq` are plain pages outside the app, so that search engines can read them. They are `about.html` and `faq.html`, linked at the bottom of Home. The questions stand there twice, once for search engines, and a test checks that both are the same.
+- `/artists` is for songwriters and bands: what they get, how it works, and `Publish your first 10 songs free`. Its buttons lead to `Artist page`, which signs new people up first. Until they have published a song, it shows the three steps in place of the form. Its two pictures of the app are in `public/pictures/` and show an invented band and song.
 - While the app loads for the first time, the pick beats on an empty screen. It takes no extra time.
 
 ## Phase 5: listening

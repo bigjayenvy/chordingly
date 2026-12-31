@@ -295,18 +295,10 @@ test('a band gets a page of its own, once it is approved', async ({ page, browse
     await writer.getByRole('checkbox').check()
     await button(writer, 'Send for approval').click()
   }
+  // Without a song there is nothing to show, so that comes first.
   await mine()
-  await writer.getByLabel('Artist or band').fill(band)
-  await writer.getByLabel('About you (optional)').fill('Songs from the garage.')
-  await writer.getByLabel('Instagram').fill('https://example.com/us')
-  await button(writer, 'Send for approval').click()
-  await expect(writer.getByText("That isn't a link to Instagram.")).toBeVisible()
-  await writer.getByLabel('Instagram').fill('https://www.instagram.com/us?igsh=follows')
-  await button(writer, 'Send for approval').click()
-  await expect(writer.getByText('Tick the box first.')).toBeVisible()
-  await send()
-  // Without a song there is nothing to show.
-  await expect(writer.getByText('Publish a song first')).toBeVisible()
+  await expect(heading(writer)).toHaveText('Publish your first song')
+  await expect(writer.getByLabel('Artist or band')).toHaveCount(0)
 
   await addSong(writer, title)
   await link(writer, 'Publish song').click()
@@ -316,7 +308,12 @@ test('a band gets a page of its own, once it is approved', async ({ page, browse
   await mine()
   await writer.getByLabel('Artist or band').fill(band)
   await writer.getByLabel('About you (optional)').fill('Songs from the garage.')
+  await writer.getByLabel('Instagram').fill('https://example.com/us')
+  await button(writer, 'Send for approval').click()
+  await expect(writer.getByText("That isn't a link to Instagram.")).toBeVisible()
   await writer.getByLabel('Instagram').fill('https://www.instagram.com/us?igsh=follows')
+  await button(writer, 'Send for approval').click()
+  await expect(writer.getByText('Tick the box first.')).toBeVisible()
   await writer.getByLabel('Spotify').fill('https://open.spotify.com/artist/1')
   await writer.locator('input[type=file]').setInputFiles('public/icon-512.png')
   await expect(writer.getByAltText('Your photo')).toBeVisible()
@@ -368,6 +365,28 @@ test('a band gets a page of its own, once it is approved', async ({ page, browse
   await page.reload()
   await expect(heading(page)).toHaveText('No artist here')
   for (const p of [writer, owner]) await p.context().close()
+})
+
+test('when the last song is taken back, the list remembered here does not bring it back', async ({ page }) => {
+  // Reading what is kept on the device takes longer than the server, as it can on a busy phone.
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
+      const { transaction } = this
+      if (key === 'published-list') Object.defineProperty(transaction, 'oncomplete', { set: (done) => transaction.addEventListener('complete', (event) => setTimeout(done, 800, event)) })
+      return get.call(this, key)
+    } as typeof get
+  })
+  let songs = [{ id: `pub-${randomUUID()}`, title: 'Paper Boats', composer: 'Sam Rivera', chords: 3 }]
+  await page.route('http://localhost:8787/songs', (route) => route.fulfill({ json: { songs }, headers: { 'access-control-allow-origin': '*' } }))
+  await find(page, 'Paper Boats')
+  await expect(page.getByRole('link', { name: /^Paper Boats/ })).toBeVisible()
+  songs = []
+  await page.waitForTimeout(300)
+  await page.reload()
+  await page.getByRole('searchbox').fill('Paper Boats')
+  await page.waitForTimeout(1500)
+  await expect(page.getByText('Not in your songs yet')).toBeVisible()
 })
 
 test('a song without a composer asks for one before it can be sent', async ({ browser }) => {

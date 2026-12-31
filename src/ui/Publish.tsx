@@ -337,6 +337,11 @@ export function PublishSong({ song, onListen }: {
           </>
         )}
       </div>
+      {mine && counts(mine) && (
+        <a className="button label" href={address({ screen: 'my-artist' })}>
+          <Icon name="person" /> Your artist page
+        </a>
+      )}
       {!premium && (
         <p className="body muted">
           {used} of {FREE_PUBLISHED} free songs published

@@ -68,7 +68,7 @@ export function LegalLinks() {
   return (
     <p>
       {/* Pages of their own, outside the app, so that searches find them. */}
-      <a href="/about">About</a> · <a href="/faq">Questions</a>
+      <a href="/about">About</a> · <a href="/artists">For artists</a> · <a href="/faq">Questions</a>
       {showLegal && (
         <>
           {' '}

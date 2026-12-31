@@ -52,6 +52,48 @@ a {
   text-decoration: none;
 }
 
+h3 {
+  margin: var(--space-6) 0 0;
+}
+
+h3 + p {
+  margin-top: var(--space-1);
+}
+
+li + li {
+  margin-top: var(--space-2);
+}
+
+strong {
+  color: var(--ink);
+}
+
+/* What fans see, two phones side by side. */
+.phones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  max-width: 36rem;
+  margin-top: var(--space-8);
+}
+
+figure {
+  margin: 0;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+figcaption {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+}
+
 footer {
   margin-top: var(--space-12);
   border-top: 1px solid var(--line);

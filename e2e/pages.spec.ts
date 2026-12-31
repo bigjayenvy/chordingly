@@ -1,12 +1,12 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { idToken } from './google'
+import { googleSignsIn, idToken } from './google'
 import { expect, test } from './test'
 
 const button = (name: string) => ({ name, exact: true })
 
-for (const [name, heading] of [['about', 'About Chordingly'], ['faq', 'Questions and answers']] as const) {
+for (const [name, heading] of [['about', 'About Chordingly'], ['faq', 'Questions and answers'], ['artists', 'Let your fans play your songs']] as const) {
   test(`${name} can be read without the app`, async ({ browser }) => {
     const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
     await page.goto(`/${name}`)
@@ -18,10 +18,35 @@ for (const [name, heading] of [['about', 'About Chordingly'], ['faq', 'Questions
     await page.goto(`/${name}`)
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map((v) => v.id)).toEqual([])
+    // Every picture is there.
+    expect(await page.locator('img').evaluateAll((all) => all.filter((img) => !(img as HTMLImageElement).naturalWidth).length)).toBe(0)
+    if (name === 'artists') return
     await page.getByRole('link', { name: 'Open Chordingly' }).click()
     await expect(page.getByRole('searchbox')).toBeVisible()
   })
 }
+
+test('an artist goes from the page to a published song without losing the way', async ({ page, context }) => {
+  await googleSignsIn(context, randomUUID())
+  await page.goto('/')
+  await page.getByRole('link', button('For artists')).click()
+  await page.getByRole('link', button('Publish your first 10 songs free')).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign up')
+  await page.getByRole('button', button('Continue with Google')).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Publish your first song')
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await page.getByRole('link', button('Add a song')).click()
+  await page.locator('textarea').fill('{title: Paper Boats}\n{composer: Sam Rivera}\n{tempo: 100}\n[G]Lanterns on the [D]water')
+  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await page.getByRole('button', button(name)).click()
+  // Someone who left here finds the song waiting.
+  await page.goto('/#/my-artist-page')
+  await page.getByRole('link', { name: /^Paper Boats/ }).click()
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', button('Send for approval')).click()
+  await page.getByRole('link', button('Your artist page')).click()
+  await expect(page.getByLabel('Artist or band')).toBeVisible()
+})
 
 test('Home leads to both, also once the app is kept on the device', async ({ page }) => {
   await page.goto('/')

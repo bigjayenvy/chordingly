@@ -3,6 +3,8 @@ import { useAccount } from '../account/useAccount'
 import { readPhoto } from '../account/useProfile'
 import { artistPhoto, fetchArtist } from '../published/api'
 import { LONGEST_ABOUT, LONGEST_ARTIST, type Artist, type ArtistPage, type MyArtist } from '../published/artist'
+import { counts, type MySongs } from '../published/protocol'
+import type { Song } from '../songs/types'
 import { cleanLink, LINKS, SERVICES, type Links, type Service } from '../songs/listen'
 import { artistDescription, artistTitle } from '../songs/about'
 import { Problem, StepPage, TextField } from './AddSong'
@@ -10,6 +12,7 @@ import { Icon } from './Icon'
 import { Again, Tick, useAnswer } from './Publish'
 import { ShareLink } from './ShareSong'
 import { some as shortCount } from './SongFile'
+import { SignIn } from './SignIn'
 import { usePageHead } from './useSongHead'
 import { address, goTo } from './useRoute'
 import { useScreen } from './useScreen'
@@ -113,6 +116,43 @@ export function ArtistScreen({ slug }: { slug: string }) {
   )
 }
 
+/** For someone who has published nothing yet: what to do, one step after the other. */
+function FirstSong({ own }: { own: Song[] }) {
+  return (
+    <StepPage title="Publish your first song" screen="Your artist page" intro="Then you can make your artist page, with all your songs under one link." back={() => goTo({ screen: 'account' })}>
+      <ol className="first-steps body">
+        <li>
+          <strong>Add a song you wrote.</strong> Paste the lyrics and chords, and set the tempo.
+        </li>
+        <li>
+          <strong>Publish it.</strong> Tap Publish on the song's page. Someone reads it before it's shown.
+        </li>
+        <li>
+          <strong>Make your artist page.</strong> You don't have to wait for the approval.
+        </li>
+      </ol>
+      <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
+        Add a song
+      </a>
+      {own.length > 0 && (
+        <section className="part">
+          <h2 className="heading">Or publish one you have</h2>
+          <ul className="songs">
+            {own.map((song) => (
+              <li key={song.id}>
+                <a className="song" href={address({ screen: 'publish', id: song.id })}>
+                  <span className="label">{song.title}</span>
+                  <span className="small muted song-credit">{song.composer || song.originalArtist}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </StepPage>
+  )
+}
+
 const whyNotSent = (error: unknown) => {
   const { status } = error as { status?: number }
   if (status === 403) return "You can't publish any more."
@@ -121,24 +161,24 @@ const whyNotSent = (error: unknown) => {
 }
 
 /** Where the artist makes their page. */
-export function MyArtistPage() {
+export function MyArtistPage({ own }: { /** The songs on this device. */ own: Song[] }) {
   const { state, call } = useAccount()
   const signedIn = state !== 'out' && state !== 'loading'
   const { answer, failed, again } = useAnswer<MyArtist>('/artist', signedIn)
+  const published = useAnswer<MySongs>('/published', signedIn)
   const back = () => goTo({ screen: 'account' })
   const page = (children: ReactNode) => (
     <StepPage title="Your artist page" intro="One link for your bio, with all your published songs." back={back}>
       {children}
     </StepPage>
   )
-  if (state === 'out') {
-    return page(
-      <a className="button main label" href={address({ screen: 'account' })}>
-        Sign in first
-      </a>,
-    )
+  // Where the page for artists leads, so most who come here are new.
+  if (state === 'out') return <SignIn signUp why="Your first 10 published songs are free." />
+  if (!answer || !published.answer) {
+    const retry = () => Promise.all([again(), published.again()])
+    return page(failed || published.failed ? <Again onAgain={retry} /> : <p className="body muted">One moment…</p>)
   }
-  if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
+  if (!answer.page && !published.answer.songs.some(counts)) return <FirstSong own={own} />
   return page(
     <>
       <div role="status" className="publish-state">
