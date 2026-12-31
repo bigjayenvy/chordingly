@@ -1,4 +1,7 @@
 {
   "cleanUrls": true,
-  "rewrites": [{ "source": "/song/:name", "destination": "/" }]
+  "rewrites": [
+    { "source": "/song/:name", "destination": "/" },
+    { "source": "/artist/:name", "destination": "/" }
+  ]
 }

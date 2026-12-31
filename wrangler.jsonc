@@ -7,6 +7,6 @@
   // Only for the pages of songs and their pictures, and the list of pages for search engines.
   // Everything else is a file, and never gets here.
   "main": "site/worker.ts",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/song/*", "/share/*", "/sitemap.xml"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/song/*", "/artist/*", "/share/*", "/sitemap.xml"] },
   "services": [{ "binding": "GROUP", "service": "chordingly-group" }]
 }

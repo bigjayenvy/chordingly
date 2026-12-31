@@ -1,5 +1,5 @@
 import { cleanText, LONGEST_REASON, PUBLISHED_ID } from '../../src/published/protocol'
-import { isPublicSlug } from '../../src/songs/slug'
+import { ARTIST_SLUG, isPublicSlug } from '../../src/songs/slug'
 import { answer, refuse, theShelf, type AccountEnv } from './account'
 
 /** Everything under /songs. It is open to everyone, signed in or not. */
@@ -37,4 +37,26 @@ export async function handleSongs(request: Request, env: AccountEnv): Promise<Re
     return answer({})
   }
   return refuse(404, 'Not found')
+}
+
+/** Everything under /artists. Only to read, and open to everyone. */
+export async function handleArtists(request: Request, env: AccountEnv): Promise<Response> {
+  const [, , name = '', act] = new URL(request.url).pathname.split('/')
+  const shelf = theShelf(env)
+  if (request.method !== 'GET') return refuse(404, 'Not found')
+  if (!name) return answer({ artists: await shelf.artistSlugs() })
+  let slug = ''
+  try {
+    slug = decodeURIComponent(name)
+  } catch {
+    // Answered below.
+  }
+  if (!ARTIST_SLUG.test(slug)) return refuse(404, 'Not found')
+  if (act === 'photo' || act === 'picture') {
+    const image = act === 'photo' ? await shelf.artistPhoto(slug) : await shelf.artistPicture(slug)
+    if (!image) return refuse(404, 'Not found')
+    return new Response(image, { headers: { 'Content-Type': act === 'photo' ? 'image/jpeg' : 'image/png', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } })
+  }
+  const page = act ? null : await shelf.artist(slug)
+  return page ? answer(page) : refuse(404, 'Not found')
 }

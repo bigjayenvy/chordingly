@@ -1,5 +1,5 @@
 import { CODE } from '../../src/group/protocol'
-import { handleSongs } from './songs'
+import { handleArtists, handleSongs } from './songs'
 import { handleAccount, type AccountEnv } from './account'
 import type { Room } from './room'
 
@@ -24,7 +24,7 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request)
     }
 
-    if (/^\/(account|songs)(\/|$)/.test(pathname)) {
+    if (/^\/(account|songs|artists)(\/|$)/.test(pathname)) {
       if (!ours) return new Response('Not allowed', { status: 403 })
       const response =
         request.method === 'OPTIONS'
@@ -38,7 +38,9 @@ export default {
             })
           : pathname.startsWith('/songs')
             ? await handleSongs(request, env)
-            : await handleAccount(request, env)
+            : pathname.startsWith('/artists')
+              ? await handleArtists(request, env)
+              : await handleAccount(request, env)
       response.headers.set('Access-Control-Allow-Origin', site)
       response.headers.set('Vary', 'Origin')
       return response

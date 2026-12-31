@@ -1,4 +1,5 @@
 import { cleanListen } from '../songs/listen'
+import type { Artist } from './artist'
 import { isStave, isTabLine } from '../songs/tab'
 import type { Chord, Line, Section, Song, Tab } from '../songs/types'
 
@@ -35,6 +36,8 @@ export type ToReview = {
   waiting: { id: string; version: number; song: Song; update: boolean }[]
   /** Published songs that links show no picture of yet. */
   unpictured?: Song[]
+  /** Artists' pages that wait. */
+  artists?: { id: string; version: number; page: Artist; update: boolean }[]
   reported: { id: string; title: string; reasons: string[] }[]
   /** Players who may not publish, by account number. */
   stopped: { owner: string; reason: string; titles: string[] }[]

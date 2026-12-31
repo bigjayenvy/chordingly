@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// Screens live after the #, so the site stays static. Only a song's page has an
-// address of its own, /song/..., so that people and search engines can read it.
+// Screens live after the #, so the site stays static. Only a song's page
+// and an artist's page have addresses of their own, /song/... and /artist/..., so that people and search engines can read it.
 
 export type EditStep = 'check' | 'details' | 'tempo'
 export type AddStep = 'paste' | EditStep
@@ -13,7 +13,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
 /** The lists of songs that have a page. */
 export type SongsList = 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account'; signUp?: true } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account'; signUp?: true } | { screen: 'sets' } | { screen: 'artist'; slug: string } | { screen: 'my-artist' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 const MOVES = ['hashchange', 'popstate', 'moved']
 function subscribe(changed: () => void) {
@@ -40,7 +40,7 @@ export function followLinks() {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href]')
     if (!link || link.target || link.hasAttribute('download') || link.origin !== location.origin) return
-    if (link.pathname !== '/' && !link.pathname.startsWith('/song/')) return
+    if (link.pathname !== '/' && !/^\/(song|artist)\//.test(link.pathname)) return
     event.preventDefault()
     move(link.href, false)
   })
@@ -49,6 +49,8 @@ export function followLinks() {
 export function useRoute(): Route {
   const { pathname, hash } = new URL(useSyncExternalStore(subscribe, () => location.href))
   const [, named] = pathname.match(/^\/song\/([^/]+)$/) ?? []
+  const [, artist] = pathname.match(/^\/artist\/([^/]+)$/) ?? []
+  if (artist && !hash.startsWith('#/')) return { screen: 'artist', slug: readable(artist) }
   // The name may hold letters that an address can only write in code.
   if (named && !hash.startsWith('#/')) return { screen: 'song', id: readable(named) }
   const [adding, step = 'paste'] = hash.match(/^#\/add(?:\/(check|details|tempo))?$/) ?? []
@@ -59,6 +61,7 @@ export function useRoute(): Route {
   if (code) return { screen: 'join', code: code.toLowerCase() }
   if (hash === '#/account') return { screen: 'account' }
   if (hash === '#/account/sign-up') return { screen: 'account', signUp: true }
+  if (hash === '#/my-artist-page') return { screen: 'my-artist' }
   if (hash === '#/sets') return { screen: 'sets' }
   const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
   if (list) return { screen: 'songs', list: list as SongsList }
@@ -92,11 +95,13 @@ function readable(text: string) {
 
 export function address(route: Route) {
   if (route.screen === 'song') return `/song/${encodeURIComponent(names.get(route.id) ?? route.id)}`
+  if (route.screen === 'artist') return `/artist/${encodeURIComponent(route.slug)}`
   return `/${hashOf(route)}`
 }
 
-function hashOf(route: Exclude<Route, { screen: 'song' }>) {
+function hashOf(route: Exclude<Route, { screen: 'song' | 'artist' }>) {
   if (route.screen === 'home') return '#/'
+  if (route.screen === 'my-artist') return '#/my-artist-page'
   if (route.screen === 'add') return route.step === 'paste' ? '#/add' : `#/add/${route.step}`
   if (route.screen === 'edit') return `#/edit/${route.id}/${route.step}`
   if (route.screen === 'new-set') return '#/new-set'

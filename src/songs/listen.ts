@@ -1,5 +1,6 @@
-// Where a published song can be heard. Only links to these three, and only the
-// part that says which song it is, so nobody is followed by what comes after.
+// Where a published song can be heard, and an artist be found. Only links to
+// these places, and only the part that says what it is, so nobody is followed
+// by what comes after.
 
 export type Listen = { spotify?: string; apple?: string; youtube?: string }
 export const SERVICES = [
@@ -7,12 +8,23 @@ export const SERVICES = [
   ['apple', 'Apple Music', 'https://music.apple.com/…'],
   ['youtube', 'YouTube', 'https://youtu.be/…'],
 ] as const
-export type Service = (typeof SERVICES)[number][0]
+/** An artist's page can also lead to where they talk to their fans. */
+export const LINKS = [
+  ['spotify', 'Spotify', 'https://open.spotify.com/artist/…'],
+  ['apple', 'Apple Music', 'https://music.apple.com/…'],
+  ['youtube', 'YouTube', 'https://youtube.com/@…'],
+  ['facebook', 'Facebook', 'https://facebook.com/…'],
+  ['instagram', 'Instagram', 'https://instagram.com/…'],
+] as const
+export type Service = (typeof LINKS)[number][0]
+export type Links = Partial<Record<Service, string>>
 
 const RULES: Record<Service, { hosts: RegExp; keep: string[] }> = {
   spotify: { hosts: /^(open\.spotify\.com|spotify\.link)$/, keep: [] },
   apple: { hosts: /^((geo\.)?music\.apple\.com|itunes\.apple\.com)$/, keep: ['i'] },
   youtube: { hosts: /^((www|m|music)\.)?youtube\.com$|^youtu\.be$/, keep: ['v', 'list'] },
+  facebook: { hosts: /^((www|m|web)\.)?facebook\.com$|^fb\.me$/, keep: ['id'] },
+  instagram: { hosts: /^(www\.)?instagram\.com$/, keep: [] },
 }
 
 /** The link without what tracks people. Undefined when it isn't one to this service. */

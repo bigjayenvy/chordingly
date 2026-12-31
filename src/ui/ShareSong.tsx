@@ -5,16 +5,12 @@ import { Icon } from './Icon'
 import { address } from './useRoute'
 
 /** Opens the phone's own way to share, or copies the link where there is none. */
-export function ShareSong({ song, id }: { song: Song; /** Of the copy that everyone has. */ id: string }) {
+export function ShareLink({ title, text, path, children }: { title: string; text: string; path: string; children: string }) {
   const [told, setTold] = useState('')
-  const by = song.originalArtist || song.composer
   async function share() {
-    const url = location.origin + address({ screen: 'song', id })
-    const title = `${song.title}${by ? ` by ${by}` : ''}`
-    if (navigator.share) {
-      // Closing it is no mistake.
-      return navigator.share({ title, text: `${title}: chords and lyrics to play along`, url }).catch(() => {})
-    }
+    const url = location.origin + path
+    // Closing it is no mistake.
+    if (navigator.share) return navigator.share({ title, text, url }).catch(() => {})
     await navigator.clipboard.writeText(url).then(
       () => setTold('Link copied'),
       () => setTold(`Copy this link: ${url}`),
@@ -23,12 +19,22 @@ export function ShareSong({ song, id }: { song: Song; /** Of the copy that every
   return (
     <div>
       <button type="button" className="button label wide" onClick={() => void share()}>
-        <Icon name="publish" /> Share this song
+        <Icon name="publish" /> {children}
       </button>
       <p role="status" className={told ? 'small muted told' : 'visually-hidden'}>
         {told}
       </p>
     </div>
+  )
+}
+
+export function ShareSong({ song, id }: { song: Song; /** Of the copy that everyone has. */ id: string }) {
+  const by = song.originalArtist || song.composer
+  const title = `${song.title}${by ? ` by ${by}` : ''}`
+  return (
+    <ShareLink title={title} text={`${title}: chords and lyrics to play along`} path={address({ screen: 'song', id })}>
+      Share this song
+    </ShareLink>
   )
 }
 

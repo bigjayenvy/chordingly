@@ -67,6 +67,10 @@ This permission is free of charge, covers the whole world, and doesn't stop you 
 
 **Payment.** We don't pay for published songs.
 
+## Artist pages
+
+If you publish songs, you can make a page for your artist name or band. You promise that you are that artist or may speak for them, and that you may use the photo. We look at each page before it is shown, and we may decline it or take it down, such as when it pretends to be someone else. We may show the name, photo and links to everyone, also as a picture beside links to the page, until you take the page down.
+
 ## If a published song is yours
 
 If someone published your song without permission, write to **admin@bigcavestudios.com**. Please include:

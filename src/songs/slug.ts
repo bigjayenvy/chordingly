@@ -29,6 +29,10 @@ export function songSlug(song: Named, end: 'pub' | 'per', time?: number): string
   return ['chords-lyrics', words(song.title) || 'song', by && `by-${by}`, time !== undefined && stamp(time), end].filter(Boolean).join('-')
 }
 
+/** The name in the address of an artist's page. The second with one name gets a number. */
+export const artistSlug = (name: string, count = 1) => `${words(name) || 'artist'}${count > 1 ? `-${count}` : ''}`
+export const ARTIST_SLUG = /^[\p{L}\p{N}][\p{L}\p{N}-]{0,79}$/u
+
 export const SLUG = /^chords-lyrics-[\p{L}\p{N}-]{1,180}-(pub|per)$/u
 export const isPublicSlug = (text: string) => SLUG.test(text) && text.endsWith('-pub')
 

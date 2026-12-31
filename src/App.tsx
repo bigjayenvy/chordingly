@@ -39,6 +39,7 @@ import { Player } from './ui/Player'
 import { AddToSet, NewSet } from './ui/SetList'
 import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
+import { ArtistScreen, MyArtistPage } from './ui/Artist'
 import { NeedsAccount } from './ui/NeedsAccount'
 import { JoinGroup, PlayTogether } from './ui/Together'
 import { lookupKey } from './songs/lookup'
@@ -130,7 +131,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // A song by a player that isn't on this device yet.
   const opening = songId && !song && reviewed?.id !== songId && hasAccounts && isPublished(songId) ? songId : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'artist', 'my-artist', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
   const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
   const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
@@ -296,6 +297,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'review') return <ReviewSongs />
   if ((route.screen === 'terms' || route.screen === 'privacy') && showLegal) return <LegalText page={route.screen} />
   if (route.screen === 'premium') return <PremiumPage />
+  if (route.screen === 'artist') return <ArtistScreen key={route.slug} slug={route.slug} />
+  if (route.screen === 'my-artist' && hasAccounts) return <MyArtistPage />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} onListen={(listen) => saveChecked({ ...song, listen })} />
   if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
   if (route.screen === 'songs') {

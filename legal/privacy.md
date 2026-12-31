@@ -42,6 +42,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Turn on sync | Locked copies of your songs, set-lists, tempos, keys, and profile name and photo | To keep your devices the same |
 | Buy premium | Your account number, to PayPal. You pay on PayPal's page, and we never receive your card details | To know that your premium is paid |
 | Publish a song | The song, its credits, links to where it can be heard, and your confirmation that you wrote it | To review it and show it to everyone |
+| Make an artist page | The name, photo, words and links you put on it | To review it and show it to everyone |
 | Report a song | The reason you write. You don't give a name | To review the song |
 
 **Your account.** We use the sign-in proof or code once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number or your email address, so we can recognise you next time. If you use a password, your device scrambles it before sending it, and we scramble it again before we keep it. We never receive the password itself.
@@ -51,6 +52,8 @@ What we receive depends on what you use. Most of it only happens when you choose
 **Unlocking by email, only if you turn it on.** For this we keep the key to your songs, together with a scrambled form of your email address. **With that key we could open your synced songs.** We use it only to unlock your own devices, after you type a code we send to your address, or when the law makes us. Turning it off deletes the key. It is off unless you turn it on.
 
 **Premium.** We store the number PayPal gives each payment, and its date. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
+
+**Artist pages.** Everything on an artist page is public, with the photo and the songs that account has published. We look at each page before it is shown.
 
 **Published songs.** The words, chords, tab, title and credits you enter are public. We read each song before it is shown. If your credits include your real name, everyone sees it.
 
@@ -80,6 +83,7 @@ These services may handle data in countries other than yours, including the Unit
 - **Groups:** until the leader stops sharing, or at most 12 hours after they last connected.
 - **Sign-ins:** 90 days after you last used Chordingly on that device, or until you sign out.
 - **Synced copies:** until you delete your account, or start again with a new recovery code.
+- **Artist pages:** until you take the page down or delete your account.
 - **Published songs:** until you take the song back, delete your account, or we remove the song. If we don't publish a song or take it down, we keep the reason so you can read it.
 - **If we stop you from publishing:** your account number and the reason, for as long as that lasts. We keep these even if you delete your account.
 - **Reports:** until we have reviewed them.

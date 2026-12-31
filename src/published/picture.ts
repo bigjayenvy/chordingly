@@ -1,5 +1,6 @@
 import pick from '../../brand/logos/pick-ember.svg?raw'
 import type { Song } from '../songs/types'
+import type { Artist } from './artist'
 
 // The picture that Facebook, Messenger and others show beside a link to a song.
 // The approver's device draws it, as drawing is slow work for a server. It is
@@ -8,6 +9,7 @@ import type { Song } from '../songs/types'
 const WIDTH = 1200
 const HEIGHT = 630
 const EDGE = 80
+const PHOTO = 360
 /** Enough to look like the song, and no more. */
 const MOST_CHORDS = 5
 
@@ -28,7 +30,10 @@ function breakLines(pen: CanvasRenderingContext2D, text: string, room: number, m
   return lines.length <= most ? lines : undefined
 }
 
-export async function drawPicture(song: Pick<Song, 'title' | 'originalArtist' | 'composer' | 'sections'>): Promise<Blob> {
+type About = Pick<Song, 'title' | 'originalArtist' | 'composer' | 'sections'>
+
+/** `photo` is an artist's, for the link to their page. */
+export async function drawPicture(song: About, photo?: string): Promise<Blob> {
   // Always Campfire, whatever theme the approver uses.
   const night = document.createElement('div')
   night.dataset.theme = 'dark'
@@ -49,7 +54,7 @@ export async function drawPicture(song: Pick<Song, 'title' | 'originalArtist' | 
   pen.textBaseline = 'alphabetic'
 
   // The title is as large as fits on three lines.
-  const room = WIDTH - 2 * EDGE
+  const room = WIDTH - 2 * EDGE - (photo ? PHOTO + 60 : 0)
   let size = 128
   let lines: string[] | undefined
   while (!lines) {
@@ -95,6 +100,18 @@ export async function drawPicture(song: Pick<Song, 'title' | 'originalArtist' | 
     x += width + 16
   }
 
+  if (photo) {
+    const image = new Image()
+    image.src = `data:image/jpeg;base64,${photo}`
+    await image.decode()
+    pen.save()
+    pen.beginPath()
+    pen.roundRect(WIDTH - EDGE - PHOTO, EDGE, PHOTO, PHOTO, 28)
+    pen.clip()
+    pen.drawImage(image, WIDTH - EDGE - PHOTO, EDGE, PHOTO, PHOTO)
+    pen.restore()
+  }
+
   const logo = new Image()
   logo.src = `data:image/svg+xml,${encodeURIComponent(pick.replace('<svg ', '<svg width="100" height="100" '))}`
   await logo.decode()
@@ -108,9 +125,9 @@ export async function drawPicture(song: Pick<Song, 'title' | 'originalArtist' | 
 }
 
 /** As text, to send along with a decision. */
-export async function pictureText(song: Song): Promise<string | undefined> {
+export async function pictureText(song: About, photo?: string): Promise<string | undefined> {
   try {
-    const bytes = new Uint8Array(await (await drawPicture(song)).arrayBuffer())
+    const bytes = new Uint8Array(await (await drawPicture(song, photo)).arrayBuffer())
     let binary = ''
     for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
     return btoa(binary)
@@ -119,3 +136,6 @@ export async function pictureText(song: Song): Promise<string | undefined> {
     return undefined
   }
 }
+
+export const artistPictureText = ({ name, photo }: Artist) =>
+  pictureText({ title: name, originalArtist: 'Chords and lyrics to play along', sections: [] }, photo)
