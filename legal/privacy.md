@@ -4,7 +4,7 @@ You can play songs in Chordingly without an account. To add your own you need on
 
 - We don't show ads, sell your data, or use analytics or tracking tools.
 - We don't set cookies.
-- If you turn on sync, your songs are locked on your device before they are sent. We can't read them.
+- If you turn on sync, your songs are locked on your device before they are sent. We can't read them, unless you choose to let us keep the key so you can unlock devices by email.
 - If you publish a song, everyone can see it. You choose this for each song, and you can take it back.
 - The microphone is off unless you turn listening on. Sound is never recorded or sent.
 
@@ -45,7 +45,9 @@ What we receive depends on what you use. Most of it only happens when you choose
 
 **Your account.** We use the sign-in proof or code once and don't save it. We don't store your name or email address on our server. We store a scrambled number made from your Google account number or your email address, so we can recognise you next time. If you use a password, your device scrambles it before sending it, and we scramble it again before we keep it. We never receive the password itself.
 
-**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code in a form we can read. When you approve a new device, your other device sends it the code through our server, locked so that only the new device can open it. We delete that message once it is used, or when the next device asks. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, and your device tells us if they hold nothing but the list of your devices. We can't see what is in them. If you lose the code and all your devices, nobody can recover them.
+**Sync.** Your device locks your songs with a key made from your recovery code. We never receive the code in a form we can read. If you set a password for your songs, your device locks the recovery code with it, and we keep only the locked code. We never receive that password, but a short or common one could be guessed, so choose a good one. When you approve a new device, your other device sends it the code through our server, locked so that only the new device can open it. We delete that message once it is used, or when the next device asks. Your stars and a list of your devices, such as "iPhone" and when it last synced, are locked in the same way. We can see how many locked records you have, their size and when they change, and your device tells us if they hold nothing but the list of your devices. We can't see what is in them. If you lose the code, the password and all your devices, nobody can recover them.
+
+**Unlocking by email, only if you turn it on.** For this we keep the key to your songs, together with a scrambled form of your email address. **With that key we could open your synced songs.** We use it only to unlock your own devices, after you type a code we send to your address, or when the law makes us. Turning it off deletes the key. It is off unless you turn it on.
 
 **Premium.** We store the number PayPal gives each payment, and its date. PayPal shows us your name, email address and payments in our PayPal account, as with any seller. We use them only for your payments, questions and our tax records.
 
@@ -63,7 +65,7 @@ We share data only with the services that make Chordingly work. Each one also se
 | Vercel | Delivers the app at its earlier address, chordingly.vercel.app | Your visit there |
 | Google | Signs you in, if you use an account | That you are signing in to Chordingly |
 | PayPal | Takes payments for premium | Your account number, and what you enter on its page |
-| Resend | Sends the codes that confirm an email address, and tells us by email when someone pays and how many people signed up in a day | Your email address and the code. For a payment, your account number and the order number |
+| Resend | Sends the codes that confirm an email address or unlock a device, and tells us by email when someone pays and how many people signed up in a day | Your email address and the code. For a payment, your account number and the order number |
 | MusicBrainz | Looks up artists and composers | The title and artist of a song you added |
 | AcousticBrainz | Looks up tempos | Public recording numbers for that song |
 | GetSongBPM | Looks up tempo and time signature, once we turn it on | The title and artist of a song you add |

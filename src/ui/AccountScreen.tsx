@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { loadDevices, type Device } from '../account/devices'
+import { dropOther, loadDevices, type Device } from '../account/devices'
 import { hasAccounts, useAccount } from '../account/useAccount'
 import type { Profile } from '../account/useProfile'
 import type { Theme } from '../theme/theme'
@@ -7,6 +7,7 @@ import { Problem, TextField } from './AddSong'
 import { Icon, PremiumMark } from './Icon'
 import { Preferences, RowLink } from './Preferences'
 import { ProfileCard } from './ProfileCard'
+import { MailCode, UnlockByPassword, UnlockWays } from './UnlockWays'
 import { PlanReminder } from './Subscribe'
 import { SongFile } from './SongFile'
 import { SignIn } from './SignIn'
@@ -159,7 +160,7 @@ function SetUp() {
 }
 
 function EnterCode() {
-  const { enterCode, startAgain } = useAccount()
+  const { enterCode, startAgain, unlocks, unlockByEmail } = useAccount()
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState(false)
   const [lost, setLost] = useState(false)
@@ -181,6 +182,9 @@ function EnterCode() {
   return (
     <section className="panel step">
       <h2 className="heading">Unlock your songs</h2>
+      {unlocks?.password && <UnlockByPassword />}
+      {unlocks?.email && <MailCode use="unlock" button="Email me a code" onCode={unlockByEmail} />}
+      {(unlocks?.password || unlocks?.email) && <p className="or body muted">or</p>}
       <Ask />
       {byCode ? (
         <>
@@ -298,8 +302,10 @@ function Synced({ songs }: { songs: number }) {
         <CopyButton text={code} icon>Copy code</CopyButton>
       </div>
       <p className="small muted">
-        Keep a copy somewhere safe. If you lose this code and all your devices, your synced songs can't be opened again.
+        Keep a copy somewhere safe. If you lose this code, all your devices and the ways below, your synced songs can't be
+        opened again.
       </p>
+      <UnlockWays />
     </section>
   )
 }
@@ -308,6 +314,27 @@ function Devices({ synced }: { synced: number }) {
   const { code = '', lastSync } = useAccount()
   const [devices, setDevices] = useState<Device[]>([])
   const [adding, setAdding] = useState(false)
+  const [leaving, setLeaving] = useState<Device>()
+  /** Nobody told the server which device that is, as it wasn't used since. */
+  const [unknown, setUnknown] = useState(false)
+  const [told, setTold] = useState('')
+  const { signOutDevice } = useAccount()
+  const reload = () => loadDevices().then(setDevices)
+  const signOut = async ({ id, name }: Device) => {
+    if (!(await signOutDevice(id))) return setUnknown(true)
+    await dropOther(id)
+    await reload()
+    setLeaving(undefined)
+    setTold(`Your ${name} is signed out.`)
+  }
+  const signOutOthers = async () => {
+    await signOutDevice()
+    for (const device of devices) if (!device.here) await dropOther(device.id)
+    await reload()
+    setLeaving(undefined)
+    setUnknown(false)
+    setTold('All your other devices are signed out.')
+  }
   useEffect(() => {
     let current = true
     void loadDevices().then((next) => current && setDevices(next))
@@ -347,6 +374,20 @@ function Devices({ synced }: { synced: number }) {
               ) : (
                 <p className="small muted">Last synced {day(at)}</p>
               )}
+              {!here && (
+                <button
+                  type="button"
+                  className="link label"
+                  aria-label={`Sign out ${name}`}
+                  onClick={() => {
+                    setTold('')
+                    setUnknown(false)
+                    setLeaving({ id, name, kind, at, here })
+                  }}
+                >
+                  Sign out
+                </button>
+              )}
             </div>
           </li>
         ))}
@@ -356,6 +397,28 @@ function Devices({ synced }: { synced: number }) {
           </button>
         </li>
       </ul>
+      <p role="status" className={told ? 'body' : 'visually-hidden'}>
+        {told}
+      </p>
+      {leaving && !unknown && (
+        <Sure
+          question={`Sign out this ${leaving.name}? It stops syncing and needs to be unlocked again. Songs that are already on it stay there.`}
+          yes="Sign it out"
+          onYes={() => signOut(leaving)}
+          onNo={() => setLeaving(undefined)}
+        />
+      )}
+      {leaving && unknown && (
+        <Sure
+          question={`We can't tell your ${leaving.name} apart yet, as it hasn't opened Chordingly lately. Sign out all your other devices instead?`}
+          yes="Sign them all out"
+          onYes={signOutOthers}
+          onNo={() => {
+            setLeaving(undefined)
+            setUnknown(false)
+          }}
+        />
+      )}
     </section>
   )
 }

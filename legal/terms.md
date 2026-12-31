@@ -18,7 +18,7 @@ You may use Chordingly for yourself, with friends, in lessons and at paid gigs. 
 
 **Your account.** You need an account to add songs, make set-lists, lead Play together, sync or publish. You must be at least **13**. Keep your password, or the Google account you sign in with, secure. You are responsible for what is done with your account.
 
-**Your recovery code.** This code is the only key to your synced songs. If you lose the code and all your devices, nobody can open those songs again, including us. Anyone who has both the code and your Google account can read them.
+**Your recovery code.** This code is the key to your synced songs. You can also set a password that opens them, or let us keep the key so that a code by email opens them. If you lose the code, the password and all your devices, and didn't choose the email way, nobody can open those songs again, including us. Anyone who has both the code and your Google account can read them.
 
 **Please don't:**
 

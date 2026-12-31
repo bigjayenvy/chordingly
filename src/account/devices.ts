@@ -45,6 +45,16 @@ export async function touchDevice(now = Date.now()) {
   await writeSetting(key, { ...describeDevice(navigator.userAgent, navigator.maxTouchPoints), at: now })
 }
 
+/** What the server knows a device by. It can't tell that this is the one in the locked list. */
+export async function tagOf(id: string): Promise<string> {
+  const bits = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`chordingly device ${id}`))
+  return [...new Uint8Array(bits)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+export const thisTag = async () => tagOf(await thisId())
+
+/** Takes another device off the list. */
+export const dropOther = async (id: string) => clearSetting(`device:${id}`)
+
 export const dropDevice = async () => clearSetting(`device:${await thisId()}`)
 
 /** Once signed out, so nothing of one account ends up in another. */

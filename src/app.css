@@ -765,6 +765,25 @@ h1:focus-visible {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* The ways a new device can be unlocked. */
+.unlock-ways {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--edge);
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.device .link {
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+
 /* A new device asks to be unlocked. */
 .unlock-request {
   position: fixed;
@@ -1439,6 +1458,149 @@ ul.check-card > .editing {
 .is-chord {
   color: var(--chord);
   font-weight: 800;
+}
+
+/* A line as it looks on paper. A long one moves sideways, chords and words together. */
+.words-editor {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+/* Room for the first chord's edge. */
+.paper {
+  margin-inline-start: calc(-1 * var(--space-1));
+  padding-inline-start: var(--space-1);
+  overflow-x: auto;
+}
+
+.paper-line {
+  position: relative;
+  width: 100%;
+}
+
+.ruler {
+  position: absolute;
+  visibility: hidden;
+}
+
+.chord-track {
+  position: relative;
+  isolation: isolate;
+  height: var(--space-12);
+  cursor: copy;
+}
+
+.chord-chip {
+  position: absolute;
+  bottom: 0;
+  min-width: var(--space-6);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chord);
+  font: inherit;
+  font-weight: 800;
+  text-align: start;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Smaller than what can be touched. */
+.chord-chip::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--space-2) calc(-1 * var(--space-1));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--chord) 22%, transparent);
+}
+
+.chord-chip.open::before,
+.chord-chip.held::before {
+  outline: 2px solid var(--chord);
+}
+
+.chord-chip.held {
+  z-index: 1;
+  cursor: grabbing;
+}
+
+/* Shows which letter it stands above. */
+.chord-chip.held::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - var(--space-2));
+  left: 0;
+  width: 1ch;
+  height: calc(var(--space-2) + var(--space-8));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--chord) 30%, transparent);
+  pointer-events: none;
+}
+
+.chord-chip.unclear {
+  color: var(--alert);
+}
+
+.paper-words {
+  display: block;
+  width: 100%;
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.paper-words::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.chord-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--edge);
+}
+
+.chord-add,
+.chord-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--space-12);
+  min-height: var(--space-12);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chord-choice {
+  color: var(--chord);
+  font-family: var(--font-text);
+  font-weight: 800;
+}
+
+.line-editor-tools {
+  display: flex;
+}
+
+.line-editor-tools .remove {
+  color: var(--alert);
 }
 
 .line-preview {

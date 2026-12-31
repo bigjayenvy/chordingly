@@ -3,15 +3,16 @@ import { GROUP_URL } from '../group/connection'
 import { onStored } from '../storage/db'
 import { leaveSync, records, startSync } from '../storage/records'
 import { clearSetting, readSetting, writeSetting } from '../storage/settings'
-import { dropDevice, forgetDevices, touchDevice } from './devices'
+import { dropDevice, forgetDevices, tagOf, thisTag, touchDevice } from './devices'
 import type { Plan, Sale } from '../premium/plan'
 import { ON_LIVE_SITE } from './google'
-import type { AccountInfo, SyncAnswer, SyncMessage } from './protocol'
+import type { AccountInfo, SyncAnswer, SyncMessage, Unlocks } from './protocol'
 import { CLIENT_ID, type Proof } from './signIn'
 import { stretch } from './password'
 import { sync } from './sync'
 import { profileOf } from './useProfile'
 import { loadWifiOnly, waitForWifi } from './wifiOnly'
+import { unwrapCode, wrapCode } from './wrap'
 import { makeCheck, makeCode, opens, openVault, readCode, type Vault } from './vault'
 
 /** The same server as for playing together. */
@@ -53,6 +54,19 @@ export type Account = {
   sendCode: (email: string) => Promise<void>
   setPassword: (email: string, code: string, password: string) => Promise<void>
   logIn: (email: string, password: string) => Promise<void>
+  /** How a new device can open the songs without another one. */
+  unlocks?: Unlocks
+  /** Opens the songs on this device. False when it is the wrong password. */
+  unlockWith: (password: string) => Promise<boolean>
+  /** From now on this password opens them on a new device. Without one, none does. */
+  setUnlockPassword: (password?: string) => Promise<void>
+  /** keep: to let us hold the key. unlock: to get it back here. */
+  mailUnlockCode: (email: string, use: 'keep' | 'unlock') => Promise<void>
+  keepByEmail: (email: string, code: string) => Promise<void>
+  unlockByEmail: (email: string, code: string) => Promise<void>
+  stopEmail: () => Promise<void>
+  /** Returns how many sign-ins ended. Without a device, all the others. */
+  signOutDevice: (id?: string) => Promise<number>
   /** Asks the server again where things stand. */
   refresh: () => Promise<void>
   /** These throw when they fail. */
@@ -78,6 +92,13 @@ export const AccountContext = createContext<Account>({
   sendCode: nothing,
   setPassword: nothing,
   logIn: nothing,
+  unlockWith: async () => false,
+  setUnlockPassword: nothing,
+  mailUnlockCode: nothing,
+  keepByEmail: nothing,
+  unlockByEmail: nothing,
+  stopEmail: nothing,
+  signOutDevice: async () => 0,
   refresh: nothing,
   setUp: nothing,
   enterCode: async () => false,
@@ -92,7 +113,7 @@ export const useAccount = () => useContext(AccountContext)
 type Kept = { token: string; email: string; code?: string }
 
 export class Refused extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly why = '') {
     super(`The account server answered ${status}`)
   }
 }
@@ -105,12 +126,15 @@ async function ask<T>(method: string, path: string, token?: string, body?: unkno
     headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { 'Content-Type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) throw new Refused(response.status)
+  if (!response.ok) {
+    const { error } = ((await response.json().catch(() => undefined)) ?? {}) as { error?: string }
+    throw new Refused(response.status, error)
+  }
   return (await response.json()) as T
 }
 
-type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview' | 'premium' | 'plan' | 'sale'>
-const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined, premium: undefined, plan: undefined, sale: undefined }
+type Shown = Pick<Account, 'state' | 'email' | 'code' | 'syncing' | 'lastSync' | 'problem' | 'number' | 'toReview' | 'premium' | 'plan' | 'sale' | 'unlocks'>
+const SIGNED_OUT: Shown = { state: 'out', email: '', code: undefined, syncing: false, lastSync: undefined, problem: '', number: undefined, toReview: undefined, premium: undefined, plan: undefined, sale: undefined, unlocks: undefined }
 
 const UNREACHABLE = "We couldn't reach your account. Check your connection and try again."
 
@@ -132,6 +156,10 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     let toldEmpty = -1
     /** A device that is gone left a key to nothing. */
     let leftover = false
+    let unlocks: Unlocks = {}
+    /** What was typed to sign in, for as long as the app is open. It is never kept. */
+    let typed: string | undefined
+    let named = false
     const show = (by: Partial<Shown>) => setShown((old) => ({ ...old, ...by }))
 
     async function keep(next?: Kept) {
@@ -143,6 +171,9 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     async function forget() {
       clearTimeout(timer)
       open = undefined
+      typed = undefined
+      named = false
+      unlocks = {}
       await keep()
       await leaveSync().catch(() => {})
       await forgetDevices()
@@ -158,15 +189,53 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       setShown({ ...SIGNED_OUT, problem: 'You were signed out. Sign in again to keep syncing.' })
     }
 
+    /** Another device ended this sign-in, so the key goes too. The songs stay. */
+    async function putOut() {
+      await forget()
+      setShown({ ...SIGNED_OUT, problem: 'Another of your devices signed this one out. Your songs are still here.' })
+    }
+    const isPutOut = (error: Refused) => error.why === 'Signed out by another device'
+
+    /** With the password of this visit: opens the songs, or makes sure that it can next time. */
+    async function withPassword() {
+      if (!typed || !kept) return
+      const known = unlocks.password && (await unwrapCode(typed, unlocks.password))
+      if (kept.code && open) {
+        if (known !== kept.code) await savePassword(typed)
+      } else if (known) await enterCode(known)
+    }
+    async function savePassword(password?: string) {
+      if (password) {
+        const wrap = await wrapCode(password, kept!.code!)
+        await ask('PUT', '/unlocks/password', kept!.token, wrap)
+        unlocks = { ...unlocks, password: wrap }
+      } else {
+        await ask('DELETE', '/unlocks/password', kept!.token)
+        unlocks = { ...unlocks, password: undefined }
+      }
+      show({ unlocks })
+    }
+
+    async function enterCode(text: string) {
+      const code = readCode(text)
+      if (!code || !kept) return false
+      const { check } = await ask<AccountInfo>('GET', '', kept.token)
+      if (!check || !(await opens(await openVault(code), check))) return false
+      await use(code, check)
+      return true
+    }
+
     /** Looks at the account and at what this device holds, and shows where things stand. */
     async function look() {
       if (!kept) return
-      const { check, empty, number, toReview, ...info } = await ask<AccountInfo>('GET', '', kept.token)
+      const { check, empty, number, toReview, unlocks: ways = {}, ...info } = await ask<AccountInfo>('GET', '', kept.token)
       // Before anything syncs, so that one account's never ends up in another.
       if (await profileOf(number)) changed.current()
       premium = info.premium !== false
       leftover = Boolean(check && empty)
-      show({ number, toReview, premium, plan: info.plan, sale: info.sale })
+      unlocks = ways
+      if (!named) void thisTag().then((device) => ask('PUT', '/device', kept?.token, { device })).then(() => (named = true), () => {})
+      show({ unlocks, number, toReview, premium, plan: info.plan, sale: info.sale })
       const vault = kept.code ? await openVault(kept.code) : undefined
       if (check && vault && (await opens(vault, check))) {
         await startSync(check)
@@ -185,7 +254,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
     }
 
     async function failed(error: unknown) {
-      if (error instanceof Refused && error.status === 401) return runOut()
+      if (error instanceof Refused && error.status === 401) return isPutOut(error) ? putOut() : runOut()
       if (error instanceof Refused && (error.status === 409 || error.status === 402)) return look().catch(() => {})
       if (error instanceof Refused && error.status === 507) {
         return show({ problem: 'Your account is full, so new changes stay on this device. Delete songs you no longer play.' })
@@ -245,6 +314,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       await keep({ ...kept!, code })
       show({ state: 'on', code, problem: '' })
       syncNow()
+      void withPassword().catch(() => {})
     }
 
     /** Signs in with an address and whatever goes with it. */
@@ -253,7 +323,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       const saved = (await readSetting('account')) as Kept | undefined
       await keep({ token, email: email.trim().toLowerCase(), code: saved?.code })
       show({ state: 'loading', email: kept!.email, problem: '' })
-      await look().catch(() => show({ problem: UNREACHABLE }))
+      await look().then(withPassword).catch(() => show({ problem: UNREACHABLE }))
     }
 
     return {
@@ -268,9 +338,40 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
       refresh: look,
       canEmail: async () => (await ask<{ email: boolean }>('GET', '/ways')).email,
       sendCode: async (email: string) => void (await ask('POST', '/email', undefined, { email })),
-      setPassword: async (email: string, code: string, password: string) =>
-        enter(email, '/email/code', { code, password: await stretch(password, email) }),
-      logIn: async (email: string, password: string) => enter(email, '/log-in', { password: await stretch(password, email) }),
+      setPassword: async (email: string, code: string, password: string) => {
+        typed = password
+        await enter(email, '/email/code', { code, password: await stretch(password, email) })
+      },
+      async logIn(email: string, password: string) {
+        typed = password
+        await enter(email, '/log-in', { password: await stretch(password, email) })
+      },
+      async unlockWith(password: string) {
+        const code = unlocks.password && (await unwrapCode(password, unlocks.password))
+        if (!code || !(await enterCode(code))) return false
+        typed = password
+        return true
+      },
+      setUnlockPassword: savePassword,
+      mailUnlockCode: async (email: string, use: 'keep' | 'unlock') => void (await ask('POST', '/unlocks/email', kept!.token, { email, use })),
+      async keepByEmail(email: string, code: string) {
+        await ask('PUT', '/unlocks/email', kept!.token, { email, code, key: kept!.code })
+        unlocks = { ...unlocks, email: true }
+        show({ unlocks })
+      },
+      async unlockByEmail(email: string, code: string) {
+        const { key } = await ask<{ key: string }>('POST', '/unlocks/email/code', kept!.token, { email, code })
+        if (!(await enterCode(key))) throw new Refused(404)
+      },
+      async stopEmail() {
+        await ask('DELETE', '/unlocks/email', kept!.token)
+        unlocks = { ...unlocks, email: false }
+        show({ unlocks })
+      },
+      async signOutDevice(id?: string) {
+        const { count } = await ask<{ count: number }>('DELETE', id ? `/devices/${await tagOf(id)}` : '/devices', kept!.token)
+        return count
+      },
       async begin(proof: Proof | false | undefined) {
         if (!hasAccounts) return
         await loadWifiOnly()
@@ -289,6 +390,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
           await look()
         } catch (error) {
           if (error instanceof Refused && error.status === 401) {
+            if (!proof && isPutOut(error)) return putOut()
             return proof ? setShown({ ...SIGNED_OUT, problem: "Google couldn't sign you in. Try again." }) : runOut()
           }
           if (!kept) return setShown({ ...SIGNED_OUT, problem: UNREACHABLE })
@@ -314,14 +416,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
         }
         await use(code, check)
       },
-      async enterCode(text: string) {
-        const code = readCode(text)
-        if (!code || !kept) return false
-        const { check } = await ask<AccountInfo>('GET', '', kept.token)
-        if (!check || !(await opens(await openVault(code), check))) return false
-        await use(code, check)
-        return true
-      },
+      enterCode,
       async startAgain() {
         await ask('DELETE', '/songs', kept!.token)
         await keep({ token: kept!.token, email: kept!.email })
@@ -364,7 +459,7 @@ export function useAccountState(proof: Proof | false | undefined, onChanged: () 
   }, [account, proof])
 
   return useMemo(() => {
-    const { call, canEmail, sendCode, setPassword, logIn, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
-    return { ...shown, call, canEmail, sendCode, setPassword, logIn, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
+    const { unlockWith, setUnlockPassword, mailUnlockCode, keepByEmail, unlockByEmail, stopEmail, signOutDevice, call, canEmail, sendCode, setPassword, logIn, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow } = account
+    return { ...shown, unlockWith, setUnlockPassword, mailUnlockCode, keepByEmail, unlockByEmail, stopEmail, signOutDevice, call, canEmail, sendCode, setPassword, logIn, refresh, setUp, enterCode, startAgain, deleteAccount, signOut, syncNow }
   }, [shown, account])
 }

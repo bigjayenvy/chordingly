@@ -8,6 +8,8 @@ import {
   type Item,
   type SyncAnswer,
   type SyncMessage,
+  type Unlocks,
+  type Wrap,
 } from '../../src/account/protocol'
 import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
 import { isFreeOn } from '../../src/premium/limits'
@@ -79,6 +81,9 @@ export async function mayLead(env: AccountEnv, token: unknown): Promise<boolean>
   return (await mine.isSignedIn(await digest(secret))) && (rightsOf(env, userId).free || (await hasPaid(env, mine)))
 }
 
+const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0')
+const isShort = (text: unknown): text is string => typeof text === 'string' && /^[\w-]{1,200}$/.test(text)
+
 /** Everything under /account. */
 export async function handleAccount(request: Request, env: AccountEnv): Promise<Response> {
   const what = `${request.method} ${new URL(request.url).pathname}`
@@ -110,7 +115,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     if (!(await door(env, from).mayAsk(MOST_FROM_ONE_PLACE))) return refuse(429, 'Too many')
     const at = door(env, await digest(`email:${email}`))
     if (!(await at.mayAsk(MOST_TO_ONE_ADDRESS))) return refuse(429, 'Too many')
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0')
+    const code = newCode()
     await at.keepCode(await digest(`${email} ${code}`))
     try {
       await sendCode(env, email, code)
@@ -152,7 +157,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   if (!userId || !secret) return refuse(401, 'Not signed in')
   const session = await digest(secret)
   const mine = account(env, userId)
-  if (!(await mine.isSignedIn(session))) return refuse(401, 'Not signed in')
+  if (!(await mine.isSignedIn(session))) return refuse(401, (await mine.wasPutOut(session)) ? 'Signed out by another device' : 'Not signed in')
 
   const { isIn, reviewer, limited, given, free } = rightsOf(env, userId)
   const premium = free || (await hasPaid(env, mine))
@@ -178,6 +183,10 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     return answer({})
   }
 
+  // A device goes by a scrambled form of the number it gave itself.
+  const [, device] = what.match(/^DELETE \/account\/devices\/([0-9a-f]{64})$/) ?? []
+  if (device) return answer({ count: await mine.putOut(session, device) })
+
   const [, stopped] = what.match(/^DELETE \/account\/stopped\/([0-9a-f]{64})$/) ?? []
   if (stopped && reviewer) {
     await shelf.letPublish(stopped)
@@ -190,6 +199,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       return answer({
         check: await mine.check(),
         ...((await mine.isEmpty()) && { empty: true }),
+        unlocks: await mine.unlocks(),
         number: userId,
         premium: free || plan?.state === 'paid',
         ...(plan && !given && { plan }),
@@ -212,6 +222,62 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     }
     case 'GET /account/review':
       return reviewer ? answer(await shelf.toReview()) : refuse(404, 'Not found')
+    case 'PUT /account/device': {
+      const { device } = (await body()) ?? {}
+      if (typeof device !== 'string' || !/^[0-9a-f]{64}$/.test(device)) return refuse(400, 'Not understood')
+      await mine.nameSession(session, device)
+      return answer({})
+    }
+    // Every device but this one.
+    case 'DELETE /account/devices':
+      return answer({ count: await mine.putOut(session) })
+    case 'PUT /account/unlocks/password': {
+      const { salt, data } = (await body()) ?? {}
+      if (!isShort(salt) || !isShort(data)) return refuse(400, 'Not understood')
+      await mine.keepWrap({ salt, data })
+      return answer({})
+    }
+    case 'DELETE /account/unlocks/password':
+      await mine.keepWrap()
+      return answer({})
+    // By email: first to turn it on, and then on each new device.
+    case 'POST /account/unlocks/email': {
+      if (!canEmail(env)) return refuse(404, 'Not offered')
+      const { email: raw, use } = (await body()) ?? {}
+      const email = cleanEmail(raw)
+      if (!email || (use !== 'keep' && use !== 'unlock')) return refuse(400, 'Not an address')
+      const address = await digest(`email:${email}`)
+      if (use === 'unlock' && !(await mine.keptFor(address))) return refuse(404, 'Another address')
+      if (!(await mine.mayAsk(MOST_TO_ONE_ADDRESS)) || !(await door(env, address).mayAsk(MOST_TO_ONE_ADDRESS))) return refuse(429, 'Too many')
+      const code = newCode()
+      await mine.keepCode(await digest(`${use} ${email} ${code}`))
+      try {
+        await sendCode(env, email, code, use)
+      } catch (error) {
+        console.error(String(error))
+        return refuse(502, 'Email')
+      }
+      return answer({})
+    }
+    case 'PUT /account/unlocks/email': {
+      const { email: raw, code, key } = (await body()) ?? {}
+      const email = cleanEmail(raw)
+      if (!email || typeof code !== 'string' || typeof key !== 'string' || !/^[0-9A-Z-]{26,40}$/.test(key)) return refuse(400, 'Not understood')
+      if (!(await mine.tryCode(await digest(`keep ${email} ${code}`)))) return refuse(401, 'Wrong code')
+      await mine.keepKey({ address: await digest(`email:${email}`), key })
+      return answer({})
+    }
+    case 'POST /account/unlocks/email/code': {
+      const { email: raw, code } = (await body()) ?? {}
+      const email = cleanEmail(raw)
+      if (!email || typeof code !== 'string') return refuse(400, 'Not understood')
+      if (!(await mine.tryCode(await digest(`unlock ${email} ${code}`)))) return refuse(401, 'Wrong code')
+      const key = await mine.keptFor(await digest(`email:${email}`))
+      return key ? answer({ key }) : refuse(404, 'Another address')
+    }
+    case 'DELETE /account/unlocks/email':
+      await mine.keepKey()
+      return answer({})
     case 'PUT /account/check': {
       const { check } = (await body()) ?? {}
       if (typeof check !== 'string' || !check || check.length > 200) return refuse(400, 'Not understood')
@@ -308,7 +374,8 @@ async function lookAtPayPal(env: AccountEnv, mine: DurableObjectStub<Account>, n
 // Each way to sign in has a door of its own: an address, or a Google account.
 // It is kept under a scrambled name, and knows which account it leads to.
 const MOST_TO_ONE_ADDRESS = 5
-const MOST_FROM_ONE_PLACE = 30
+/** A phone company can put thousands of phones behind one address. Each mailbox has its own limit above. */
+const MOST_FROM_ONE_PLACE = 100
 /** Many people can share one address on the internet, such as at a school. */
 const MOST_LOG_INS = 100
 const MOST_GUESSES = 5
@@ -419,6 +486,57 @@ export class Account extends DurableObject<AccountEnv> {
       await this.ctx.storage.put('sessions', { ...sessions, [session]: Date.now() + SIGNED_IN_FOR })
     }
     return true
+  }
+
+  /** Which device a sign-in belongs to, so another one can end it. */
+  async nameSession(session: string, device: string) {
+    const names = (await this.ctx.storage.get<Record<string, string>>('session-devices')) ?? {}
+    const live = await this.#sessions()
+    const kept = Object.entries({ ...names, [session]: device }).filter(([one]) => one in live)
+    await this.ctx.storage.put('session-devices', Object.fromEntries(kept))
+  }
+
+  /** Signs out one other device, or all of them. Returns how many sign-ins ended. */
+  async putOut(mine: string, device?: string): Promise<number> {
+    const names = (await this.ctx.storage.get<Record<string, string>>('session-devices')) ?? {}
+    const live = await this.#sessions()
+    const gone = Object.keys(live).filter((one) => one !== mine && (device === undefined || names[one] === device))
+    const before = (await this.ctx.storage.get<string[]>('put-out')) ?? []
+    await this.ctx.storage.put({
+      sessions: Object.fromEntries(Object.entries(live).filter(([one]) => !gone.includes(one))),
+      // So that each of them can be told, and forgets the key to the songs.
+      'put-out': [...before, ...gone].slice(-100),
+    })
+    return gone.length
+  }
+
+  async wasPutOut(session: string): Promise<boolean> {
+    return ((await this.ctx.storage.get<string[]>('put-out')) ?? []).includes(session)
+  }
+
+  async unlocks(): Promise<Unlocks> {
+    const password = await this.ctx.storage.get<Wrap>('wrap')
+    const email = (await this.ctx.storage.get('kept-key')) !== undefined
+    return { ...(password && { password }), ...(email && { email }) }
+  }
+
+  async keepWrap(wrap?: Wrap) {
+    if (wrap) await this.ctx.storage.put('wrap', wrap)
+    else await this.ctx.storage.delete('wrap')
+  }
+
+  /**
+   * The key to someone's songs, only when they asked us to keep it. With it we
+   * could read them. It is given to whoever can read mail to this address.
+   */
+  async keepKey(kept?: { address: string; key: string }) {
+    if (kept) await this.ctx.storage.put('kept-key', kept)
+    else await this.ctx.storage.delete('kept-key')
+  }
+
+  async keptFor(address: string): Promise<string | undefined> {
+    const kept = await this.ctx.storage.get<{ address: string; key: string }>('kept-key')
+    return kept?.address === address ? kept.key : undefined
   }
 
   async signOut(session: string) {
@@ -642,7 +760,8 @@ export class Account extends DurableObject<AccountEnv> {
   /** For someone who lost their code. The account stays, empty. */
   async startAgain() {
     this.#sql.exec('DELETE FROM items')
-    await this.ctx.storage.delete(['check', 'empty-at'])
+    // They open the old key, which opens nothing any more.
+    await this.ctx.storage.delete(['check', 'empty-at', 'wrap', 'kept-key'])
   }
 
   async deleteAll() {

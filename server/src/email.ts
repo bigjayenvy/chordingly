@@ -34,12 +34,17 @@ async function send(env: EmailEnv, to: string, subject: string, text: string) {
   if (!response.ok) throw new Error(`The email service answered ${response.status}`)
 }
 
-export const sendCode = (env: EmailEnv, to: string, code: string) =>
+const FOR = {
+  password: 'to confirm your email address and your password',
+  keep: 'to turn on unlocking new devices by email',
+  unlock: 'to open your songs on a new device',
+}
+export const sendCode = (env: EmailEnv, to: string, code: string, use: keyof typeof FOR = 'password') =>
   send(
     env,
     to,
     `${code} is your Chordingly code`,
-    `Your Chordingly code is ${code}.\n\nType it in the app to confirm your email address and your password. It works for ${CODE_MINUTES} minutes. Never give it to anyone.\n\nIf you didn't ask for it, you can ignore this email. Nothing changes without the code.`,
+    `Your Chordingly code is ${code}.\n\nType it in the app ${FOR[use]}. It works for ${CODE_MINUTES} minutes. Never give it to anyone.\n\nIf you didn't ask for it, you can ignore this email. Nothing changes without the code.`,
   )
 
 /** Tells whoever runs Chordingly. Never a name or an address of a player. */
