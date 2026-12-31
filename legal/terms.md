@@ -10,7 +10,7 @@ This summary is only a guide. The sections below are the agreement.
 
 ## Who this agreement is with
 
-These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We changed the parts about accounts and premium on 31 December 2026. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
+These terms are between you and **Big Cave Studios** ("we"), and they start on **30 December 2026**. We last changed them on **1 January 2027**: the parts about accounts, premium, publishing 10 songs for free, artist pages, and showing a group on an artist page. By using Chordingly, you agree to them. If you don't agree, please don't use it. Our [privacy policy](#/privacy) explains what happens to your data.
 
 ## Using Chordingly
 

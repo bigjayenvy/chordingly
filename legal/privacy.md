@@ -1,6 +1,6 @@
 ## The short version
 
-You can play songs in Chordingly without an account. To add your own you need one, and they still stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **30 December 2026**.
+You can play songs in Chordingly without an account. To add your own you need one, and they still stay on your device unless you choose otherwise. **Big Cave Studios** ("we") runs Chordingly from **the Philippines**. This policy starts on **30 December 2026**. We last changed it on **1 January 2027**, to explain unlocking by email, artist pages, showing a group on an artist page, and how we count the use of published songs.
 
 - We don't show ads, sell your data, or use analytics or tracking tools. We count how often published songs and artist pages are used, without knowing by whom.
 - We don't set cookies.

@@ -229,7 +229,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Legal texts
 
 - **Terms of use** and **Privacy policy** are pages of their own, linked at the bottom of Home, where people sign in and where they publish. Their text is in `legal/`, as plain Markdown.
-- **In force** since 30 December 2026. `LEGAL_READY` in `src/legal/legal.ts` turns them off, and a test refuses to have it on while a `[blank]` is left in either text. Accounts on the live site need them.
+- **In force** since 30 December 2026. The start of each text also says when it was last changed, and what. Keep that right with every change. `LEGAL_READY` in `src/legal/legal.ts` turns them off, and a test refuses to have it on while a `[blank]` is left in either text. Accounts on the live site need them.
 - When what the app sends or keeps changes, the privacy policy has to change with it.
 
 ### Addresses
