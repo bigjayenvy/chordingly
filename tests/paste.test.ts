@@ -233,3 +233,9 @@ describe('tap tempo', () => {
     expect(tap([0, 10, 20, 30])).toBe(300)
   })
 })
+
+it('reads a plain row of chords as chords, also beside chords in the words', () => {
+  const [intro, verse] = toSections(readPasted('[Intro]\nG  D  Em  C\n\n[Verse 1]\n[G]Lanterns on the [D]water\nA long time ago').rows)
+  expect(intro!.lines).toMatchObject([{ lyric: '', chords: [{ name: 'G' }, { name: 'D' }, { name: 'Em' }, { name: 'C' }] }])
+  expect(verse!.lines.map((line) => line.lyric)).toEqual(['Lanterns on the water', 'A long time ago'])
+})

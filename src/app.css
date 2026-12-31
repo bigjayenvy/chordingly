@@ -4228,6 +4228,85 @@ button.song {
   white-space: nowrap;
 }
 
+/* What comes next in a song */
+.add-at-end,
+.add-part {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.add-at-end > .button {
+  border-style: dashed;
+}
+
+.part-choice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.part-choice p {
+  display: grid;
+  min-width: 0;
+}
+
+.part-choice .small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.part-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.part-names .list-chip {
+  background: none;
+  cursor: pointer;
+}
+
+.words-preview {
+  padding: var(--space-3) var(--space-4);
+}
+
+/* The parts of a song in a row, in the order they are played */
+.song-order {
+  display: flex;
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
+  padding: var(--space-1) var(--space-4);
+  overflow-x: auto;
+  counter-reset: part;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.song-order button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-12);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.song-order button::before {
+  counter-increment: part;
+  content: counter(part);
+  color: var(--ink-muted);
+}
+
 .pass-free {
   display: flex;
   align-items: center;

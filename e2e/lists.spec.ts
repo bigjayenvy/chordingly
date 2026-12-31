@@ -110,14 +110,21 @@ test('the bars of any part can be copied to any other, as often as needed', asyn
   await expect(bars).toHaveText(['6 bars', '4 bars', '6 bars', '4 bars', '4 bars'])
 })
 
-test('a whole part can be duplicated and deleted, also in a new song', async ({ page }) => {
+test('a whole part can be repeated, moved and deleted, also in a new song', async ({ page }) => {
   await page.goto('/#/add')
   await page.locator('textarea').fill(`{title: Parts}\n{tempo: 100}\n${SONG}`)
   await button(page, 'Next').click()
   const names = page.locator('.heading-button')
   await expect(names).toHaveText(['Verse 1', 'Chorus', 'Verse 2'])
-  await button(page, 'Duplicate Chorus').click()
+  await button(page, 'Add after Chorus').click()
+  await page.getByRole('group', { name: 'Chorus' }).getByRole('button', { name: 'Repeat' }).click()
   await expect(names).toHaveText(['Verse 1', 'Chorus', 'Chorus', 'Verse 2'])
+  await button(page, 'Move Verse 2 up').click()
+  await expect(names).toHaveText(['Verse 1', 'Chorus', 'Verse 2', 'Chorus'])
+  await button(page, 'Move Verse 2 down').click()
+  await expect(names).toHaveText(['Verse 1', 'Chorus', 'Chorus', 'Verse 2'])
+  await expect(button(page, 'Move Verse 1 up')).toHaveCount(0)
+  await expect(button(page, 'Move Verse 2 down')).toHaveCount(0)
   await button(page, 'Delete Verse 1').click()
   await expect(page.getByText('Delete Verse 1 and its 2 lines?')).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
@@ -133,6 +140,54 @@ test('a whole part can be duplicated and deleted, also in a new song', async ({ 
   await expect(page.locator('.check-line')).toHaveCount(1)
   // A song needs one.
   await expect(page.getByRole('button', { name: /^Delete/ })).toHaveCount(0)
+})
+
+test('a song is built part by part, as songs go', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.locator('textarea').fill('{title: As Songs Go}\n{tempo: 100}\n[Intro]\nG  D\n\n[Verse 1]\n[G]Lanterns on the [D]water\n[Em]Drifting [C]slow\n\n[Refrain]\n[C]Hold on\n\n[Chorus]\n[G]Shine on [D]me')
+  await button(page, 'Next').click()
+  const order = page.getByRole('navigation', { name: 'The order of the song' }).getByRole('button')
+  await expect(order).toHaveText(['Intro', 'Verse 1', 'Refrain', 'Chorus'])
+  await button(page, 'Add a part').click()
+  const end = page.getByRole('region', { name: 'Add a part' })
+  const choice = (name: string) => end.getByRole('group', { name, exact: true })
+  // An intro has no words to change.
+  await expect(choice('Intro').getByRole('button')).toHaveText(['Repeat'])
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await choice('Verse 1').getByRole('button', { name: 'New words' }).click()
+  await expect(page.getByLabel('Name of the new part')).toHaveValue('Verse 2')
+  await button(page, 'Add Verse 2').click()
+  await expect(page.getByText('Type the new words first.')).toBeVisible()
+  await page.getByLabel('New words').fill('Letters in a bottle')
+  await expect(page.getByText('Verse 1 has one line more. Without words, it is left out.')).toBeVisible()
+  await page.getByLabel('New words').fill('Letters in a bottle\nGoing home')
+  const look = page.getByRole('region', { name: 'How it looks' })
+  await expect(look.locator('.segment-chord.named')).toHaveText(['G', 'D', 'Em', 'C'])
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Add Verse 2').click()
+  // It asks for the next one at once.
+  await expect(page.getByText('Added Verse 2. What comes next?')).toBeVisible()
+  await choice('Refrain').getByRole('button', { name: 'Repeat' }).click()
+  // What was added is said where the finger is, with the order so far.
+  await expect(page.getByText('Added Refrain. What comes next?')).toBeInViewport()
+  await expect(page.getByText('So far: Intro → Verse 1 → Refrain → Chorus → Verse 2 → Refrain')).toBeInViewport()
+  await choice('Chorus').getByRole('button', { name: 'Repeat' }).click()
+  await expect(order).toHaveText(['Intro', 'Verse 1', 'Refrain', 'Chorus', 'Verse 2', 'Refrain', 'Chorus'])
+  // The same refrain twice is still one choice.
+  await expect(choice('Refrain')).toHaveCount(1)
+  // An empty one is ready to be filled in.
+  await end.getByRole('button', { name: 'Outro' }).click()
+  await page.keyboard.type('Good night')
+  await button(page, 'Done').click()
+  await expect(order).toHaveText(['Intro', 'Verse 1', 'Refrain', 'Chorus', 'Verse 2', 'Refrain', 'Chorus', 'Outro'])
+  for (const name of ['Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('As Songs Go')
+  await page.reload()
+  await button(page, 'Edit song').click()
+  await expect(order).toHaveText(['Intro', 'Verse 1', 'Refrain', 'Chorus', 'Verse 2', 'Refrain', 'Chorus', 'Outro'])
+  await expect(page.locator('#part-4')).toContainText('Letters')
+  await expect(page.locator('#part-4 [data-chord]')).toHaveText(['G', 'D', 'Em', 'C'])
+  await expect(page.locator('#part-1')).toContainText('Lanterns')
 })
 
 test('nothing hides behind the menu, however small the phone', async ({ page, isMobile }) => {

@@ -1,0 +1,117 @@
+import { insert } from './editRows'
+import { chordText, toBlocks, type Row } from './paste'
+import type { Chord } from './types'
+
+// Building a song out of its parts: the refrain again as it is, or a second
+// verse on the chords of the first.
+
+const heading = (text: string): Row => ({ kind: 'section', text, chords: [], gap: true })
+
+/** "Verse 2" after "Verse" or "Verse 1", and after "Verse 2" the first number that is free. */
+export function nextName(name: string, taken: string[]): string {
+  const split = (text: string) => /^(.*?)\s*(\d*)$/.exec(text.trim())!
+  const [, base] = split(name)
+  const numbers = taken.flatMap((other) => {
+    const [, same, number] = split(other)
+    return same!.toLowerCase() === base!.toLowerCase() ? [Number(number || 1)] : []
+  })
+  return `${base} ${Math.max(1, ...numbers) + 1}`
+}
+
+/** A copy of a part, under a heading of its own. */
+export function copyOf(part: Row[], name: string): Row[] {
+  const rows = structuredClone(part)
+  return rows[0]?.kind === 'section' ? [{ ...rows[0], text: name }, ...rows.slice(1)] : [heading(name), ...rows]
+}
+
+type Syllable = { at: number; starts: boolean }
+
+/**
+ * Where the syllables of a line begin, more or less: each group of vowels is
+ * one. Good enough for English and Filipino, as it is only used to compare lines.
+ */
+export function syllables(text: string): Syllable[] {
+  return [...text.matchAll(/[\p{L}\p{N}'’-]+/gu)].flatMap(({ 0: word, index }) => {
+    const plain = word.normalize('NFD').replace(/\p{M}/gu, '')
+    // An e at the end of an English word is silent, unless it is the only vowel.
+    const vowels = [...plain.matchAll(/[aeiouy]+/gi)].filter((v, i) => i === 0 || !(v[0].toLowerCase() === 'e' && v.index === plain.length - 1 && /[^aeiouyl]e$/i.test(plain)))
+    return (vowels.length ? vowels : [{ index: 0 }]).map((v, i) => ({ at: index + (i ? Math.max(1, v.index! - 1) : 0), starts: i === 0 }))
+  })
+}
+
+/** The chords of one line above other words, each on the syllable that is sung at the same moment. */
+export function chordsOver(chords: Chord[], old: string, next: string): Chord[] {
+  const [from, to] = [syllables(old), syllables(next)]
+  let last = -1
+  return chords.map(({ name, at }) => {
+    let place: number
+    if (at >= old.trimEnd().length || !from.length || !to.length) {
+      // After the last word, such as a chord that rings on.
+      place = from.length && to.length ? next.length + at - old.trimEnd().length : at
+    } else {
+      const near = from.reduce((best, { at: start }, i) => (Math.abs(start - at) < Math.abs(from[best]!.at - at) ? i : best), 0)
+      let i = from.length === to.length ? near : Math.min(to.length - 1, Math.round((near * to.length) / from.length))
+      // One that began a word begins a word again, when there is one next to it.
+      if (from[near]!.starts && !to[i]!.starts) i = to[i - 1]?.starts ? i - 1 : to[i + 1]?.starts ? i + 1 : i
+      place = to[i]!.at
+    }
+    // Never on top of the one before it.
+    last = Math.max(place, last + 1)
+    return { name, at: last }
+  })
+}
+
+export type NewWords = {
+  rows: Row[]
+  /** Lines of the part that got no new words, and are left out. */
+  left: number
+  /** Lines of words the part has no chords for. */
+  extra: number
+}
+
+/** A part with other words under its chords, one line for each. Lines without words, such as a riff, stay. */
+export function withWords(part: Row[], text: string): NewWords {
+  const words = text.split('\n').map((line) => line.trim()).filter(Boolean)
+  const rows: Row[] = []
+  let left = 0
+  for (const block of toBlocks(part)) {
+    if (block.kind === 'section') {
+      rows.push(part[block.row]!)
+      continue
+    }
+    const { chords, tab, lyrics } = block
+    const own = [chords, tab, lyrics].filter((i) => i !== undefined).map((i) => part[i]!)
+    if (lyrics === undefined || !part[lyrics]!.text.trim()) {
+      rows.push(...own)
+      continue
+    }
+    const next = words.shift()
+    if (next === undefined) {
+      left++
+      continue
+    }
+    const old = part[lyrics]!.text
+    const indent = old.length - old.trimStart().length
+    rows.push(
+      ...own.map((row) => {
+        if (row === part[lyrics]) return { ...row, text: next }
+        // Beside tab, the columns hold the timing.
+        if (row.kind !== 'chords' || tab !== undefined) return row
+        const moved = chordsOver(row.chords.map((chord) => ({ ...chord, at: Math.max(0, chord.at - indent) })), old.trimStart(), next)
+        return { ...row, chords: moved, text: chordText(moved) }
+      }),
+    )
+  }
+  rows.push(...words.map((line): Row => ({ kind: 'lyrics', text: line, chords: [], gap: true })))
+  return { rows: structuredClone(rows), left, extra: words.length }
+}
+
+export const addPart = (rows: Row[], at: number, part: Row[]): Row[] => insert(rows, at, part)
+
+/** An empty part, with a line to fill in. */
+export const emptyPart = (name: string): Row[] => [heading(name), { kind: 'lyrics', text: '', chords: [], gap: true }]
+
+/** Two parts beside each other change places. They run from `a` to `b`, and from `b` to `end`. */
+export function swapParts(rows: Row[], a: number, b: number, end: number): Row[] {
+  return insert(insert(rows.slice(0, a), a, rows.slice(b, end)), a + end - b, rows.slice(a, b)).concat(rows.slice(end))
+}

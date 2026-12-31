@@ -19,7 +19,7 @@ export function rowsOfLine(rows: Row[], index: number): { from: number; to: numb
 /** What stands below must not join up with what is now above it. */
 const apart = (rows: Row[], at: number) => rows.map((row, i) => (i === at ? { ...row, gap: true } : row))
 
-function insert(rows: Row[], at: number, added: Row[]): Row[] {
+export function insert(rows: Row[], at: number, added: Row[]): Row[] {
   return [...rows.slice(0, at), ...apart(added, 0), ...apart(rows.slice(at), 0)]
 }
 
