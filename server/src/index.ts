@@ -1,13 +1,10 @@
 import { CODE } from '../../src/group/protocol'
 import { handleArtists, handleSongs } from './songs'
 import { handleAccount, type AccountEnv } from './account'
-import type { Room } from './room'
 
 export { Account } from './account'
 export { Room } from './room'
 export { Shelf } from './shelf'
-
-type Env = AccountEnv & { ROOMS: DurableObjectNamespace<Room> }
 
 const OUR_SITES = /^(https:\/\/(www\.)?chordingly\.com|https:\/\/chordingly[\w-]*\.vercel\.app|https:\/\/chordingly\.vistafrommanila\.workers\.dev|http:\/\/localhost:\d+)$/
 
@@ -47,4 +44,4 @@ export default {
     }
     return new Response('Not found', { status: 404 })
   },
-} satisfies ExportedHandler<Env>
+} satisfies ExportedHandler<AccountEnv>

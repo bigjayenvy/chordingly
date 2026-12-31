@@ -11,6 +11,8 @@ import {
   type Unlocks,
   type Wrap,
 } from '../../src/account/protocol'
+import { CODE } from '../../src/group/protocol'
+import type { Room } from './room'
 import { cleanArtist } from '../../src/published/artist'
 import { counts, cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
 import { FREE_PUBLISHED, isFreeOn } from '../../src/premium/limits'
@@ -24,6 +26,7 @@ import type { Shelf } from './shelf'
 // the person's name or email.
 
 export type AccountEnv = SignInEnv & PayPalEnv & EmailEnv & {
+  ROOMS: DurableObjectNamespace<Room>
   ACCOUNTS: DurableObjectNamespace<Account>
   SHELF: DurableObjectNamespace<Shelf>
   /** The account numbers of those who approve songs, with spaces between. */
@@ -84,6 +87,7 @@ export async function mayLead(env: AccountEnv, token: unknown): Promise<boolean>
 
 /** A PNG as text, of a size that a phone draws for a link. */
 const isPicture = (text: unknown): text is string => typeof text === 'string' && text.length < 1_000_000 && /^iVBORw0KGgo[\w+/]*={0,2}$/.test(text)
+export const theRoom = (env: AccountEnv, code: string) => env.ROOMS.get(env.ROOMS.idFromName(code))
 const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0')
 const isShort = (text: unknown): text is string => typeof text === 'string' && /^[\w-]{1,200}$/.test(text)
 
@@ -255,6 +259,17 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       await shelf.submitArtist(userId, clean)
       return answer({})
     }
+    // Lets everyone who opens the artist's page follow the group they lead.
+    case 'PUT /account/artist/live': {
+      const { code, secret } = (await body()) ?? {}
+      if (typeof code !== 'string' || !CODE.test(code) || typeof secret !== 'string') return refuse(400, 'Not understood')
+      // Only a group of their own.
+      if (!(await theRoom(env, code).isLed(secret))) return refuse(403, 'Not yours')
+      return (await shelf.setLive(userId, code)) ? answer({}) : refuse(409, 'No page')
+    }
+    case 'DELETE /account/artist/live':
+      await shelf.setLive(userId, null)
+      return answer({})
     case 'DELETE /account/artist':
       await shelf.removeArtist(userId)
       return answer({})

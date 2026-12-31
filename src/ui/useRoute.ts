@@ -13,7 +13,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
 /** The lists of songs that have a page. */
 export type SongsList = 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account'; signUp?: true } | { screen: 'sets' } | { screen: 'artist'; slug: string } | { screen: 'my-artist' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account'; signUp?: true } | { screen: 'sets' } | { screen: 'artist'; slug: string } | { screen: 'my-artist' } | { screen: 'story'; id: string } | { screen: 'poster'; slug: string } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 const MOVES = ['hashchange', 'popstate', 'moved']
 function subscribe(changed: () => void) {
@@ -62,6 +62,8 @@ export function useRoute(): Route {
   if (hash === '#/account') return { screen: 'account' }
   if (hash === '#/account/sign-up') return { screen: 'account', signUp: true }
   if (hash === '#/my-artist-page') return { screen: 'my-artist' }
+  const [, poster] = hash.match(/^#\/poster\/([^/]+)$/) ?? []
+  if (poster) return { screen: 'poster', slug: readable(poster) }
   if (hash === '#/sets') return { screen: 'sets' }
   const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
   if (list) return { screen: 'songs', list: list as SongsList }
@@ -81,7 +83,7 @@ export function useRoute(): Route {
     if (songId) return { screen: 'set', setId, step: setStep as 'song' | 'next' | 'play', songId }
     return { screen: 'set', setId, step: setStep === 'songs' || setStep === 'together' || setStep === 'end' ? setStep : 'list' }
   }
-  const [, screen, id] = hash.match(/^#\/(song|play|together|publish)\/([\w-]+)$/) ?? []
+  const [, screen, id] = hash.match(/^#\/(song|play|together|publish|story)\/([\w-]+)$/) ?? []
   return id ? ({ screen, id } as Route) : { screen: 'home' }
 }
 
@@ -102,6 +104,7 @@ export function address(route: Route) {
 function hashOf(route: Exclude<Route, { screen: 'song' | 'artist' }>) {
   if (route.screen === 'home') return '#/'
   if (route.screen === 'my-artist') return '#/my-artist-page'
+  if (route.screen === 'poster') return `#/poster/${encodeURIComponent(route.slug)}`
   if (route.screen === 'add') return route.step === 'paste' ? '#/add' : `#/add/${route.step}`
   if (route.screen === 'edit') return `#/edit/${route.id}/${route.step}`
   if (route.screen === 'new-set') return '#/new-set'

@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
-import type { Browser } from '@playwright/test'
+import type { Browser, Locator } from '@playwright/test'
 import { googleSignsIn, idToken, REVIEWER } from './google'
 import { recentSongs, chooseTheme, expect, found, test, type Page } from './test'
 
@@ -50,6 +50,10 @@ async function review(page: Page, title: string) {
   if (!title.startsWith('Reports')) await page.getByRole('link', { name: title }).click()
   await expect(card(page, title)).toBeVisible()
   return card(page, title)
+}
+async function sizeOf(picture: Locator) {
+  await expect(picture).toBeVisible({ timeout: 15000 })
+  return picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])
 }
 async function find(page: Page, title: string) {
   await page.goto('/')
@@ -351,6 +355,40 @@ test('a band gets a page of its own, once it is approved', async ({ page, browse
   // Nothing in what everyone gets says whose account it is.
   expect(Object.keys(await (await request.get(at, { headers })).json()).sort()).toEqual(['about', 'hasPhoto', 'links', 'name', 'slug', 'songs'])
 
+  // The poster's code leads to the page, and the page to whatever they play now.
+  await mine()
+  await link(writer, 'Make a gig poster').click()
+  await writer.getByLabel('When and where (optional)').fill('Friday 8 PM, Cubao')
+  const poster = writer.getByRole('img', { name: `Play along with ${band}, Friday 8 PM, Cubao, with a large QR code to scan` })
+  expect(await sizeOf(poster)).toEqual([2480, 3508])
+  expect((await new AxeBuilder({ page: writer }).analyze()).violations.map((v) => v.id)).toEqual([])
+  const saving = writer.waitForEvent('download')
+  await writer.getByRole('link', { name: 'Save picture' }).click()
+  expect((await saving).suggestedFilename()).toBe(`${band} gig poster.png`)
+
+  await writer.goto('/song/chords-lyrics-amazing-grace-by-traditional-pub')
+  await writer.getByRole('link', { name: 'Share and Play' }).click()
+  await writer.getByLabel('Your name').fill('Sam')
+  await button(writer, 'Make a link').click()
+  const onPage = writer.getByRole('switch', { name: /^Show on your artist page/ })
+  // Nobody's group is shown before they say so.
+  await expect(onPage).not.toBeChecked()
+  await page.reload()
+  await expect(heading(page)).toHaveText(band)
+  await expect(page.getByText('Playing now')).toHaveCount(0)
+  const live = writer.waitForResponse((r) => r.url().endsWith('/artist/live') && r.request().method() === 'PUT')
+  await onPage.click()
+  expect((await live).status()).toBe(200)
+  await page.reload()
+  await expect(page.getByText('Playing now')).toBeVisible()
+  await link(page, 'Join').click()
+  await expect(heading(page)).toHaveText("You're in.")
+  await expect(writer.getByText('1 person following')).toBeVisible()
+  await button(writer, 'Stop sharing').click()
+  await page.goto(`/artist/${slug}`)
+  await expect(heading(page)).toHaveText(band)
+  await expect(page.getByText('Playing now')).toHaveCount(0)
+
   // A change waits, and the page stays as it was. Taking it down is at once.
   await mine()
   await expect(link(writer, 'Open your page')).toBeVisible()
@@ -387,6 +425,43 @@ test('when the last song is taken back, the list remembered here does not bring 
   await page.getByRole('searchbox').fill('Paper Boats')
   await page.waitForTimeout(1500)
   await expect(page.getByText('Not in your songs yet')).toBeVisible()
+})
+
+test('a picture that never gets drawn does not hold up an approval', async ({ browser }) => {
+  test.slow()
+  const title = newTitle()
+  const writer = await signedIn(browser, randomUUID())
+  await addSong(writer, title)
+  await send(writer)
+  const owner = await signedIn(browser, REVIEWER)
+  const waiting = await review(owner, title)
+  await owner.evaluate(() => (HTMLCanvasElement.prototype.toBlob = () => {}))
+  await waiting.getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Songs to approve', { timeout: 10000 })
+  for (const p of [writer, owner]) await p.context().close()
+})
+
+test('only the one who leads a group can show it on their page', async ({ request }) => {
+  const at = 'http://localhost:8787/account'
+  const { token } = await (await request.post(`${at}/sign-in`, { headers: { Origin: 'http://localhost:4173' }, data: { idToken: idToken(randomUUID(), 'n'), nonce: 'n' } })).json()
+  const headers = { Origin: 'http://localhost:4173', Authorization: `Bearer ${token}` }
+  const show = async (data: object) => (await request.put(`${at}/artist/live`, { headers, data })).status()
+  expect(await show({ code: 'abc234', secret: 'a guess that is long enough' })).toBe(403)
+  expect(await show({ code: 'not a code', secret: 'x' })).toBe(400)
+  expect(await show({ code: 'abc234' })).toBe(400)
+})
+
+test('a public song has a picture for a story', async ({ page }) => {
+  await page.goto('/song/chords-lyrics-bahay-kubo-by-traditional-philippines-pub')
+  await link(page, 'Make a story picture').click()
+  const picture = page.getByRole('img', { name: 'Bahay Kubo by Traditional, Philippines, with its first chords and a QR code to play along' })
+  expect(await sizeOf(picture)).toEqual([1080, 1920])
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await expect(page.getByRole('button').filter({ hasText: 'Copy link' })).toBeVisible()
+  await button(page, 'Back').click()
+  await expect(heading(page)).toHaveText('Bahay Kubo')
+  await page.goto('/#/story/my-song')
+  await expect(heading(page)).toHaveText('Nothing here to draw')
 })
 
 test('a song without a composer asks for one before it can be sent', async ({ browser }) => {

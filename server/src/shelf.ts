@@ -35,6 +35,8 @@ type ArtistRow = {
   owner: string
   /** Given at the first approval. It stays when the name changes. */
   slug: string | null
+  /** The last group they showed on their page. It may be over. */
+  live: string | null
   page: string | null
   waiting: string | null
   version: number
@@ -63,6 +65,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
     this.#sql.exec(`CREATE TABLE IF NOT EXISTS artists (
       owner TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, slug TEXT UNIQUE, page TEXT, waiting TEXT,
       version INTEGER NOT NULL, refused TEXT, picture BLOB)`)
+    if (!this.#sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'artists').toArray().some(({ name }) => name === 'live')) this.#sql.exec('ALTER TABLE artists ADD COLUMN live TEXT')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS pictures (song TEXT PRIMARY KEY, png BLOB NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
@@ -120,7 +123,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
 
   #artists = (where: string, ...values: (string | number)[]) =>
     this.#sql
-      .exec<ArtistRow>(`SELECT id, owner, slug, page, waiting, version, refused FROM artists WHERE ${where}`, ...values)
+      .exec<ArtistRow>(`SELECT id, owner, slug, page, waiting, version, refused, live FROM artists WHERE ${where}`, ...values)
       .toArray()
 
   artist(slug: string): ArtistPage | null {
@@ -128,7 +131,14 @@ export class Shelf extends DurableObject<ShelfEnv> {
     if (!row) return null
     const { photo, ...page } = JSON.parse(row.page!) as Artist
     const songs = this.#rows('owner = ? AND song IS NOT NULL ORDER BY shown_at DESC', row.owner)
-    return { ...page, slug, hasPhoto: photo !== undefined, songs: songs.map((song) => ({ ...(JSON.parse(song.listed!) as Listed), slug: song.slug! })) }
+    return { ...page, slug, ...(row.live && { live: row.live }), hasPhoto: photo !== undefined, songs: songs.map((song) => ({ ...(JSON.parse(song.listed!) as Listed), slug: song.slug! })) }
+  }
+
+  /** False without a page that everyone can open. */
+  setLive(owner: string, code: string | null): boolean {
+    if (!this.#artists('owner = ? AND page IS NOT NULL', owner).length) return false
+    this.#sql.exec('UPDATE artists SET live = ? WHERE owner = ?', code, owner)
+    return true
   }
 
   artistPhoto(slug: string): ArrayBuffer | null {

@@ -25,6 +25,12 @@ export class Room extends DurableObject<AccountEnv> {
     return new Response(null, { status: 101, webSocket: theirs })
   }
 
+  /** Whether the leader is here now. With a secret, whether it is theirs. */
+  async isLed(secret?: string): Promise<boolean> {
+    const room = await this.#kept()
+    return Boolean(room) && (secret === undefined || room!.secret === secret) && this.#people('leader').length > 0
+  }
+
   async webSocketMessage(socket: WebSocket, text: string | ArrayBuffer) {
     if (typeof text !== 'string' || text.length > LONGEST_MESSAGE || this.#tooMany(socket)) {
       return socket.close(1008, 'Too much')

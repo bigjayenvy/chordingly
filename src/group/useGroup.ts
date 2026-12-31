@@ -46,6 +46,12 @@ function readKept(): Kept | undefined {
   }
 }
 
+/** Proves to the server that this device leads its group. */
+export const leading = () => {
+  const { code, secret } = readKept() ?? {}
+  return code && { code, secret }
+}
+
 function keep(kept?: Kept) {
   try {
     if (kept) sessionStorage.setItem(KEPT, JSON.stringify(kept))

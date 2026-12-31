@@ -38,6 +38,8 @@ Chordingly doesn't give you any rights in songs written by other people. That in
 
 When you lead a group, people with your link or code can follow along. They see the name you typed and the song you are playing. Only songs that come with Chordingly and published songs can be shown to a group. Songs you added for yourself are never shown.
 
+If you turn on **Show on your artist page**, anyone who opens that page can join while you lead.
+
 ## Songs that come with Chordingly
 
 These are traditional and other songs in the public domain, and Tiny Sun, which is our own. You may play them all anywhere.

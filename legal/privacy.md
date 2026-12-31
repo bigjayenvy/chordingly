@@ -36,6 +36,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 | Open the page of a song | The address of that page, which has the title and artist in it. Once Chordingly is kept on your device, it opens from there and sends nothing. We don't keep these addresses | To show the page |
 | Add a song from a link | A request for that file, to the site it is on | To open the file you asked for |
 | Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title. Also your sign-in, to check that you have premium, which we don't keep with the group | To show the same moment on your friends' screens |
+| Show your group on your artist page | The code of the group you lead, until you turn this off | So that anyone who opens your page or scans your poster can join |
 | Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |
 | Sign in with Google | A sign-in proof from Google, which includes your email address and an account number | To check it is you |
 | Sign up with an email address | Your email address, which we pass to Resend to send you a code, and a scrambled form of your password | To check it is you |
