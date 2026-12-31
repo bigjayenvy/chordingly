@@ -54,12 +54,15 @@ h1:focus-visible {
   white-space: nowrap;
 }
 
-.song-card .label,
+/* The name of a song or a set in a list takes two lines before it is cut off. */
+.song-card > a > .label,
 .search-list li .label,
 .song .label {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .page {
@@ -3688,14 +3691,42 @@ button.song {
   white-space: nowrap;
 }
 
+/* It stays on top while the list moves. */
+.list-bar {
+  position: sticky;
+  z-index: 3;
+  top: env(safe-area-inset-top);
+  display: flex;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4));
+  padding-right: var(--space-2);
+  background: var(--ground);
+}
+
+/* Behind the clock of the phone, when there is no browser around the app. */
+.list-bar::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: env(safe-area-inset-top);
+  background: var(--ground);
+}
+
+.list-bar > .icon-button {
+  flex: none;
+  align-self: center;
+  color: var(--ink);
+}
+
 /* One row, which slides on a narrow phone. */
 .list-chips {
   display: flex;
+  flex: 1;
   gap: var(--space-2);
-  margin-inline: calc(-1 * var(--space-4));
+  min-width: 0;
   /* Room for the ring around the one in focus. */
-  padding: var(--space-2) var(--space-4);
-  margin-block: calc(-1 * var(--space-2));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -3706,7 +3737,7 @@ button.song {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--space-12);
-  padding-inline: var(--space-4);
+  padding-inline: calc(var(--space-3) + 2px);
   border: 1px solid var(--edge);
   border-radius: var(--radius-pill);
   color: var(--ink);
@@ -3791,21 +3822,45 @@ button.song {
   width: calc(var(--space-8) + var(--space-2));
 }
 
-/* On the smallest phones the title comes first, and the buttons go below. */
-@media (max-width: 374px) {
-  .song-card > a {
-    grid-column: 2 / -1;
-  }
+/* When it was played has a line of its own. */
+.card-about .played {
+  flex-basis: 100%;
+}
 
-  .song-card .cover {
-    grid-row: 1 / span 3;
-  }
+/* A long title gets the width of the card, and the buttons go below it. */
+.song-card:is([data-title='wide'], [data-title='small'], [data-title='full']) > a {
+  grid-column: 2 / -1;
+  padding-right: var(--space-2);
+}
 
-  .song-card .card-buttons {
-    grid-row: 3;
-    grid-column: 2 / -1;
-    justify-content: space-between;
-  }
+.song-card:is([data-title='wide'], [data-title='small'], [data-title='full']) .cover {
+  grid-row: 1 / span 3;
+}
+
+.song-card:is([data-title='wide'], [data-title='small'], [data-title='full']) .card-buttons {
+  grid-row: 3;
+  grid-column: 2 / -1;
+  justify-content: flex-end;
+}
+
+/* Beside when it was played. */
+.song-card:is([data-title='wide'], [data-title='small'], [data-title='full']):has(.played) .card-buttons {
+  margin-top: calc(-1 * var(--space-8) - var(--space-1));
+}
+
+/* Above everything else, also above the picture. */
+.song-card[data-title='full'] > a {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.song-card[data-title='full'] .cover {
+  grid-row: 2 / span 2;
+}
+
+.song-card:is([data-title='small'], [data-title='full']) > a > .label {
+  /* As .small in the tokens. */
+  font-size: 13px;
 }
 
 .star[aria-pressed='true'] {

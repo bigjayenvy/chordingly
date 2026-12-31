@@ -248,7 +248,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Lists of songs and editing
 
-- `Your songs`, `Recent` and `Starred` have a search of their own and can be sorted. Each song shows its picture, chords and key, and can be starred or played at once. Three dots hold the rest.
+- `Your songs`, `Recent` and `Starred` have a search of their own and can be sorted. Each song shows its picture, chords and key, and can be starred or played at once. Three dots hold the rest. A title is never cut off: it takes two lines, then the place of the buttons, which move below, then smaller letters, and last the whole width of the card. The names of the lists stay on top while scrolling, with a button that leads back to the search.
 - **A whole part of a song,** such as a verse, has `Copy bars`, `Duplicate` and `Delete` below it. `Copy bars` asks which other part to take them from, those with the same chords first, and works as often as needed. It goes line by line, and lines that the other part doesn't have stay as they were. Deleting asks first, and the last part can't be deleted.
 - While a saved song is changed, `Done` stands on top as well as below, except when a line is open.
 

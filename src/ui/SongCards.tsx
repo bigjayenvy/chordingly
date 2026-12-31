@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { loadKeys, loadPlays, type Played } from '../player/preferences'
 import { listed } from '../published/protocol'
 import { loadStars, saveStar } from '../songs/stars'
@@ -7,6 +7,7 @@ import { Cover } from './Cover'
 import { Icon } from './Icon'
 import { MoreMenu } from './MoreMenu'
 import { shortCredit } from './SongList'
+import { useWholeTitle } from './useWholeTitle'
 import { address } from './useRoute'
 
 /** The songs with a star. `synced` counts the syncs that changed something here. */
@@ -82,7 +83,7 @@ export function SongCards({ songs, sort, played, stars, onPlay, isOwn, onDelete 
         const starred = stars.stars?.has(song.id) ?? false
         const about = [at && timeAgo(at), times && (times === 1 ? '1 play' : `${times} plays`)].filter(Boolean).join(' • ')
         return (
-          <li key={song.id} className="song-card">
+          <Card key={song.id} title={song.title}>
             <Cover song={song} />
             {/* It covers the whole card, below the buttons. */}
             <a href={address({ screen: 'song', id: song.id })}>
@@ -107,12 +108,20 @@ export function SongCards({ songs, sort, played, stars, onPlay, isOwn, onDelete 
                   <Icon name="note" /> Key: {key}
                 </span>
               )}
-              {about && <span className="muted">{about}</span>}
+              {about && <span className="muted played">{about}</span>}
             </div>
-          </li>
+          </Card>
         )
       })}
     </ul>
+  )
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <li className="song-card" ref={useWholeTitle(title)}>
+      {children}
+    </li>
   )
 }
 
