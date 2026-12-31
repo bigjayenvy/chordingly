@@ -56,3 +56,6 @@ export function webSearchUrl(query: string) {
 
 export const tempoSearchUrl = (title: string, artist: string) =>
   `https://www.google.com/search?${new URLSearchParams({ q: `${title.trim()} ${artist.trim()} BPM` })}`
+
+export const composerSearchUrl = (title: string, artist: string) =>
+  `https://www.google.com/search?${new URLSearchParams({ q: `who composed ${title.trim()} by ${artist.trim()}` })}`

@@ -203,7 +203,7 @@ export function SignIn({ why }: { why?: string }) {
             />
           </div>
         </div>
-        <div className="password-part">
+        <div className="link-beside-name">
           <PasswordField name={way === 'forgot' ? 'New password' : 'Password'} isNew={way !== 'sign in'} value={password} onChange={setPassword} />
           {/* After the field for keyboards, and beside its name to the eye. */}
           {way === 'sign in' && (

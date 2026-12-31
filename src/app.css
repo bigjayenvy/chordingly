@@ -551,15 +551,26 @@ h1:focus-visible {
   border-radius: var(--radius-md);
 }
 
-.password-part {
+.link-beside-name {
   position: relative;
 }
 
-.password-part > .link {
+.link-beside-name > .link {
   position: absolute;
   /* Its tapping area reaches above and beside the words. */
   top: calc(-1 * var(--space-3) - 2px);
   right: calc(-1 * var(--space-2));
+}
+
+/* Names of fields stand a little lower here. */
+.step:not(.sign-in *) > .link-beside-name > .link {
+  top: calc(2px - var(--space-3));
+}
+
+.lookup .text-button {
+  /* Easy to tap, without pushing the lines apart. */
+  margin-block: calc(-1 * var(--space-2));
+  white-space: nowrap;
 }
 
 .sign-in .button:not(.main) {

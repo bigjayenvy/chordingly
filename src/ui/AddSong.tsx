@@ -4,6 +4,7 @@ import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
+import { composerSearchUrl } from '../songs/search'
 import type { Song } from '../songs/types'
 import { BarsGuide, guideIsOff, GuideLink } from './BarsGuide'
 import { CheckSong } from './CheckSong'
@@ -357,13 +358,31 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
         />
         <p role="status" className="body muted lookup">
           {lookup.message}
+          {lookup.retry && (
+            <>
+              {' '}
+              <button type="button" className="text-button" onClick={lookup.retry}>
+                {lookup.action ?? 'Try again'}
+              </button>
+              .
+            </>
+          )}
         </p>
-        {lookup.retry && (
-          <button type="button" className="button label" onClick={lookup.retry}>
-            {lookup.action ?? 'Try again'}
-          </button>
-        )}
-        <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => rename({ composer })} />
+        <div className="link-beside-name">
+          <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => rename({ composer })} />
+          {/* Not when the database told us. */}
+          {details.title.trim() && details.originalArtist.trim() && (!draft.found?.composer || draft.found.composer !== details.composer) && (
+            <a
+              className="link label"
+              aria-label="Search the web for the composer"
+              href={composerSearchUrl(details.title, details.originalArtist)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Search the web
+            </a>
+          )}
+        </div>
         <div className="field-pairs">
           <Choice name="Key" value={details.key} onChange={changeKey}>
             <option value="">Not sure</option>

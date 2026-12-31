@@ -316,7 +316,7 @@ test('a lookup that fails leaves the form as it was', async ({ page }) => {
   await button(page, 'Looks right').click()
   await page.getByLabel('Originally played by').fill('The Embers')
   await expect(page.getByText("The song database didn't answer.")).toBeVisible()
-  await button(page, 'Try again').click()
+  await button(page, 'try again').click()
   await expect.poll(() => asked).toBe(2)
   await expect(page.getByText("The song database didn't answer.")).toBeVisible()
   await expect(page.getByLabel('Composed by')).toHaveValue('')
