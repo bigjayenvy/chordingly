@@ -135,3 +135,13 @@ export const listed = (song: Song): Listed => ({
   composer: song.composer,
   chords: countChords(song),
 })
+
+/** What an artist gets to know: looking at a page, playing a song, and going to where it can be heard. */
+export const COUNTED = ['open', 'play', 'listen'] as const
+export type Kind = (typeof COUNTED)[number]
+export type Counts = Record<Kind, number>
+export type Numbers = {
+  songs: { id: string; title: string; month: Counts; all: Counts }[]
+  /** Only for someone with an artist's page. */
+  page?: { month: Counts; all: Counts }
+}

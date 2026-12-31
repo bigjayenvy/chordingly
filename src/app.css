@@ -3091,6 +3091,17 @@ button.song {
   display: block;
 }
 
+/* How often songs are opened and played */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.figures dd {
+  font-variant-numeric: tabular-nums;
+}
+
 /* An artist's page */
 .artist-head {
   display: grid;

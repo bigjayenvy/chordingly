@@ -10,6 +10,7 @@ import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
 import { demoSong, librarySongs } from '../songs/library'
 import { describe } from '../songs/sets'
+import { countSong } from '../published/count'
 import { fetchSong, isPublished } from '../published/api'
 import type { Song } from '../songs/types'
 import { readSetting, writeSetting } from '../storage/settings'
@@ -307,6 +308,9 @@ function FollowSong({ following, song: original, shared }: {
   const player = useRef<HTMLElement>(null)
   const { open, close, handleClick, listeners } = useChordPopup()
   const [popupHeight, setPopupHeight] = useState(0)
+  const { id } = original
+  // Playing along at a gig is playing too.
+  useEffect(() => countSong(id, 'play'), [id])
   useEffect(() => transport.follow(shared.playback, shared.bpm), [transport, shared])
   const passed = open && now.line > open.line
   useEffect(() => {

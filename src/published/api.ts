@@ -6,7 +6,7 @@ import { CODE } from '../group/protocol'
 import { cleanArtist, type ArtistPage } from './artist'
 import { cleanSong, cleanText, PUBLISHED_ID, type Listed } from './protocol'
 
-const SONGS = `${GROUP_URL.replace(/^ws/, 'http')}/songs`
+export const SONGS = `${GROUP_URL.replace(/^ws/, 'http')}/songs`
 const plain = { credentials: 'omit', referrerPolicy: 'no-referrer' } as const
 
 /** By its id, or by the name in its address. */
@@ -39,7 +39,7 @@ export async function report(id: string, reason: string) {
   if (!response.ok) throw new Error(`The report answered ${response.status}`)
 }
 
-const ARTISTS = `${GROUP_URL.replace(/^ws/, 'http')}/artists`
+export const ARTISTS = `${GROUP_URL.replace(/^ws/, 'http')}/artists`
 
 /** 'gone' when there is no such page. Throws without a signal. */
 export async function fetchArtist(slug: string): Promise<ArtistPage | 'gone'> {
