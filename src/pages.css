@@ -14,6 +14,19 @@ body {
   color: var(--ink);
 }
 
+/* An installed app has no Back of its own. */
+header nav {
+  display: flex;
+  justify-content: space-between;
+  margin: calc(-1 * var(--space-4)) 0 var(--space-3);
+}
+
+header nav a {
+  padding-block: var(--space-3);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
 header img {
   display: block;
   width: 12rem;

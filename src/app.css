@@ -750,10 +750,6 @@ h1:focus-visible {
 }
 
 /* Closer to its neighbours, so that Home still fits a screen. */
-.home:has(.more-for-you) {
-  padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
-}
-
 .more-for-you {
   margin-block: calc(-1 * var(--space-4));
 }
@@ -2817,6 +2813,12 @@ button.song {
 }
 
 /* The page is short now, so this keeps a little distance. */
+.home > .credits,
+.actions .small {
+  /* No single word on a line of its own. */
+  text-wrap: balance;
+}
+
 .home > .credits {
   display: grid;
   gap: var(--space-3);
@@ -3287,11 +3289,11 @@ button.song {
   padding-inline: max(var(--space-4), calc(50vw - 30ch + var(--space-4)));
 }
 
-.with-nav {
+.page.with-nav.with-nav {
   padding-bottom: calc(var(--space-16) + var(--space-8) + env(safe-area-inset-bottom));
 }
 
-.with-bar {
+.page.with-bar.with-bar {
   padding-bottom: calc(var(--space-16) + var(--space-12) + env(safe-area-inset-bottom));
 }
 
@@ -3317,6 +3319,11 @@ button.song {
   text-decoration: none;
 }
 
+/* Beside the icon, and below the line above the menu. */
+.nav-bar .badge {
+  bottom: var(--space-2);
+}
+
 .nav-bar [aria-current] {
   color: var(--chord);
 }
@@ -3340,8 +3347,8 @@ button.song {
     padding-inline: 0;
   }
 
-  .with-nav,
-  .with-bar {
+  .page.with-nav.with-nav,
+  .page.with-bar.with-bar {
     padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   }
 }
@@ -3377,6 +3384,8 @@ button.song {
 
 .card {
   display: grid;
+  /* Never wider than the page, whatever is in it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-4);
@@ -3407,14 +3416,14 @@ button.song {
   margin-top: var(--space-2);
 }
 
-.with-icon {
+.icon-field {
   position: relative;
   display: block;
   margin-top: var(--space-1);
 }
 
-.with-icon > .icon,
-.with-icon > .brand-mark {
+.icon-field > .icon,
+.icon-field > .brand-mark {
   position: absolute;
   z-index: 1;
   top: calc(50% - var(--space-3));
@@ -3423,23 +3432,23 @@ button.song {
   pointer-events: none;
 }
 
-.with-icon > .brand-mark {
+.icon-field > .brand-mark {
   top: calc(50% - 10px);
 }
 
-.with-icon > .icon:first-child + .field,
-.with-icon > .brand-mark + .field {
+.icon-field > .icon:first-child + .field,
+.icon-field > .brand-mark + .field {
   padding-left: var(--space-12);
 }
 
 /* The check at the end. */
-.with-icon > .field + .icon {
+.icon-field > .field + .icon {
   right: var(--space-3);
   left: auto;
   color: var(--good);
 }
 
-.with-icon > .field:has(+ .icon) {
+.icon-field > .field:has(+ .icon) {
   padding-right: var(--space-12);
 }
 
@@ -3508,6 +3517,7 @@ button.song {
 }
 
 .card .artist-photo,
+.review .artist-photo,
 .artist-page .artist-photo {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -4112,9 +4122,66 @@ button.song {
   background: var(--surface);
 }
 
-.copy-bars {
-  justify-self: start;
-  background: var(--surface);
+/* What can be done with a whole part of a song. */
+.section-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.section-tools button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-12);
+  padding-inline: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.section-tools .icon {
+  width: calc(var(--space-4) + 2px);
+  height: calc(var(--space-4) + 2px);
+}
+
+.section-tools [aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.copy-from {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.copy-from .button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  justify-items: start;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  text-align: start;
+}
+
+.copy-from .button .small:first-of-type {
+  grid-row: 2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pass-free {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--good);
 }
 
 /* ---- Premium ---- */
@@ -4123,13 +4190,6 @@ button.song {
 .premium .in-premium .icon,
 .premium .title {
   color: var(--chord);
-}
-
-/* Inside, and not on the border. */
-.card > legend {
-  float: left;
-  margin: 0;
-  padding: 0;
 }
 
 .premium h2 .icon {
@@ -4239,6 +4299,17 @@ button.song {
   padding-inline: var(--space-4);
   background: var(--surface);
   white-space: nowrap;
+}
+
+/* In the corner, so the name and the address have the whole width. */
+.profile-top {
+  position: relative;
+}
+
+.profile-top > .icon-button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
 }
 
 .profile-top > div:not(.photo-box) {

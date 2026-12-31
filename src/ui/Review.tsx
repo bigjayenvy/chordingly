@@ -45,7 +45,7 @@ export function ReviewSongs() {
     await again()
   }
   const page = (children: ReactNode) => (
-    <StepPage title="Songs to approve" intro="Nobody sees these until you say yes." back={() => goTo({ screen: 'account' })}>
+    <StepPage title="To approve" intro="Nobody sees these until you say yes." back={() => goTo({ screen: 'account' })}>
       {children}
     </StepPage>
   )
@@ -75,11 +75,12 @@ export function ReviewSongs() {
           <Decide yes="Keep it up" no="Take it down" onDecide={(decision) => decide(id, decision)} />
         </section>
       ))}
+      {artists.length > 0 && <h2 className="heading">Artist pages</h2>}
       {artists.map(({ id, version, page, update }) => (
         <section key={`${id} ${version}`} className="review step" aria-label={`Page of ${page.name}`}>
           <header>
-            <p className="small muted">{update ? 'New version of an artist page' : 'Artist page'}</p>
-            <h2 className="heading">{page.name}</h2>
+            <h3 className="heading">{page.name}</h3>
+            <p className="small muted">{update ? 'A new version of a page that is already up' : 'A new page'}</p>
           </header>
           {page.photo && <img className="artist-photo" src={`data:image/jpeg;base64,${page.photo}`} alt={`Sent by ${page.name}`} />}
           {page.about && <p className="body">{page.about}</p>}
@@ -100,6 +101,8 @@ export function ReviewSongs() {
         </section>
       ))}
       {waiting.length > 0 && (
+        <section>
+        <h2 className="heading">Songs</h2>
         <ul className="songs">
           {waiting.map(({ id, song, update }) => (
             <li key={id}>
@@ -113,6 +116,7 @@ export function ReviewSongs() {
             </li>
           ))}
         </ul>
+        </section>
       )}
       {stopped.length > 0 && (
         <section className="step">
@@ -143,7 +147,7 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
   const mine = item && reviewed?.id === id && reviewed.version === item.version && reviewed.changed ? reviewed : undefined
   const song = mine?.song ?? item?.song
   const page = (children: ReactNode) => (
-    <StepPage title={song?.title ?? 'Songs to approve'} screen="Song to approve" intro={song ? `Written by ${song.composer}` : ''} back={back}>
+    <StepPage title={song?.title ?? 'To approve'} screen="Song to approve" intro={song ? `Written by ${song.composer}` : ''} back={back}>
       {children}
     </StepPage>
   )

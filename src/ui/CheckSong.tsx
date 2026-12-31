@@ -13,9 +13,6 @@ import { Preview } from './Preview'
 import { StackedLine } from './StackedLine'
 import { WordsEditor } from './WordsEditor'
 
-/** "Verse 2", "Verse 2 and Verse 3", or how many there are. */
-const listOf = (names: string[]) => (names.length > 2 ? `${names.length} parts with the same chords` : names.join(' and '))
-
 const barsText = (bars: number) => `${bars} ${bars === 1 ? 'bar' : 'bars'}`
 
 /** Until the tempo is known, which is the last step. */
@@ -38,8 +35,8 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   const [problem, setProblem] = useState('')
   /** The section that is played, before anything is saved. */
   const [playing, setPlaying] = useState<number>()
-  /** The section whose bars were copied last. */
-  const [copied, setCopied] = useState<number>()
+  /** What is open below a part of the song, or what was just done there. */
+  const [tool, setTool] = useState<{ card: number; kind?: 'copy' | 'delete'; done?: string }>()
   // The line that was just closed gets the focus back.
   const closed = useRef<number>(undefined)
   useEffect(() => {
@@ -361,14 +358,104 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
 
   const notes = startsWithNotes(names)
   const barsIn = (i: number) => names[i]!.lines.map((line) => line.bars ?? usual(line))
-  /** Sections with the same chords as this one, where its lines last another time. */
-  const twins = (i: number) => (i === 0 && notes ? [] : alike(names, i).filter((other) => barsIn(other).join() !== barsIn(i).join()))
-  function copyBars(from: number) {
-    const bars = barsIn(from)
-    const to = new Map(twins(from).flatMap((i) => barRows[i]!.map((row, line) => [row, bars[line]!])))
-    setCopied(from)
-    setRows(rows.map((row, i) => (to.has(i) ? { ...row, bars: to.get(i)! } : row)))
+  /** With a number when another part has the same name, and "this part" for one without. */
+  const labelOf = (i: number) => {
+    const name = cards[i]!.section ? names[i]!.name : 'the first part'
+    const same = names.flatMap((other, n) => (other.name === names[i]!.name ? [n] : []))
+    return same.length > 1 ? `${name} (${same.indexOf(i) + 1} of ${same.length})` : name
   }
+  /** Every other part that has lines. Those with the same chords come first. */
+  const sources = (i: number) => {
+    const twins = alike(names, i)
+    const others = names.flatMap(({ lines }, n) => (n !== i && lines.length && !(n === 0 && notes) ? [n] : []))
+    return [...others.filter((n) => twins.includes(n)), ...others.filter((n) => !twins.includes(n))].map((n) => ({ from: n, twin: twins.includes(n) }))
+  }
+  function copyBars(from: number, to: number) {
+    const bars = barsIn(from)
+    const lines = barRows[to]!
+    const next = new Map(lines.slice(0, bars.length).map((row, line) => [row, bars[line]!]))
+    setRows(rows.map((row, i) => (next.has(i) ? { ...row, bars: next.get(i)! } : row)))
+    const some = lines.length > bars.length ? ` ${labelOf(from)} has ${bars.length === 1 ? 'one line' : `${bars.length} lines`}, so the rest stays as it was.` : ''
+    setTool({ card: to, done: `Copied the bars of ${labelOf(from)}.${some}` })
+  }
+  const startOf = (i: number) => cards[i]?.section?.row ?? (i === 0 ? 0 : rows.length)
+  function openTool(card: number, kind: 'copy' | 'delete') {
+    // An open line is closed first, so the rows stay where they are.
+    if (selected) select()
+    setTool(tool?.card === card && tool.kind === kind ? undefined : { card, kind })
+  }
+  function deleteSection(i: number) {
+    setTool(undefined)
+    setRows(removeRows(rows, startOf(i), startOf(i + 1)))
+  }
+
+  /** For a whole part of the song: its bars, a copy of it, and deleting it. */
+  function sectionTools(i: number) {
+    const own = tool?.card === i ? tool : undefined
+    const name = labelOf(i)
+    const lines = names[i]!.lines.length
+    return (
+      <>
+        <div className="section-tools">
+          {lines > 0 && sources(i).length > 0 && (
+            <button type="button" className="small" aria-label={`Copy bars to ${name}`} aria-expanded={own?.kind === 'copy'} onClick={() => openTool(i, 'copy')}>
+              <Icon name="copy" /> Copy bars
+            </button>
+          )}
+          {cards[i]!.section && lines > 0 && (
+            <button
+              type="button"
+              className="small"
+              aria-label={`Duplicate ${name}`}
+              onClick={() => {
+                setRows(duplicate(rows, startOf(i)).rows)
+                setTool({ card: i, done: `Added a copy of ${names[i]!.name} below.` })
+              }}
+            >
+              <Icon name="plusCircle" /> Duplicate
+            </button>
+          )}
+          {cards.length > 1 && (
+            <button type="button" className="small" aria-label={`Delete ${name}`} aria-expanded={own?.kind === 'delete'} onClick={() => openTool(i, 'delete')}>
+              <Icon name="delete" /> Delete
+            </button>
+          )}
+        </div>
+        {own?.kind === 'copy' && (
+          <div className="copy-from" role="group" aria-label={`Copy bars to ${name}`}>
+            <p className="body muted">Which part has the bars you want in {name}?</p>
+            {sources(i).map(({ from, twin }) => (
+              <button key={from} type="button" className="button label" onClick={() => copyBars(from, i)}>
+                {labelOf(from)}
+                <span className="small muted">{names[from]!.lines.find((line) => line.lyric)?.lyric ?? 'Only chords'}</span>
+                {twin && <span className="chip small">Same chords</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {own?.kind === 'delete' && (
+          <div className="step" role="group" aria-label={`Delete ${name}`}>
+            <p className="body">
+              Delete {name}
+              {lines > 0 && ` and its ${lines === 1 ? 'line' : `${lines} lines`}`}?
+            </p>
+            <div className="controls-main">
+              <button type="button" className="button label" autoFocus onClick={() => setTool(undefined)}>
+                Keep it
+              </button>
+              <button type="button" className="button label danger" onClick={() => deleteSection(i)}>
+                Delete it
+              </button>
+            </div>
+          </div>
+        )}
+        <p role="status" className={own?.done ? 'small muted' : 'visually-hidden'}>
+          {own?.done}
+        </p>
+      </>
+    )
+  }
+
   function deleteNotes() {
     const noteBlocks = blocks.slice(0, blocks.findIndex((block, i) => i > 0 && block.kind === 'section'))
     const gone = noteBlocks.flatMap((block) => (block.kind === 'section' ? block.row : (block.lyrics ?? [])))
@@ -451,24 +538,13 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
             </div>
           )}
           {lines.length > 0 ? (
-            <>
-              <ul className="check-card sheet">{lines}</ul>
-              {twins(i).length > 0 && (
-                <button type="button" className="button label copy-bars" onClick={() => copyBars(i)}>
-                  <Icon name="copy" /> Copy these bars to {listOf(twins(i).map((other) => names[other]!.name))}
-                </button>
-              )}
-              {copied === i && twins(i).length === 0 && (
-                <p role="status" className="small muted">
-                  Copied. The parts with the same chords now have the same bars.
-                </p>
-              )}
-            </>
+            <ul className="check-card sheet">{lines}</ul>
           ) : (
             <p className="body muted">
               {repeated(names, i) ? `Plays ${repeated(names, i)!.name} again.` : 'Nothing under this one, so we skip it.'}
             </p>
           )}
+          {!(i === 0 && notes) && sectionTools(i)}
         </section>
       ))}
       <Problem>{problem}</Problem>

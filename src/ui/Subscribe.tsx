@@ -68,9 +68,36 @@ export const chargeDay = (from = CHARGE_FROM) => day(Date.parse(`${from}T12:00:0
 export const chargeText = (from: string) =>
   `From ${chargeDay(from)}, premium is US$${PRICE.month} a month.`
 
+const Price = () => (
+  <>
+    <p className="pass-head">
+      <span className="label">Premium pass</span>
+      <span className="chip small">1 month, no auto-renew</span>
+    </p>
+    <div>
+      <p className="title">US${PRICE.month} a month</p>
+      <p className="body muted">You pay for one month at a time.</p>
+    </div>
+  </>
+)
+
+/** The price, without a way to pay it. */
+const FreePass = () => (
+  <section className="panel step pass" aria-label="Premium pass">
+    <Price />
+    <p className="pass-free label">
+      <Icon name="gift" /> Free for you right now
+    </p>
+    <div className="pay-with">
+      <PayMarks />
+      <p className="small muted">You can't pay yet, and you don't need to. We'll tell you at least 30 days before that changes.</p>
+    </div>
+  </section>
+)
+
 /** The button to PayPal, and until when someone has paid. */
 export function Subscribe() {
-  const { state, plan, sale, call, refresh } = useAccount()
+  const { state, plan, sale, toReview, call, refresh } = useAccount()
   const [came] = useState(cameFromPayPal)
   // Paying early adds a month, so what counts is that the end has moved.
   const [before] = useState(untilBefore)
@@ -112,7 +139,8 @@ export function Subscribe() {
     }
   }
 
-  if (!plan && !sale) return null
+  // While it is free there is nothing to buy, but people may know what it is worth.
+  if (!plan && !sale) return isFree() && toReview === undefined ? <FreePass /> : null
   const checking = waiting && !arrived
   return (
     <section className="panel step pass" aria-label="Your premium">
@@ -131,14 +159,7 @@ export function Subscribe() {
       {came === 'left' && <p className="body">You left PayPal, so nothing is charged.</p>}
       {sale && !sale.held && !checking && canPayNow(plan, Date.now()) && (
         <>
-          <p className="pass-head">
-            <span className="label">Premium pass</span>
-            <span className="chip small">1 month, no auto-renew</span>
-          </p>
-          <div>
-            <p className="title">US${PRICE.month} a month</p>
-            <p className="body muted">You pay for one month at a time.</p>
-          </div>
+          <Price />
           <button type="button" className="button main label" aria-disabled={busy} onClick={() => void start()}>
             {!busy && <Icon name="lock" />} {busy ? 'One moment…' : `Pay US$${PRICE.month}`}
           </button>

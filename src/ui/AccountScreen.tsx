@@ -103,9 +103,9 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
       {/* Always there for those who approve songs, and for nobody else. */}
       {toReview !== undefined && (
         <section className="part">
-          <h2 className="heading">Songs Submitted by Players</h2>
+          <h2 className="heading">Sent In by Players</h2>
           <div className="panel">
-            <RowLink name="Songs to approve" value={toReview} href={address({ screen: 'review' })} />
+            <RowLink name="Songs and artist pages to approve" value={toReview} href={address({ screen: 'review' })} />
           </div>
         </section>
       )}

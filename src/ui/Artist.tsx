@@ -325,10 +325,11 @@ function ArtistForm({ first, shown, send, remove }: { first?: Artist; /** Approv
         )}
         <div className="controls-main">
           <label className="button label file">
-            <Icon name="camera" /> {photo ? 'Change photo' : 'Add a photo'}
+            <Icon name="camera" /> {photo ? 'Change' : 'Add a photo'}
             <input
               type="file"
               accept="image/*"
+              aria-label={photo ? 'Change photo' : 'Add a photo'}
               onChange={(event) => {
                 void choose(event.target.files?.[0])
                 event.target.value = ''
@@ -336,8 +337,8 @@ function ArtistForm({ first, shown, send, remove }: { first?: Artist; /** Approv
             />
           </label>
           {photo && (
-            <button type="button" className="button label" onClick={() => setPhoto(undefined)}>
-              <Icon name="delete" /> Remove photo
+            <button type="button" className="button label" aria-label="Remove photo" onClick={() => setPhoto(undefined)}>
+              <Icon name="delete" /> Remove
             </button>
           )}
         </div>
@@ -351,8 +352,11 @@ function ArtistForm({ first, shown, send, remove }: { first?: Artist; /** Approv
         </span>
       </label>
       </div>
-      <fieldset className="card step listen-links">
-        <legend className="label">Where can fans find you? (optional)</legend>
+      {/* Not a fieldset: iPhones put its heading on the border. */}
+      <div className="card" role="group" aria-labelledby="find-you">
+        <h2 className="label" id="find-you">
+          Where can fans find you? (optional)
+        </h2>
         {LINKS.map(([service, title, example]) => (
           <TextField
             key={service}
@@ -367,7 +371,7 @@ function ArtistForm({ first, shown, send, remove }: { first?: Artist; /** Approv
             }}
           />
         ))}
-      </fieldset>
+      </div>
       <div className="card">
         <Tick on={agreed} onChange={setAgreed}>
           I am this artist, or I may speak for them, and I may use this photo.

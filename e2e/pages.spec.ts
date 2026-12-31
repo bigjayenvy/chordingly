@@ -57,7 +57,12 @@ test('Home leads to both, also once the app is kept on the device', async ({ pag
   await expect(page.getByText('Chordingly by Big Cave Studios')).toBeVisible()
   await page.getByRole('link', button('Questions')).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Questions and answers')
-  await page.goBack()
+  // An installed app has no Back of its own, so the page brings one.
+  await page.getByRole('link', button('‹ Back')).click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.getByRole('link', button('Questions')).click()
+  await page.getByRole('navigation', { name: 'Back to the app' }).getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
   await page.getByRole('link', button('About')).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('About Chordingly')
 })
