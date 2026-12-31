@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { songKeys } from '../chords/names'
+import { songKeys, transposeSong } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
@@ -12,6 +12,7 @@ import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { whatChanged } from './useLookup'
+import { SongWords } from './SongWords'
 import { useScreen } from './useScreen'
 import { useSongHead } from './useSongHead'
 
@@ -142,6 +143,15 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
       </div>
       {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
+      {/* Only for songs that everyone can open. Search engines read them here too. */}
+      {song.rights !== 'private' && (
+        <section className="song-words sheet" aria-labelledby="song-words">
+          <h2 className="heading" id="song-words">
+            Chords and lyrics
+          </h2>
+          <SongWords song={transposeSong(song, key)} heading="h3" />
+        </section>
+      )}
       {isPublished(song.id) && <ReportSong id={song.id} />}
     </main>
   )

@@ -6,7 +6,7 @@ import { Problem, StepPage, TextField } from './AddSong'
 import { Icon } from './Icon'
 import { Preview } from './Preview'
 import { Again, Tick, toSend, TRY_AGAIN, useAnswer } from './Publish'
-import { StackedLine } from './StackedLine'
+import { SongWords } from './SongWords'
 import { address, goTo } from './useRoute'
 
 /** A song that waits, as the approver has it now. */
@@ -158,17 +158,7 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
         </p>
       )}
       <div className="review-words sheet" role="region" aria-label={`Words and chords of ${song.title}`} tabIndex={0}>
-        {song.sections.map((section, s) => (
-          <div key={s}>
-            <h2 className="label">{section.name}</h2>
-            {section.lines.map((line, i) => (
-              <div key={i}>
-                <StackedLine line={line} index={i} still />
-                {line.tab && <pre className="check-tab small">{line.tab.stave}</pre>}
-              </div>
-            ))}
-          </div>
-        ))}
+        <SongWords song={song} heading="h2" />
       </div>
       <Decide yes="Publish" no="Don't publish" onDecide={decide} />
       {playing && <Preview song={song} onClose={() => setPlaying(false)} />}
