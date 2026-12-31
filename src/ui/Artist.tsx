@@ -19,6 +19,8 @@ import { useScreen } from './useScreen'
 
 const PHOTO_SIZE = 640
 const asImage = (photo: string) => `data:image/jpeg;base64,${photo}`
+/** Milliseconds. Often enough to catch the start of a gig, and light on a phone's data. */
+const LOOK_EVERY = 60_000
 const LISTEN = new Set<string>(SERVICES.map(([service]) => service))
 
 /** The links, those to listen first. Plain ones, as with songs. */
@@ -63,6 +65,20 @@ export function ArtistScreen({ slug }: { slug: string }) {
     }
   }, [slug, turn])
   const found = typeof page === 'object' ? page : undefined
+  const here = found !== undefined
+  // Someone who scanned a poster early waits here for the first song.
+  useEffect(() => {
+    if (!here) return
+    const look = () => {
+      if (document.visibilityState === 'visible') fetchArtist(slug).then(setPage, () => {})
+    }
+    const timer = setInterval(look, LOOK_EVERY)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [slug, here])
   usePageHead(found && { title: artistTitle(found), about: artistDescription(found), path: address({ screen: 'artist', slug }) })
 
   if (!found) {
@@ -92,6 +108,17 @@ export function ArtistScreen({ slug }: { slug: string }) {
         <h1 className="title">{found.name}</h1>
         {found.about && <p className="body muted">{found.about}</p>}
       </header>
+      <div role="status">
+        {found.live && (
+          <section className="publish-card">
+            <h2 className="heading">Playing now</h2>
+            <p className="body muted">Join, and the chords and lyrics move on your phone as they play.</p>
+            <a className="button main label" href={address({ screen: 'join', code: found.live })}>
+              Join
+            </a>
+          </section>
+        )}
+      </div>
       <ArtistLinks links={found.links} />
       <section className="part">
         <h2 className="heading">{shortCount(found.songs.length, 'song')} to play along</h2>
@@ -203,6 +230,9 @@ export function MyArtistPage({ own }: { /** The songs on this device. */ own: So
           <ShareLink title={answer.page?.name ?? ''} text={`${answer.page?.name}: chords and lyrics to play along`} path={address({ screen: 'artist', slug: answer.slug })}>
             Share your page
           </ShareLink>
+          <a className="button label" href={address({ screen: 'poster', slug: answer.slug })}>
+            <Icon name="download" /> Make a gig poster
+          </a>
         </div>
       )}
       <ArtistForm

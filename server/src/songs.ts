@@ -1,6 +1,6 @@
 import { cleanText, LONGEST_REASON, PUBLISHED_ID } from '../../src/published/protocol'
 import { ARTIST_SLUG, isPublicSlug } from '../../src/songs/slug'
-import { answer, refuse, theShelf, type AccountEnv } from './account'
+import { answer, refuse, theShelf, type AccountEnv, theRoom } from './account'
 
 /** Everything under /songs. It is open to everyone, signed in or not. */
 export async function handleSongs(request: Request, env: AccountEnv): Promise<Response> {
@@ -58,5 +58,8 @@ export async function handleArtists(request: Request, env: AccountEnv): Promise<
     return new Response(image, { headers: { 'Content-Type': act === 'photo' ? 'image/jpeg' : 'image/png', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } })
   }
   const page = act ? null : await shelf.artist(slug)
-  return page ? answer(page) : refuse(404, 'Not found')
+  if (!page) return refuse(404, 'Not found')
+  const { live, ...rest } = page
+  // Only while they are there, as a group can end without a word.
+  return answer(live && (await theRoom(env, live).isLed()) ? page : rest)
 }

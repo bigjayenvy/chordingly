@@ -142,7 +142,14 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
           </a>
         )}
       </div>
-      {(song.rights !== 'private' || everyones) && <ShareSong song={song} id={song.rights !== 'private' ? song.id : everyones!} />}
+      {(song.rights !== 'private' || everyones) && (
+        <>
+          <ShareSong song={song} id={song.rights !== 'private' ? song.id : everyones!} />
+          <a className="button label" href={address({ screen: 'story', id: song.rights !== 'private' ? song.id : everyones! })}>
+            <Icon name="camera" /> Make a story picture
+          </a>
+        </>
+      )}
       <ListenOn song={song} />
       {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}

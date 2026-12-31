@@ -3069,6 +3069,28 @@ button.song {
   color: var(--ink);
 }
 
+/* A picture to save, as large as fits with the buttons */
+.picture {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 55vh;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.switch-row .small {
+  display: block;
+}
+
 /* An artist's page */
 .artist-head {
   display: grid;

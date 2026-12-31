@@ -8,7 +8,7 @@ import { cleanText, type Listed } from './protocol'
 export type Artist = { name: string; about: string; links: Links; /** A square JPEG, as text. */ photo?: string }
 
 /** What everyone gets. The photo has an address of its own. */
-export type ArtistPage = Omit<Artist, 'photo'> & { slug: string; hasPhoto: boolean; songs: Listed[] }
+export type ArtistPage = Omit<Artist, 'photo'> & { slug: string; hasPhoto: boolean; songs: Listed[]; /** The code of the group they lead right now, if they show it here. */ live?: string }
 
 /** What the artist sees of their own page. */
 export type MyArtist = { page?: Artist; slug?: string; /** Everyone can open it. */ shown: boolean; waiting: boolean; refused?: string }

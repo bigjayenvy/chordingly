@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import pick from '../../brand/logos/pick-ember.svg'
 import { transposeSong } from '../chords/names'
+import { hasAccounts, useAccount } from '../account/useAccount'
 import { loadProfile } from '../account/useProfile'
 import { NAME_LENGTH, type Shared, type SongRef } from '../group/protocol'
 import { useFollow, type Following } from '../group/useFollow'
-import { joinLink, useGroup } from '../group/useGroup'
+import { joinLink, leading, useGroup } from '../group/useGroup'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
 import { demoSong, librarySongs } from '../songs/library'
@@ -12,11 +13,13 @@ import { describe } from '../songs/sets'
 import { fetchSong, isPublished } from '../published/api'
 import type { Song } from '../songs/types'
 import { readSetting, writeSetting } from '../storage/settings'
+import type { MyArtist } from '../published/artist'
 import { PartOfPremium } from './Premium'
-import { StepPage, TextField } from './AddSong'
+import { Problem, StepPage, TextField } from './AddSong'
 import { ChordPopup } from './ChordPopup'
 import { CopyButton, QrCode } from './QrCode'
 import { PlayerHeader, SongStage } from './SongStage'
+import { useAnswer } from './Publish'
 import { useChordPopup } from './useChordPopup'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
@@ -61,6 +64,7 @@ export function PlayTogether({ about, first, notShared = 0, onStart }: {
               {session.online ? 'They see what you see.' : "If this takes long, check your signal. We'll keep trying."}
             </p>
           </div>
+          {hasAccounts && session.online && <OnMyPage key={session.code} />}
           {notShared > 0 && (
             <p className="body muted">
               {notShared === 1 ? 'One song in this set was' : `${notShared} songs in this set were`} added by you and
@@ -86,6 +90,51 @@ export function PlayTogether({ about, first, notShared = 0, onStart }: {
         </PartOfPremium>
       )}
     </StepPage>
+  )
+}
+
+const ON_MY_PAGE = 'group-on-my-page'
+
+/** For an artist with a page: whoever opens it, such as from a poster, can join. Off until they want it. */
+function OnMyPage() {
+  const { state, call } = useAccount()
+  const { answer } = useAnswer<MyArtist>('/artist', state !== 'out' && state !== 'loading')
+  const [on, setOn] = useState<boolean>()
+  const [failed, setFailed] = useState(false)
+  const shown = answer?.shown
+  useEffect(() => {
+    void readSetting(ON_MY_PAGE).then((kept) => setOn(kept === true))
+  }, [])
+  useEffect(() => {
+    if (!shown || !on) return
+    call('PUT', '/artist/live', leading()).then(
+      () => setFailed(false),
+      () => setFailed(true),
+    )
+  }, [shown, on, call])
+  if (!shown || on === undefined) return null
+  return (
+    <div>
+      <label className="switch-row body">
+        <span>
+          Show on your artist page
+          <span className="small muted">Anyone who opens the page or scans your gig poster can join.</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={on}
+          onChange={({ target: { checked } }) => {
+            setOn(checked)
+            setFailed(false)
+            void writeSetting(ON_MY_PAGE, checked)
+            if (!checked) call('DELETE', '/artist/live').catch(() => setFailed(true))
+          }}
+        />
+      </label>
+      <Problem>{failed && "That didn't work. Check your connection, then turn it off and on again."}</Problem>
+    </div>
   )
 }
 
