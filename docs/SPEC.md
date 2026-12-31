@@ -196,6 +196,9 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 - **Offer:** `Publish song` on a song the player added. It shows who wrote it, which is changed in the song's details and not here, and asks for a composer when there is none. They tick one box about copyright, which is never ticked for them. Needs an account.
 - **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. How a song stands is one line on its page, with `Publish changes` after an edit. The published copy tells its writer to open their own. On a device without that, `Edit it here` makes one from the published version.
+- **Listen on:** the writer can add links to the song on Spotify, Apple Music and YouTube. The app and the server take links to these three only, and leave out what tracks people. They show as plain links, never as a player inside the page.
+- **Share this song** on a public song, and on the writer's own once it is published, opens the phone's way to share, or copies the link.
+- **Picture for links:** the approver's device draws one with the title, the artist and the first chords, and the server keeps it. `/share/<name>.png` gives it to Facebook and others. Included songs have theirs in `public/share/`, made with `scripts/pictures.mjs`. A song without one shows `share.png`.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Share and Play` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
@@ -207,7 +210,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Premium
 
-- **In premium:** sync, publishing a new song, leading `Share and Play`, and more than one set-list. Everything else is free, including following a group. A small crown stands on whatever is part of premium, and screen readers hear `Part of premium`.
+- **In premium:** sync, publishing more than 10 songs (up or waiting, and correcting those is free), leading `Share and Play`, and more than one set-list. Everything else is free, including following a group. A small crown stands on whatever is part of premium, and screen readers hear `Part of premium`.
 - **Free for everyone for now.** `CHARGE_FROM` in `src/premium/limits.ts` is the day that ends, for the app and the server, and empty means no day. Once it is set, Home tells everyone, and a test checks that the terms name the same day. Until PayPal is set up for real money, the server keeps premium free.
 - **Price:** US$9 for one month. No trial, and nothing renews by itself.
 - **Paying** goes through PayPal, on its own page, which shows the form for a card first. The server makes each order with the account number, takes the payment once it is agreed to, and asks PayPal how it stands. Nothing the browser says about a payment counts. A payment that is paid back ends its month. Set up in `docs/payments.md`.

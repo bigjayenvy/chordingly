@@ -8,5 +8,8 @@ export const CHARGE_FROM: string = ''
 /** Noon in London, when it is that day nearly everywhere. */
 export const isFreeOn = (now: number, from = CHARGE_FROM) => !from || now < Date.parse(`${from}T12:00:00Z`)
 
+/** Songs anyone can publish. Those that are up or waiting count, and each can be corrected for free. */
+export const FREE_PUBLISHED = 10
+
 /** Set-lists anyone can make. Sets made before are always kept. */
 export const FREE_SETS = 1

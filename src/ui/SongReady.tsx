@@ -12,6 +12,7 @@ import { Icon, IN_PREMIUM, PremiumMark } from './Icon'
 import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { whatChanged } from './useLookup'
+import { ListenOn, ShareSong } from './ShareSong'
 import { SongWords } from './SongWords'
 import { useScreen } from './useScreen'
 import { useSongHead } from './useSongHead'
@@ -141,6 +142,8 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
           </a>
         )}
       </div>
+      {(song.rights !== 'private' || everyones) && <ShareSong song={song} id={song.rights !== 'private' ? song.id : everyones!} />}
+      <ListenOn song={song} />
       {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
       {/* Only for songs that everyone can open. Search engines read them here too. */}
@@ -167,8 +170,8 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
           <Icon name="edit" /> Edit
         </button>
         {hasAccounts && (
-          <a className="link label" aria-label="Publish song" aria-description={IN_PREMIUM} href={address({ screen: 'publish', id })}>
-            <Icon name="publish" /> Publish <PremiumMark />
+          <a className="link label" aria-label="Publish song" href={address({ screen: 'publish', id })}>
+            <Icon name="publish" /> Publish
           </a>
         )}
         <button className="link label" aria-label="Delete song" onClick={() => setAsking(true)}>

@@ -84,7 +84,7 @@ We may stop someone from publishing if they keep sending songs that aren't their
 
 ## Premium
 
-Sync, publishing, leading a group with Share and Play, and more than one set-list are part of premium. It is free for everyone right now. Before that changes, we will say so in the app at least 30 days ahead. From then on, premium costs US$9 for one month.
+Sync, publishing more than 10 songs, leading a group with Share and Play, and more than one set-list are part of premium. Songs that are up or waiting for approval count, and you can always correct those. It is free for everyone right now. Before that changes, we will say so in the app at least 30 days ahead. From then on, premium costs US$9 for one month.
 
 You pay once for each month. It doesn't renew by itself, and we never charge you again unless you pay again. You can pay for the next month from a week before the end, and it is added to the days you have left.
 

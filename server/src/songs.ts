@@ -19,6 +19,10 @@ export async function handleSongs(request: Request, env: AccountEnv): Promise<Re
     if (!song) return refuse(404, 'Not found')
     return new Response(song, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
   }
+  if (request.method === 'GET' && act === 'picture') {
+    const png = await shelf.picture(id)
+    return png ? new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }) : refuse(404, 'Not found')
+  }
   if (!PUBLISHED_ID.test(id)) return refuse(404, 'Not found')
   if (request.method === 'POST' && act === 'report') {
     const text = await request.text()

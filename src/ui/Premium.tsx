@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { hasAccounts, useAccount } from '../account/useAccount'
-import { CHARGE_FROM } from '../premium/limits'
+import { CHARGE_FROM, FREE_PUBLISHED } from '../premium/limits'
 import { PRICE } from '../premium/plan'
 import { isFree, usePremium } from '../premium/usePremium'
 import { PremiumMark } from './Icon'
@@ -46,9 +46,10 @@ const FREE = [
   'Chord shapes, keys and speed',
   'Pause by itself when you stop playing',
   'One set-list',
+  `Publish your first ${FREE_PUBLISHED} songs`,
   'Songs by other players',
 ]
-const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs you wrote', 'As many set-lists as you like', 'Share and Play: friends see your screen as you play']
+const PREMIUM = ['Sync your songs and sets across your devices', `Publish more than ${FREE_PUBLISHED} songs you wrote`, 'As many set-lists as you like', 'Share and Play: friends see your screen as you play']
 /** Said plainly, so nobody pays for what isn't there yet. */
 const LATER = ['Add songs by playing it']
 

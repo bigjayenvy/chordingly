@@ -11,8 +11,8 @@ import {
   type Unlocks,
   type Wrap,
 } from '../../src/account/protocol'
-import { cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
-import { isFreeOn } from '../../src/premium/limits'
+import { counts, cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
+import { FREE_PUBLISHED, isFreeOn } from '../../src/premium/limits'
 import { canPayNow, planOf, PRICE, type Payment, type Plan } from '../../src/premium/plan'
 import { canSell, isLive, settleOrder, startOrder, type PayPalEnv } from './paypal'
 import { canEmail, cleanEmail, CODE_MINUTES, sendCode, tellAdmin, type EmailEnv } from './email'
@@ -81,6 +81,8 @@ export async function mayLead(env: AccountEnv, token: unknown): Promise<boolean>
   return (await mine.isSignedIn(await digest(secret))) && (rightsOf(env, userId).free || (await hasPaid(env, mine)))
 }
 
+/** A PNG as text, of a size that a phone draws for a link. */
+const isPicture = (text: unknown): text is string => typeof text === 'string' && text.length < 1_000_000 && /^iVBORw0KGgo[\w+/]*={0,2}$/.test(text)
 const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0')
 const isShort = (text: unknown): text is string => typeof text === 'string' && /^[\w-]{1,200}$/.test(text)
 
@@ -171,7 +173,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
   }
   const [, id] = what.match(/^POST \/account\/review\/(pub-[0-9a-f-]{36})$/) ?? []
   if (id && reviewer) {
-    const { version, yes, reason, stop, song } = (await body()) ?? {}
+    const { version, yes, reason, stop, song, picture } = (await body()) ?? {}
     const changed = song === undefined ? undefined : cleanSong(song, id)
     if (song !== undefined && !changed) return refuse(422, 'Not a whole song')
     const why = cleanText(reason, LONGEST_REASON)
@@ -180,12 +182,21 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     else if (version === undefined) await shelf.answerReports(id, yes, why)
     else if (typeof version !== 'number') return refuse(400, 'Not understood')
     else if (!(await shelf.decide(id, version, yes, why, changed))) return refuse(409, 'Changed')
+    if (yes && isPicture(picture)) await shelf.keepPicture(id, picture)
     return answer({})
   }
 
   // A device goes by a scrambled form of the number it gave itself.
   const [, device] = what.match(/^DELETE \/account\/devices\/([0-9a-f]{64})$/) ?? []
   if (device) return answer({ count: await mine.putOut(session, device) })
+
+  const [, pictured] = what.match(/^PUT \/account\/review\/(pub-[0-9a-f-]{36})\/picture$/) ?? []
+  if (pictured && reviewer) {
+    const { picture } = (await body()) ?? {}
+    if (!isPicture(picture)) return refuse(400, 'Not understood')
+    await shelf.keepPicture(pictured, picture)
+    return answer({})
+  }
 
   const [, stopped] = what.match(/^DELETE \/account\/stopped\/([0-9a-f]{64})$/) ?? []
   if (stopped && reviewer) {
@@ -217,7 +228,8 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       // A song that was sent before may always be put right.
       const { songs, stopped } = await shelf.mine(userId)
       if (stopped !== undefined) return refuse(403, 'Stopped')
-      if (!premium && !songs.some((m) => m.source === source)) return refuse(402, 'Premium')
+      const before = songs.find((m) => m.source === source)
+      if (!premium && !(before && counts(before)) && songs.filter(counts).length >= FREE_PUBLISHED) return refuse(402, 'Premium')
       return (await shelf.submit(userId, source, clean)) ? answer({}) : refuse(429, 'Too many')
     }
     case 'GET /account/review':

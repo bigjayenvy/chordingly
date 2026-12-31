@@ -188,7 +188,9 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   }
 
   async function saveChanges(song: Song) {
-    const changed: Song = { ...song, slug: undefined, addedAt: ownSongs.find((s) => s.id === song.id)?.addedAt }
+    // The steps of editing know nothing of these two.
+    const { addedAt, listen } = ownSongs.find((s) => s.id === song.id) ?? {}
+    const changed: Song = { ...song, slug: undefined, addedAt, listen: song.listen ?? listen }
     await saveOwnSong(changed)
     // The tempo just chosen wins over one set while playing.
     await clearTempo(changed.id)
@@ -294,7 +296,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'review') return <ReviewSongs />
   if ((route.screen === 'terms' || route.screen === 'privacy') && showLegal) return <LegalText page={route.screen} />
   if (route.screen === 'premium') return <PremiumPage />
-  if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} />
+  if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} onListen={(listen) => saveChecked({ ...song, listen })} />
   if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
   if (route.screen === 'songs') {
     if (!played || !stars.stars) return null

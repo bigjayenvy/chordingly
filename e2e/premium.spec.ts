@@ -102,7 +102,22 @@ test('without premium, sync and publishing explain themselves', async ({ page, c
   await expect(button(page, 'Turn on sync')).toHaveCount(0)
   await page.goto('/#/songs/own')
   await page.getByRole('link', { name: 'Mine' }).first().click()
+  // Ten songs can be published for free. The eleventh is part of premium.
+  await page.getByRole('button', { name: 'Edit song' }).click()
+  await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Song details' }).click()
+  await page.getByLabel('Composed by').fill('Sam')
+  await button(page, 'Done editing').click()
+  const has = async (count: number) => {
+    const songs = Array.from({ length: count }, (_, i) => ({ source: `my-${i}`, id: i ? `pub-${i}` : undefined, waiting: !i }))
+    await page.route('**/account/published', (route) => route.fulfill({ json: { songs: [...songs, { source: 'my-refused', waiting: false }] }, headers: { 'access-control-allow-origin': '*' } }))
+    await page.reload()
+  }
   await link(page, 'Publish song').click()
+  await has(9)
+  await expect(page.getByText('9 of 10 free songs published')).toBeVisible()
+  await expect(button(page, 'Send for approval')).toBeVisible()
+  await has(10)
+  await expect(page.getByText('10 of 10 free songs published')).toBeVisible()
   await expect(blocked(page)).toBeVisible()
   await expect(button(page, 'Send for approval')).toHaveCount(0)
 })
@@ -154,6 +169,15 @@ test('the server holds the limits by itself', async ({ request }, { project }) =
     title: 'T', composer: 'C', capo: 0, bpm: 90, beatsPerBar: 4, barsPerLine: 4, pickupBeats: 0,
     sections: [{ name: 'Verse', lines: [{ lyric: 'la', chords: [] }] }],
   }
-  const publish = await request.post(`${at}/published`, { headers: mine, data: { source: 'my-1', song, agreed: true } })
-  expect(publish.status()).toBe(402)
+  const publish = async (n: number) =>
+    (await request.post(`${at}/published`, { headers: mine, data: { source: `my-${n}`, song: { ...song, listen: { spotify: 'https://evil.example/x' } }, agreed: true } })).status()
+  const takeBack = (n: number) => request.delete(`${at}/published/my-${n}`, { headers: mine })
+  for (let n = 0; n < 12; n++) await takeBack(n)
+  for (let n = 0; n < 10; n++) expect(await publish(n), `song ${n}`).toBe(200)
+  expect(await publish(10)).toBe(402)
+  // One of the ten can still be corrected, and taking one back makes room.
+  expect(await publish(3)).toBe(200)
+  await takeBack(4)
+  expect(await publish(10)).toBe(200)
+  for (let n = 0; n < 12; n++) await takeBack(n)
 })

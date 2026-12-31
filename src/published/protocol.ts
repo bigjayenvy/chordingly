@@ -1,3 +1,4 @@
+import { cleanListen } from '../songs/listen'
 import { isStave, isTabLine } from '../songs/tab'
 import type { Chord, Line, Section, Song, Tab } from '../songs/types'
 
@@ -21,6 +22,9 @@ export type Mine = {
   refused?: string
 }
 
+/** Takes up one of the free places. One that was turned down doesn't. */
+export const counts = ({ id, waiting }: Pick<Mine, 'id' | 'waiting'>) => id !== undefined || waiting
+
 export type MySongs = {
   songs: Mine[]
   /** Why this player may not publish any more. */
@@ -29,6 +33,8 @@ export type MySongs = {
 
 export type ToReview = {
   waiting: { id: string; version: number; song: Song; update: boolean }[]
+  /** Published songs that links show no picture of yet. */
+  unpictured?: Song[]
   reported: { id: string; title: string; reasons: string[] }[]
   /** Players who may not publish, by account number. */
   stopped: { owner: string; reason: string; titles: string[] }[]
@@ -80,7 +86,7 @@ function cleanLine(raw: unknown): Line | undefined {
 /** Keeps only what a song is made of. Undefined when it isn't one. */
 export function cleanSong(raw: unknown, id: string): Song | undefined {
   if (!raw || typeof raw !== 'object') return undefined
-  const { title, originalArtist, composer, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections } = raw as Record<string, unknown>
+  const { title, originalArtist, composer, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen } = raw as Record<string, unknown>
   const song = { title: cleanText(title, 120), originalArtist: cleanText(originalArtist, 120), composer: cleanText(composer, 120) }
   if (!song.title || !song.composer) return undefined
   if (key !== undefined && (typeof key !== 'string' || !/^[A-G][#b]?m?$/.test(key))) return undefined
@@ -97,6 +103,7 @@ export function cleanSong(raw: unknown, id: string): Song | undefined {
     clean.push({ name: cleanText(name, 60) || 'Song', lines: good as Line[] })
   }
   if (!count) return undefined
+  const links = cleanListen(listen)
   return {
     id,
     title: song.title,
@@ -110,6 +117,7 @@ export function cleanSong(raw: unknown, id: string): Song | undefined {
     barsPerLine,
     pickupBeats,
     sections: clean,
+    ...(links && { listen: links }),
   }
 }
 

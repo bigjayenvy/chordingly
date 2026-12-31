@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
 import { fetchSong, isPublished, report } from '../published/api'
-import { cleanSong, type MySongs } from '../published/protocol'
+import { cleanSong, counts, type MySongs } from '../published/protocol'
+import { FREE_PUBLISHED } from '../premium/limits'
+import { usePremium } from '../premium/usePremium'
+import { cleanLink, cleanListen, SERVICES, type Listen, type Service } from '../songs/listen'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
 import { Icon } from './Icon'
@@ -36,8 +39,8 @@ export function useAnswer<T>(path: string, ready: boolean) {
 
 /** What everyone gets to see of a song. Credits are the writer's to change. */
 export function toSend(song: Song, writer: string) {
-  const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections } = song
-  const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections }
+  const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen } = song
+  const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen }
   return { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
 }
 
@@ -53,7 +56,7 @@ export function isChanged(song: Song, published: Song) {
 const whyNotSent = (error: unknown) => {
   const { status } = error as { status?: number }
   if (status === 403) return "You can't publish songs any more."
-  if (status === 402) return 'Publishing a new song is part of premium.'
+  if (status === 402) return `You've published your ${FREE_PUBLISHED} free songs. Publishing more is part of premium.`
   if (status === 429) return 'You have as many songs waiting as we can take. Try again when some are approved.'
   if (status === 422) {
     return "This song has something we can't publish, such as a very long line or an unclear chord. Edit it and try again."
@@ -179,13 +182,20 @@ export function PublishState({ song, onDevice, onEditHere, onTake }: {
 }
 
 /** Offers one of the player's own songs to everyone. */
-export function PublishSong({ song }: { song: Song }) {
+export function PublishSong({ song, onListen }: {
+  song: Song
+  /** Keeps where the song can be heard with the player's own copy. */
+  onListen: (listen?: Listen) => Promise<void>
+}) {
+  const premium = usePremium()
   const { state, call } = useAccount()
   const signedIn = state !== 'out' && state !== 'loading'
   const { answer, failed, again } = useAnswer<MySongs>('/published', signedIn)
   const mine = answer?.songs.find((m) => m.source === song.id)
   // Part of the song, so it is changed there and not here.
   const writer = song.composer?.trim() ?? ''
+  const [links, setLinks] = useState<Listen>(song.listen ?? {})
+  const [wrong, setWrong] = useState<Service>()
   // Never ticked for them, as only their own tick means anything.
   const [agreed, setAgreed] = useState(false)
   const [problem, setProblem] = useState('')
@@ -252,8 +262,15 @@ export function PublishSong({ song }: { song: Song }) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
+        const bad = SERVICES.find(([service]) => links[service]?.trim() && !cleanLink(service, links[service]))?.[0]
+        setWrong(bad)
+        if (bad) return setProblem('')
         if (!agreed) return setProblem('Tick the box first.')
-        void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
+        const listen = cleanListen(links)
+        void send(async () => {
+          await onListen(listen)
+          await call('POST', '/published', { source: song.id, song: toSend({ ...song, listen }, writer), agreed: true })
+        })
       }}
     >
       <dl className="rows body">
@@ -262,6 +279,22 @@ export function PublishSong({ song }: { song: Song }) {
           <dd>{writer}</dd>
         </div>
       </dl>
+      <fieldset className="step listen-links">
+        <legend className="label">Where can people hear it? (optional)</legend>
+        {SERVICES.map(([service, name, example]) => (
+          <TextField
+            key={service}
+            name={name}
+            placeholder={example}
+            value={links[service] ?? ''}
+            problem={wrong === service ? `That isn't a link to ${name}. Copy it from the song's Share button there.` : undefined}
+            onChange={(link) => {
+              setWrong(undefined)
+              setLinks({ ...links, [service]: link })
+            }}
+          />
+        ))}
+      </fieldset>
       <Tick on={agreed} onChange={setAgreed}>
         Songs you create are stored in your device for personal use. Publishing will make this song public and subject to
         copyright checks. You may proceed if you are a co-writer and have permission from all other contributors; otherwise, your
@@ -275,6 +308,9 @@ export function PublishSong({ song }: { song: Song }) {
     </form>
   )
   const next = writer ? form : noWriter
+  const used = answer.songs.filter(counts).length
+  // One that is up or waiting can always be corrected.
+  const free = premium || (mine && counts(mine)) || used < FREE_PUBLISHED
   return page(
     <>
       <div role="status" className="publish-state">
@@ -301,7 +337,12 @@ export function PublishSong({ song }: { song: Song }) {
           </>
         )}
       </div>
-      {mine ? next : <PartOfPremium why="Show songs you wrote to everyone who uses Chordingly.">{next}</PartOfPremium>}
+      {!premium && (
+        <p className="body muted">
+          {used} of {FREE_PUBLISHED} free songs published
+        </p>
+      )}
+      {free ? next : <PartOfPremium why={`Your first ${FREE_PUBLISHED} published songs are free, and they stay up. Premium lets you publish more.`}>{next}</PartOfPremium>}
       {mine &&
         (sure ? (
           <div className="step" role="group" aria-label="Take it back">
