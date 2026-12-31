@@ -28,7 +28,12 @@ async function addSong(page: Page, title: string) {
 async function send(page: Page, writer = 'Sam Rivera') {
   await link(page, 'Publish song').click()
   await page.getByLabel('Written by').fill(writer)
-  await expect(page.getByRole('checkbox')).toHaveCount(0)
+  // Their own tick, every time.
+  const box = page.getByRole('checkbox', { name: /^Songs you create are stored in your device for personal use/ })
+  await expect(box).not.toBeChecked()
+  await page.getByRole('button', { name: /^Send/ }).click()
+  await expect(page.getByText('Tick the box first.')).toBeVisible()
+  await box.check()
   await page.getByRole('button', { name: /^Send/ }).click()
   await expect(page.getByText('Waiting for approval')).toBeVisible()
 }
@@ -71,10 +76,14 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   await page.getByRole('link', { name: title }).click()
   await expect(page.getByText('Sam Rivera').first()).toBeVisible()
   await expect(button(page, 'Edit song')).toHaveCount(0)
+  // An address that says what it is, for people and for search engines.
+  const itsPage = new URL(page.url()).pathname
+  expect(itsPage).toBe(`/song/chords-lyrics-${title.toLowerCase().replace(' ', '-')}-by-sam-rivera-pub`)
+  await expect(page).toHaveTitle(`${title} chords and lyrics by Sam Rivera | Chordingly`)
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `https://chordingly.com${itsPage}`)
   await button(page, 'Play').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('first-line')).toContainText('Lanterns')
-  const itsPage = new URL(page.url()).hash.replace('play', 'song')
   await page.goto('/')
   await expect(await recentSongs(page)).toContainText(title)
 
@@ -92,7 +101,7 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   await page.getByRole('searchbox').fill(title)
   await expect(page.getByText('Not in your songs yet')).toBeVisible()
   await expect(page.getByText(title)).toHaveCount(0)
-  await page.goto(`/${itsPage}`)
+  await page.goto(itsPage)
   await expect(heading(page)).toHaveText("This song isn't here any more")
   // The writer still has it.
   await writer.goto('/#/songs/own')
@@ -138,7 +147,9 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await link(writer, 'Play together').click()
   await expect(button(writer, 'Make a link')).toBeVisible()
   // On that copy, the writer is shown the way to their own.
+  // By its number too, as in older links.
   await writer.goto(new URL(writer.url()).hash.replace('#/together', '/#/song'))
+  await expect(writer).toHaveURL(/\/song\/chords-lyrics-.*-pub$/)
   await expect(writer.getByText('This is your song')).toBeVisible()
   await link(writer, 'Open your copy').click()
   await expect(state(writer)).toHaveText('Published')

@@ -38,7 +38,8 @@ self.addEventListener('fetch', (event) => {
 async function answer(request) {
   const current = await caches.open(CACHE)
   const saved =
-    request.mode === 'navigate' && new URL(request.url).pathname === '/'
+    // A song's page is the same app. So its address isn't sent once the app is kept.
+    request.mode === 'navigate' && /^\/(song\/[^/]*)?$/.test(new URL(request.url).pathname)
       ? await current.match('/')
       : ((await current.match(request, { ignoreVary: true })) ?? (await caches.match(request, { ignoreVary: true })))
   return saved ?? fetch(request)

@@ -3,7 +3,7 @@ import type { Listed } from '../published/protocol'
 import { searchSongs, webSearchUrl } from '../songs/search'
 import { Icon } from './Icon'
 import { shortCredit } from './SongList'
-import { address } from './useRoute'
+import { address, goTo } from './useRoute'
 
 type Findable = Listed & { chordNames?: string[] }
 
@@ -93,7 +93,7 @@ export function SearchSongs({ songs, query, onQuery, onOpen }: Props) {
           event.preventDefault()
           // Enter opens the best match.
           const first = found[0]
-          if (first) location.hash = address({ screen: 'song', id: first.id })
+          if (first) goTo({ screen: 'song', id: first.id })
           // Nothing to open, so at least put the keyboard away.
           else (document.activeElement as HTMLElement | null)?.blur()
         }}

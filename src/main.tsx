@@ -5,6 +5,7 @@ import './app.css'
 import { takeAnswer } from './account/signIn'
 import { takePayPalReturn } from './premium/comeBack'
 import { App } from './App'
+import { followLinks } from './ui/useRoute'
 import { fitTitles } from './ui/fitTitles'
 import { hasMoved, samePage } from './moved'
 import { Moved } from './ui/Moved'
@@ -23,6 +24,7 @@ const [theme, ownSongs, sets, published] = await Promise.all([loadTheme(), loadO
 applyTheme(theme)
 
 fitTitles()
+followLinks()
 const leaving = hasMoved() && proof === undefined && navigator.onLine
 const nothingHere = !ownSongs.length && !sets.length
 if (leaving && nothingHere) location.replace(samePage())

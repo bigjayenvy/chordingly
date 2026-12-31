@@ -36,6 +36,47 @@ test('Home leads to both, also once the app is kept on the device', async ({ pag
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('About Chordingly')
 })
 
+test('a song has an address that says what it is, and links go on without loading', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => ((window as { here?: boolean }).here = true))
+  await page.getByRole('searchbox').fill('bahay')
+  await page.getByRole('link', { name: /^Bahay Kubo/ }).click()
+  await expect(page).toHaveURL(/\/song\/chords-lyrics-bahay-kubo-by-traditional-philippines-pub$/)
+  await expect(page).toHaveTitle('Bahay Kubo chords and lyrics by Traditional, Philippines | Chordingly')
+  await page.getByRole('button', button('Play')).click()
+  await expect(page.locator('.player')).toBeVisible()
+  await page.goBack()
+  await page.getByRole('button', button('Back')).click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  expect(await page.evaluate(() => (window as { here?: boolean }).here)).toBe(true)
+  // Opened straight, and from an older link.
+  await page.goto('/song/chords-lyrics-bahay-kubo-by-traditional-philippines-pub')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bahay Kubo')
+  await page.goto('/#/song/amazing-grace')
+  await expect(page).toHaveURL(/\/song\/chords-lyrics-amazing-grace-by-[\w-]+-pub$/)
+})
+
+test('two of my songs with one name have addresses of their own, and stay off search engines', async ({ page }) => {
+  const add = async () => {
+    await page.goto('/#/add')
+    await page.locator('textarea').fill('{title: Ewan}\n{artist: Us}\n{tempo: 100}\n[G]Sparks are [D]climbing')
+    for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await page.getByRole('button', button(name)).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ewan')
+    return new URL(page.url()).pathname
+  }
+  const first = await add()
+  expect(first).toMatch(/^\/song\/chords-lyrics-ewan-(by-us-)?per$/)
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex')
+  await expect(page).toHaveTitle('Song ready - Chordingly')
+  const second = await add()
+  expect(second).toMatch(/^\/song\/chords-lyrics-ewan-(by-us-)?\d{17}-per$/)
+  for (const one of [first, second]) {
+    await page.goto(one)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ewan')
+    expect(new URL(page.url()).pathname).toBe(one)
+  }
+})
+
 test('search engines get the same questions that people read', async () => {
   const html = readFileSync('faq.html', 'utf8')
   const plain = (text: string) => text.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')

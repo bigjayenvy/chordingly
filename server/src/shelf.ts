@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { LONGEST_REASON, listed, type Listed, type MySongs, type ToReview } from '../../src/published/protocol'
 import type { Song } from '../../src/songs/types'
+import { INCLUDED, songSlug } from '../../src/songs/slug'
 import { tellAdmin, type EmailEnv } from './email'
 
 // The songs players chose to show to everyone. A song is seen by nobody but
@@ -24,6 +25,8 @@ type Row = {
   shown_at: number
   /** 1 when the approver changed something before showing it. */
   edited: number
+  /** The name in its address. It stays when the title changes, so links go on working. */
+  slug: string | null
 }
 
 type ShelfEnv = EmailEnv & { TEST_SUMMARY_AFTER?: string }
@@ -39,6 +42,11 @@ export class Shelf extends DurableObject<ShelfEnv> {
       version INTEGER NOT NULL, refused TEXT, listed TEXT, shown_at INTEGER NOT NULL DEFAULT 0, UNIQUE (owner, source))`)
     const columns = this.#sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'songs').toArray()
     if (!columns.some(({ name }) => name === 'edited')) this.#sql.exec('ALTER TABLE songs ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
+    if (!columns.some(({ name }) => name === 'slug')) this.#sql.exec('ALTER TABLE songs ADD COLUMN slug TEXT')
+    // Songs from before they had one.
+    for (const row of this.#rows('song IS NOT NULL AND slug IS NULL ORDER BY shown_at')) {
+      this.#sql.exec('UPDATE songs SET slug = ? WHERE id = ?', this.#newSlug(JSON.parse(row.song!) as Song, row.shown_at), row.id)
+    }
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
   }
@@ -66,16 +74,27 @@ export class Shelf extends DurableObject<ShelfEnv> {
   #rows = (where: string, ...values: (string | number)[]) =>
     this.#sql.exec<Row>(`SELECT * FROM songs WHERE ${where}`, ...values).toArray()
 
-  list(): Listed[] {
-    return this.#sql
-      .exec<{ listed: string }>('SELECT listed FROM songs WHERE song IS NOT NULL ORDER BY shown_at DESC LIMIT ?', MOST_LISTED)
-      .toArray()
-      .map((row) => JSON.parse(row.listed) as Listed)
+  /** With the date and time in it when another song has this name. */
+  #newSlug(song: Song, time: number): string {
+    const plain = songSlug(song, 'pub')
+    const taken = (slug: string) => INCLUDED.some((one) => songSlug(one, 'pub') === slug) || this.#rows('slug = ?', slug).length > 0
+    if (!taken(plain)) return plain
+    let at = time
+    while (taken(songSlug(song, 'pub', at))) at++
+    return songSlug(song, 'pub', at)
   }
 
-  /** As text, since it is only passed on. */
+  list(): Listed[] {
+    return this.#sql
+      .exec<{ listed: string; slug: string }>('SELECT listed, slug FROM songs WHERE song IS NOT NULL ORDER BY shown_at DESC LIMIT ?', MOST_LISTED)
+      .toArray()
+      .map((row) => ({ ...(JSON.parse(row.listed) as Listed), slug: row.slug }))
+  }
+
+  /** As text, since it is only passed on. By its id, or the name in its address. */
   read(id: string): string | null {
-    return this.#rows('id = ?', id)[0]?.song ?? null
+    const row = this.#rows('id = ? OR slug = ?', id, id)[0]
+    return row?.song ? JSON.stringify({ ...(JSON.parse(row.song) as Song), slug: row.slug }) : null
   }
 
   report(id: string, reason: string) {
@@ -161,8 +180,9 @@ export class Shelf extends DurableObject<ShelfEnv> {
     if (yes) {
       const text = changed ? JSON.stringify({ ...changed, id }) : row.waiting!
       this.#sql.exec(
-        'UPDATE songs SET song = ?, edited = ?, waiting = NULL, refused = NULL, listed = ?, shown_at = ? WHERE id = ?',
+        'UPDATE songs SET song = ?, slug = ?, edited = ?, waiting = NULL, refused = NULL, listed = ?, shown_at = ? WHERE id = ?',
         text,
+        row.slug ?? this.#newSlug(JSON.parse(text) as Song, Date.now()),
         Number(text !== row.waiting),
         JSON.stringify(listed(JSON.parse(text) as Song)),
         row.shown_at || Date.now(),

@@ -9,7 +9,7 @@ const STAYS = 'stays-here'
 export const hasMoved = () => location.host === OLD && sessionStorage.getItem(STAYS) !== 'yes'
 
 /** The same page at the new address, such as an invitation to a group. */
-export const samePage = () => HOME + location.hash
+export const samePage = () => HOME + location.pathname.slice(1) + location.hash
 
 export function stayHere() {
   sessionStorage.setItem(STAYS, 'yes')

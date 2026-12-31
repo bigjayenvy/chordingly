@@ -40,6 +40,10 @@ export type Song = {
   barsPerLine: number
   pickupBeats: number
   sections: Section[]
+  /** Only on a song by a player: the name in its address, which the server gives it. */
+  slug?: string
+  /** Only on this player's own songs: when it was added. */
+  addedAt?: number
   /** Only on this player's own songs: the title and artist that were looked up, so it happens once. */
   lookedUp?: string
   /** What the player typed, when the lookup knew better. */

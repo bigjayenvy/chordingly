@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// Screens live after the # so the phone's back button works, the site stays
-// static, and song ids are never sent to the server.
+// Screens live after the #, so the site stays static. Only a song's page has an
+// address of its own, /song/..., so that people and search engines can read it.
 
 export type EditStep = 'check' | 'details' | 'tempo'
 export type AddStep = 'paste' | EditStep
@@ -13,15 +13,44 @@ export type SetRoute = { screen: 'set'; setId: string } & (
 /** The lists of songs that have a page. */
 export type SongsList = 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
+const MOVES = ['hashchange', 'popstate', 'moved']
 function subscribe(changed: () => void) {
-  window.addEventListener('hashchange', changed)
-  return () => window.removeEventListener('hashchange', changed)
+  for (const move of MOVES) window.addEventListener(move, changed)
+  return () => {
+    for (const move of MOVES) window.removeEventListener(move, changed)
+  }
+}
+
+/** The names of songs in addresses, by their ids. App keeps them up to date. */
+let names = new Map<string, string>()
+export const nameSongs = (next: Map<string, string>) => void (names = next)
+
+function move(to: string, replace: boolean) {
+  if (new URL(to, location.href).href === location.href) return
+  if (replace) history.replaceState(null, '', to)
+  else history.pushState(null, '', to)
+  window.dispatchEvent(new Event('moved'))
+}
+
+/** Follows links inside the app without loading it again. */
+export function followLinks() {
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href]')
+    if (!link || link.target || link.hasAttribute('download') || link.origin !== location.origin) return
+    if (link.pathname !== '/' && !link.pathname.startsWith('/song/')) return
+    event.preventDefault()
+    move(link.href, false)
+  })
 }
 
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, () => location.hash)
+  const { pathname, hash } = new URL(useSyncExternalStore(subscribe, () => location.href))
+  const [, named] = pathname.match(/^\/song\/([^/]+)$/) ?? []
+  // The name may hold letters that an address can only write in code.
+  if (named && !hash.startsWith('#/')) return { screen: 'song', id: readable(named) }
   const [adding, step = 'paste'] = hash.match(/^#\/add(?:\/(check|details|tempo))?$/) ?? []
   if (adding) return { screen: 'add', step: step as AddStep }
   const [, edited, editStep] = hash.match(/^#\/edit\/([\w-]+)\/(check|details|tempo)$/) ?? []
@@ -49,10 +78,23 @@ export function useRoute(): Route {
     return { screen: 'set', setId, step: setStep === 'songs' || setStep === 'together' || setStep === 'end' ? setStep : 'list' }
   }
   const [, screen, id] = hash.match(/^#\/(song|play|together|publish)\/([\w-]+)$/) ?? []
-  return id ? { screen: screen as 'song' | 'play' | 'together' | 'publish', id } : { screen: 'home' }
+  return id ? ({ screen, id } as Route) : { screen: 'home' }
+}
+
+function readable(text: string) {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
 }
 
 export function address(route: Route) {
+  if (route.screen === 'song') return `/song/${encodeURIComponent(names.get(route.id) ?? route.id)}`
+  return `/${hashOf(route)}`
+}
+
+function hashOf(route: Exclude<Route, { screen: 'song' }>) {
   if (route.screen === 'home') return '#/'
   if (route.screen === 'add') return route.step === 'paste' ? '#/add' : `#/add/${route.step}`
   if (route.screen === 'edit') return `#/edit/${route.id}/${route.step}`
@@ -71,12 +113,12 @@ export function address(route: Route) {
 }
 
 export function goTo(route: Route) {
-  location.hash = address(route)
+  move(address(route), false)
 }
 
 /** Leaves a screen that was opened directly, so there is nothing to go back to. */
 export function replaceWith(route: Route) {
-  location.replace(address(route))
+  move(address(route), true)
 }
 
 /** Leaves a set of steps for good, so the back button doesn't return to them. */

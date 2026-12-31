@@ -13,6 +13,7 @@ import { PublishState, ReportSong } from './Publish'
 import { address } from './useRoute'
 import { whatChanged } from './useLookup'
 import { useScreen } from './useScreen'
+import { useSongHead } from './useSongHead'
 
 /** Only for songs the user added. */
 export type OwnSongActions = {
@@ -37,6 +38,7 @@ type Props = {
 
 export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, onTake, onPlay, onBack }: Props) {
   useScreen('Song ready')
+  useSongHead(song)
   const keys = songKeys(song)
   const key = saved.key && keys.includes(saved.key) ? saved.key : song.key
   const bpm = saved.bpm ?? song.bpm
