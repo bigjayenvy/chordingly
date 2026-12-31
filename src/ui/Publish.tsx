@@ -184,7 +184,8 @@ export function PublishSong({ song }: { song: Song }) {
   const signedIn = state !== 'out' && state !== 'loading'
   const { answer, failed, again } = useAnswer<MySongs>('/published', signedIn)
   const mine = answer?.songs.find((m) => m.source === song.id)
-  const [writer, setWriter] = useState(song.composer ?? '')
+  // Part of the song, so it is changed there and not here.
+  const writer = song.composer?.trim() ?? ''
   // Never ticked for them, as only their own tick means anything.
   const [agreed, setAgreed] = useState(false)
   const [problem, setProblem] = useState('')
@@ -237,18 +238,30 @@ export function PublishSong({ song }: { song: Song }) {
     }
   }
 
+  const noWriter = (
+    <>
+      <p className="body">First add who wrote this song, under Composed by.</p>
+      <a className="button main label" href={address({ screen: 'edit', id: song.id, step: 'details' })}>
+        Add who wrote it
+      </a>
+    </>
+  )
   const form = (
     <form
       className="step"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
-        if (!writer.trim()) return setProblem('Add who wrote the song.')
         if (!agreed) return setProblem('Tick the box first.')
         void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
       }}
     >
-      <TextField name="Written by" placeholder="Your name, or your band's" value={writer} onChange={setWriter} />
+      <dl className="rows body">
+        <div>
+          <dt>Written by</dt>
+          <dd>{writer}</dd>
+        </div>
+      </dl>
       <Tick on={agreed} onChange={setAgreed}>
         Songs you create are stored in your device for personal use. Publishing will make this song public and subject to
         copyright checks. You may proceed if you are a co-writer and have permission from all other contributors; otherwise, your
@@ -261,6 +274,7 @@ export function PublishSong({ song }: { song: Song }) {
       </button>
     </form>
   )
+  const next = writer ? form : noWriter
   return page(
     <>
       <div role="status" className="publish-state">
@@ -287,7 +301,7 @@ export function PublishSong({ song }: { song: Song }) {
           </>
         )}
       </div>
-      {mine ? form : <PartOfPremium why="Show songs you wrote to everyone who uses Chordingly.">{form}</PartOfPremium>}
+      {mine ? next : <PartOfPremium why="Show songs you wrote to everyone who uses Chordingly.">{next}</PartOfPremium>}
       {mine &&
         (sure ? (
           <div className="step" role="group" aria-label="Take it back">

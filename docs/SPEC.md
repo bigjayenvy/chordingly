@@ -193,7 +193,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Publishing original songs
 
-- **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick one box about copyright, which is never ticked for them. Needs an account.
+- **Offer:** `Publish song` on a song the player added. It shows who wrote it, which is changed in the song's details and not here, and asks for a composer when there is none. They tick one box about copyright, which is never ticked for them. Needs an account.
 - **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. How a song stands is one line on its page, with `Publish changes` after an edit. The published copy tells its writer to open their own. On a device without that, `Edit it here` makes one from the published version.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Play together` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
