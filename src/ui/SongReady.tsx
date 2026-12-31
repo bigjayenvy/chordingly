@@ -137,7 +137,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         {canPlayTogether && (canShare(song) || everyones) && (
           // Friends only have the copy that was published, so that is the one to play.
           <a className="button label" aria-description={IN_PREMIUM} href={address({ screen: 'together', id: canShare(song) ? song.id : everyones! })}>
-            <Icon name="together" /> Play together <PremiumMark />
+            <Icon name="together" /> Share and Play <PremiumMark />
           </a>
         )}
       </div>

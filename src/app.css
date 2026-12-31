@@ -827,6 +827,14 @@ h1:focus-visible {
 }
 
 /* Closer to its neighbours, so that Home still fits a screen. */
+.home:has(.more-for-you) {
+  padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
+}
+
+.more-for-you {
+  margin-block: calc(-1 * var(--space-4));
+}
+
 .plan-reminder.notice {
   margin-block: calc(-1 * var(--space-4));
 }

@@ -24,6 +24,8 @@ export const KEY_WAITING = 'key-waiting'
 const TRY_AGAIN = "That didn't work. Check your connection and try again."
 
 type Props = {
+  /** Came here to make an account. */
+  signUp?: boolean
   profile: Profile
   onProfile: (next: Profile) => Promise<void>
   theme: Theme
@@ -39,7 +41,7 @@ type Props = {
 export function AccountScreen(props: Props) {
   const { state } = useAccount()
   // The page is about an account, so that comes first.
-  return hasAccounts && state === 'out' ? <SignIn /> : <AccountPage {...props} />
+  return hasAccounts && state === 'out' ? <SignIn signUp={props.signUp} /> : <AccountPage {...props} />
 }
 
 function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, onRestored }: Props) {

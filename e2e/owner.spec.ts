@@ -133,7 +133,7 @@ test('the song page and the tempo page fit on a phone', async ({ page, isMobile 
     const play = (await button(page, 'Play').boundingBox())!
     expect(play.y + play.height, `Play at ${width}`).toBeLessThanOrEqual(height)
     // On one line, crown and all.
-    expect((await link(page, 'Play together').boundingBox())!.height, `at ${width}`).toBeLessThan(52)
+    expect((await link(page, 'Share and Play').boundingBox())!.height, `at ${width}`).toBeLessThan(52)
   }
 })
 
@@ -198,7 +198,7 @@ test('the web can be asked who composed a song', async ({ page }) => {
 
 test('leading a group is part of premium, and the server says so too', async ({ page, context }, { project }) => {
   await page.goto('/#/song/amazing-grace')
-  await expect(link(page, 'Play together')).toHaveAttribute('aria-description', 'Part of premium')
+  await expect(link(page, 'Share and Play')).toHaveAttribute('aria-description', 'Part of premium')
   await googleSignsIn(context, `free-lead-${project.name}`)
   await page.goto('/#/account')
   await button(page, 'Continue with Google').click()

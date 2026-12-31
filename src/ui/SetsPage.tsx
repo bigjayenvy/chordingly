@@ -34,7 +34,7 @@ export function SetsPage({ sets, theme, onTheme }: { sets: SetList[]; theme: The
         <h1 className="title">Set-lists</h1>
         <p className="body muted">
           Line up your songs for a gig or a show, and play them one after another.
-          {canPlayTogether && ' Share a set with Play together, and your bandmates, other players and even your fans can follow along on their own phones.'}
+          {canPlayTogether && ' With Share and Play, your bandmates, other players and even your fans can follow along on their own phones.'}
         </p>
       </header>
       {sets.length > 0 && <SetLinks sets={sets} />}

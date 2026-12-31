@@ -148,7 +148,7 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await found(writer).click()
   await expect(button(writer, 'Edit song')).toBeVisible()
   // Friends have the copy everyone sees, so that is what is played together.
-  await link(writer, 'Play together').click()
+  await link(writer, 'Share and Play').click()
   await expect(button(writer, 'Make a link')).toBeVisible()
   // On that copy, the writer is shown the way to their own.
   // By its number too, as in older links.
@@ -282,7 +282,7 @@ test('a published song can be played together, put in a set, and reported', asyn
   await page.getByLabel('Name of the set').fill('Friday')
   await button(page, 'Make a new set').click()
   await expect(page.locator('.set-songs a .label')).toHaveText([title])
-  await link(page, 'Play together').click()
+  await link(page, 'Share and Play').click()
   await page.getByLabel('Your name').fill('Sam')
   await button(page, 'Make a link').click()
   await expect(page.getByText('Nobody following yet')).toBeVisible()

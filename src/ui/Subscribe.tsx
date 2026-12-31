@@ -5,6 +5,7 @@ import { CHARGE_FROM } from '../premium/limits'
 import { isFree } from '../premium/usePremium'
 import { canPayNow, PRICE, reminder, type Plan } from '../premium/plan'
 import { Problem } from './AddSong'
+import { PremiumMark } from './Icon'
 import { address } from './useRoute'
 
 const day = (time: number) => new Date(time).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
@@ -25,6 +26,27 @@ export function PlanReminder() {
       {about === 'ends' ? `Your premium ends on ${day(plan.until)}.` : `Your premium ended on ${day(plan.until)}.`}{' '}
       <a href={address({ screen: 'premium' })}>Pay for another month</a>
     </p>
+  )
+}
+
+/** On Home: what there is beyond playing, for whoever doesn't have it yet. */
+export function MoreForYou() {
+  const { state, email, plan, toReview } = useAccount()
+  // Not known for a moment after the app opens.
+  if (!hasAccounts || (state === 'loading' && !email)) return null
+  if (state === 'out') {
+    return (
+      <a className="button label more-for-you" href={address({ screen: 'account', signUp: true })}>
+        Sign Up for more
+      </a>
+    )
+  }
+  // Those who approve songs have premium already.
+  if (toReview !== undefined || plan?.state === 'paid') return null
+  return (
+    <a className="button label more-for-you" href={address({ screen: 'premium' })}>
+      <PremiumMark /> Upgrade to Premium
+    </a>
   )
 }
 

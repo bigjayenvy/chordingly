@@ -151,7 +151,7 @@ test('both examples can be pasted as they are', async ({ page }) => {
 test('asks how the song will be played, and never loses tab silently', async ({ page }) => {
   await page.goto('/#/add')
   await expect(page.getByRole('radio', { name: 'Chords' })).toBeChecked()
-  await expect(page.getByPlaceholder('Paste your song here')).toBeVisible()
+  await expect(page.getByPlaceholder('Paste or type your lyrics and chords here')).toBeVisible()
   const example = page.locator('.example')
   await expect(example).toContainText('I once was lost, but now am found')
   await page.getByRole('radio', { name: 'Tabs' }).check()

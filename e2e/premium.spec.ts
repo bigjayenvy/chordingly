@@ -33,9 +33,23 @@ test('while premium is free, nothing gets in the way', async ({ page }) => {
   await makeSet(page, 'Two')
   await page.goto('/#/new-set')
   await page.goto('/#/premium')
-  await expect(page.getByText('Free for everyone right now.')).toBeVisible()
+  await expect(page.getByText(/free for everyone right now/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Always free' })).toBeVisible()
   await check(page, 'premium')
+})
+
+test('Home offers an account, and then premium, to whoever has neither', async ({ page, context }) => {
+  await page.goto('/')
+  await expect(link(page, 'Upgrade to Premium')).toHaveCount(0)
+  await link(page, 'Sign Up for more').click()
+  await expect(page.getByRole('radio', { name: 'Sign up' })).toBeChecked()
+  await googleSignsIn(context, randomUUID())
+  await button(page, 'Continue with Google').click()
+  await expect(page.locator('.email')).toBeVisible()
+  await page.goto('/#/')
+  await expect(link(page, 'Sign Up for more')).toHaveCount(0)
+  await link(page, 'Upgrade to Premium').click()
+  await expect(page.getByText(/free for everyone right now/)).toBeVisible()
 })
 
 test('whoever approves songs has premium, and their account says so', async ({ page, context }) => {
@@ -47,6 +61,7 @@ test('whoever approves songs has premium, and their account says so', async ({ p
   // So there is nothing to buy, and nothing changes for them.
   await expect(page.getByRole('button', { name: /Pay/ })).toHaveCount(0)
   await page.goto('/#/')
+  await expect(link(page, 'Upgrade to Premium')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 }).or(page.getByRole('searchbox')).first()).toBeVisible()
   await expect(page.getByRole('note')).toHaveCount(0)
 })
