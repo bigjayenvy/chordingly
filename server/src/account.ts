@@ -11,6 +11,7 @@ import {
   type Unlocks,
   type Wrap,
 } from '../../src/account/protocol'
+import { cleanArtist } from '../../src/published/artist'
 import { counts, cleanSong, cleanText, LONGEST_REASON } from '../../src/published/protocol'
 import { FREE_PUBLISHED, isFreeOn } from '../../src/premium/limits'
 import { canPayNow, planOf, PRICE, type Payment, type Plan } from '../../src/premium/plan'
@@ -198,6 +199,14 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
     return answer({})
   }
 
+  const [, artist] = what.match(/^POST \/account\/review-artist\/([0-9a-f-]{36})$/) ?? []
+  if (artist && reviewer) {
+    const { version, yes, reason, picture } = (await body()) ?? {}
+    const why = cleanText(reason, LONGEST_REASON)
+    if (typeof version !== 'number' || typeof yes !== 'boolean' || (!yes && !why)) return refuse(400, 'Not understood')
+    return (await shelf.decideArtist(artist, version, yes, why, isPicture(picture) ? picture : undefined)) ? answer({}) : refuse(409, 'Changed')
+  }
+
   const [, stopped] = what.match(/^DELETE \/account\/stopped\/([0-9a-f]{64})$/) ?? []
   if (stopped && reviewer) {
     await shelf.letPublish(stopped)
@@ -232,6 +241,23 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       if (!premium && !(before && counts(before)) && songs.filter(counts).length >= FREE_PUBLISHED) return refuse(402, 'Premium')
       return (await shelf.submit(userId, source, clean)) ? answer({}) : refuse(429, 'Too many')
     }
+    case 'GET /account/artist':
+      return answer(await shelf.myArtist(userId))
+    case 'PUT /account/artist': {
+      const { page, agreed } = (await body()) ?? {}
+      if (agreed !== true) return refuse(400, 'Not understood')
+      const clean = cleanArtist(page)
+      if (!clean) return refuse(422, 'Not a whole page')
+      const { songs, stopped } = await shelf.mine(userId)
+      if (stopped !== undefined) return refuse(403, 'Stopped')
+      // A page without songs is of no use to anyone.
+      if (!songs.some(counts)) return refuse(409, 'No songs')
+      await shelf.submitArtist(userId, clean)
+      return answer({})
+    }
+    case 'DELETE /account/artist':
+      await shelf.removeArtist(userId)
+      return answer({})
     case 'GET /account/review':
       return reviewer ? answer(await shelf.toReview()) : refuse(404, 'Not found')
     case 'PUT /account/device': {
@@ -348,6 +374,7 @@ export async function handleAccount(request: Request, env: AccountEnv): Promise<
       return answer({})
     case 'DELETE /account':
       await shelf.takeBack(userId)
+      await shelf.removeArtist(userId)
       for (const way of await mine.ways()) await door(env, way).deleteAll()
       await mine.deleteAll()
       return answer({})

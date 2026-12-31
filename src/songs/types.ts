@@ -46,6 +46,8 @@ export type Song = {
   listen?: Listen
   /** Only on a song by a player: the name in its address, which the server gives it. */
   slug?: string
+  /** Only on a song by a player who has a page: the name in its address. */
+  artist?: string
   /** Only on this player's own songs: when it was added. */
   addedAt?: number
   /** Only on this player's own songs: the title and artist that were looked up, so it happens once. */

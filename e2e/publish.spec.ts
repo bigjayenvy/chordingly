@@ -283,6 +283,93 @@ test('a published song says where to hear it, can be shared, and has a picture f
   for (const p of [writer, owner]) await p.context().close()
 })
 
+test('a band gets a page of its own, once it is approved', async ({ page, browser, request }) => {
+  test.slow()
+  const [title, band] = [newTitle(), `Band ${randomUUID().slice(0, 8)}`]
+  const writer = await signedIn(browser, randomUUID())
+  const mine = async () => {
+    await writer.goto('/#/account')
+    await writer.getByRole('link', { name: 'Artist page' }).click()
+  }
+  const send = async () => {
+    await writer.getByRole('checkbox').check()
+    await button(writer, 'Send for approval').click()
+  }
+  await mine()
+  await writer.getByLabel('Artist or band').fill(band)
+  await writer.getByLabel('About you (optional)').fill('Songs from the garage.')
+  await writer.getByLabel('Instagram').fill('https://example.com/us')
+  await button(writer, 'Send for approval').click()
+  await expect(writer.getByText("That isn't a link to Instagram.")).toBeVisible()
+  await writer.getByLabel('Instagram').fill('https://www.instagram.com/us?igsh=follows')
+  await button(writer, 'Send for approval').click()
+  await expect(writer.getByText('Tick the box first.')).toBeVisible()
+  await send()
+  // Without a song there is nothing to show.
+  await expect(writer.getByText('Publish a song first')).toBeVisible()
+
+  await addSong(writer, title)
+  await link(writer, 'Publish song').click()
+  await writer.getByRole('checkbox').check()
+  await button(writer, 'Send for approval').click()
+  await expect(writer.getByText('Waiting for approval')).toBeVisible()
+  await mine()
+  await writer.getByLabel('Artist or band').fill(band)
+  await writer.getByLabel('About you (optional)').fill('Songs from the garage.')
+  await writer.getByLabel('Instagram').fill('https://www.instagram.com/us?igsh=follows')
+  await writer.getByLabel('Spotify').fill('https://open.spotify.com/artist/1')
+  await writer.locator('input[type=file]').setInputFiles('public/icon-512.png')
+  await expect(writer.getByAltText('Your photo')).toBeVisible()
+  await send()
+  await expect(writer.getByText('Nobody else can see it yet.')).toBeVisible()
+  const slug = band.toLowerCase().replace(' ', '-')
+  await page.goto(`/artist/${slug}`)
+  await expect(heading(page)).toHaveText('No artist here')
+
+  const owner = await signedIn(browser, REVIEWER)
+  await (await review(owner, title)).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(card(owner, title)).toHaveCount(0)
+  const waiting = card(owner, `Page of ${band}`)
+  await expect(waiting).toContainText('Songs from the garage.')
+  await expect(waiting.getByRole('img')).toBeVisible()
+  await waiting.getByRole('button', { name: 'Show this page' }).click()
+  await expect(waiting).toHaveCount(0)
+
+  // A fan opens it from a bio, and gets to a song and back.
+  await page.reload()
+  await expect(heading(page)).toHaveText(band)
+  await expect(page).toHaveTitle(`${band}: chords and lyrics to play along | Chordingly`)
+  await expect(link(page, 'Instagram')).toHaveAttribute('href', 'https://www.instagram.com/us')
+  await expect.poll(() => page.locator('.artist-photo').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640)
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await page.getByRole('link', { name: title }).click()
+  await expect(heading(page)).toHaveText(title)
+  await link(page, 'Sam Rivera').click()
+  await expect(page).toHaveURL(new RegExp(`/artist/${slug}$`))
+  const at = `http://localhost:8787/artists/${slug}`
+  const headers = { Origin: 'http://localhost:4173' }
+  expect((await request.get(`${at}/photo`, { headers })).headers()['content-type']).toBe('image/jpeg')
+  expect((await request.get(`${at}/picture`, { headers })).headers()['content-type']).toBe('image/png')
+  // Nothing in what everyone gets says whose account it is.
+  expect(Object.keys(await (await request.get(at, { headers })).json()).sort()).toEqual(['about', 'hasPhoto', 'links', 'name', 'slug', 'songs'])
+
+  // A change waits, and the page stays as it was. Taking it down is at once.
+  await mine()
+  await expect(link(writer, 'Open your page')).toBeVisible()
+  await writer.getByLabel('About you (optional)').fill('Something else.')
+  await send()
+  await expect(writer.getByText('Your page stays as it was until then.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Songs from the garage.')).toBeVisible()
+  await button(writer, 'Take the page down').click()
+  await button(writer, 'Take it down').click()
+  await expect(link(writer, 'Open your page')).toHaveCount(0)
+  await page.reload()
+  await expect(heading(page)).toHaveText('No artist here')
+  for (const p of [writer, owner]) await p.context().close()
+})
+
 test('a song without a composer asks for one before it can be sent', async ({ browser }) => {
   const title = newTitle()
   const writer = await signedIn(browser, randomUUID())

@@ -1,0 +1,302 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { useAccount } from '../account/useAccount'
+import { readPhoto } from '../account/useProfile'
+import { artistPhoto, fetchArtist } from '../published/api'
+import { LONGEST_ABOUT, LONGEST_ARTIST, type Artist, type ArtistPage, type MyArtist } from '../published/artist'
+import { cleanLink, LINKS, SERVICES, type Links, type Service } from '../songs/listen'
+import { artistDescription, artistTitle } from '../songs/about'
+import { Problem, StepPage, TextField } from './AddSong'
+import { Icon } from './Icon'
+import { Again, Tick, useAnswer } from './Publish'
+import { ShareLink } from './ShareSong'
+import { some as shortCount } from './SongFile'
+import { usePageHead } from './useSongHead'
+import { address, goTo } from './useRoute'
+import { useScreen } from './useScreen'
+
+const PHOTO_SIZE = 640
+const asImage = (photo: string) => `data:image/jpeg;base64,${photo}`
+const LISTEN = new Set<string>(SERVICES.map(([service]) => service))
+
+/** The links, those to listen first. Plain ones, as with songs. */
+export function ArtistLinks({ links }: { links: Links }) {
+  const part = (heading: string, listen: boolean) => {
+    const some = LINKS.filter(([service]) => links[service] && LISTEN.has(service) === listen)
+    if (!some.length) return null
+    return (
+      <section className="listen-on" aria-label={heading}>
+        <h2 className="label">{heading}</h2>
+        <div className="controls-main">
+          {some.map(([service, name]) => (
+            <a key={service} className="button label" href={links[service]} target="_blank" rel="noopener noreferrer">
+              {name}
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+  return (
+    <>
+      {part('Listen on', true)}
+      {part('Follow on', false)}
+    </>
+  )
+}
+
+/** What fans see: /artist/inflo. */
+export function ArtistScreen({ slug }: { slug: string }) {
+  const [page, setPage] = useState<ArtistPage | 'gone' | 'unreachable'>()
+  const [turn, setTurn] = useState(0)
+  useScreen('Artist')
+  useEffect(() => {
+    let current = true
+    fetchArtist(slug).then(
+      (found) => current && setPage(found),
+      () => current && setPage('unreachable'),
+    )
+    return () => {
+      current = false
+    }
+  }, [slug, turn])
+  const found = typeof page === 'object' ? page : undefined
+  usePageHead(found && { title: artistTitle(found), about: artistDescription(found), path: address({ screen: 'artist', slug }) })
+
+  if (!found) {
+    return (
+      <StepPage
+        title={page === 'gone' ? 'No artist here' : page ? "We can't reach this page" : 'One moment…'}
+        screen="Artist"
+        intro={page === 'gone' ? 'This page may have been taken down, or the link has a slip in it.' : page ? 'Check your connection and try again.' : ''}
+        back={() => goTo({ screen: 'home' })}
+      >
+        {page === 'unreachable' && (
+          <button type="button" className="button main label" onClick={() => setTurn(turn + 1)}>
+            Try again
+          </button>
+        )}
+      </StepPage>
+    )
+  }
+  return (
+    <main className="page ready artist-page">
+      <button type="button" className="link label back" onClick={() => (history.length > 1 ? history.back() : goTo({ screen: 'home' }))}>
+        Back
+      </button>
+      <header className="artist-head">
+        {/* The server answers only our own sites, and a plain picture doesn't say where it is shown. */}
+        {found.hasPhoto && <img className="artist-photo" crossOrigin="anonymous" src={artistPhoto(slug)} alt="" />}
+        <h1 className="title">{found.name}</h1>
+        {found.about && <p className="body muted">{found.about}</p>}
+      </header>
+      <ArtistLinks links={found.links} />
+      <section className="part">
+        <h2 className="heading">{shortCount(found.songs.length, 'song')} to play along</h2>
+        <ul className="songs">
+          {found.songs.map((song) => (
+            <li key={song.id}>
+              <a className="song" href={address({ screen: 'song', id: song.slug ?? song.id })}>
+                <span className="label">{song.title}</span>
+                <span className="small muted song-credit">{shortCount(song.chords, 'chord')}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <ShareLink title={found.name} text={`${found.name}: chords and lyrics to play along`} path={address({ screen: 'artist', slug })}>
+        Share this page
+      </ShareLink>
+      <p className="small muted">
+        Is this page pretending to be someone? <a href="mailto:admin@bigcavestudios.com">Tell us</a>.
+      </p>
+    </main>
+  )
+}
+
+const whyNotSent = (error: unknown) => {
+  const { status } = error as { status?: number }
+  if (status === 403) return "You can't publish any more."
+  if (status === 409) return 'Publish a song first, so there is something on your page.'
+  return "That didn't work. Check your connection and try again."
+}
+
+/** Where the artist makes their page. */
+export function MyArtistPage() {
+  const { state, call } = useAccount()
+  const signedIn = state !== 'out' && state !== 'loading'
+  const { answer, failed, again } = useAnswer<MyArtist>('/artist', signedIn)
+  const back = () => goTo({ screen: 'account' })
+  const page = (children: ReactNode) => (
+    <StepPage title="Your artist page" intro="One link for your bio, with all your published songs." back={back}>
+      {children}
+    </StepPage>
+  )
+  if (state === 'out') {
+    return page(
+      <a className="button main label" href={address({ screen: 'account' })}>
+        Sign in first
+      </a>,
+    )
+  }
+  if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
+  return page(
+    <>
+      <div role="status" className="publish-state">
+        {answer.waiting && (
+          <>
+            <h2 className="heading">Waiting for approval</h2>
+            <p className="body muted">{answer.shown ? 'Your page stays as it was until then.' : 'Nobody else can see it yet.'}</p>
+          </>
+        )}
+        {answer.refused && (
+          <>
+            <h2 className="heading">We couldn't show this one</h2>
+            <p className="body">{answer.refused}</p>
+          </>
+        )}
+      </div>
+      {answer.shown && answer.slug && (
+        <div className="step">
+          <a className="button label" href={address({ screen: 'artist', slug: answer.slug })}>
+            <Icon name="view" /> Open your page
+          </a>
+          <ShareLink title={answer.page?.name ?? ''} text={`${answer.page?.name}: chords and lyrics to play along`} path={address({ screen: 'artist', slug: answer.slug })}>
+            Share your page
+          </ShareLink>
+        </div>
+      )}
+      <ArtistForm
+        // Starts over with what the server has now.
+        key={JSON.stringify([answer.waiting, answer.shown, answer.refused])}
+        first={answer.page}
+        send={async (next) => {
+          await call('PUT', '/artist', { page: next, agreed: true })
+          await again()
+        }}
+        remove={
+          answer.page &&
+          (async () => {
+            await call('DELETE', '/artist')
+            await again()
+          })
+        }
+      />
+    </>,
+  )
+}
+
+function ArtistForm({ first, send, remove }: { first?: Artist; send: (next: Artist) => Promise<void>; remove?: () => Promise<void> }) {
+  const [name, setName] = useState(first?.name ?? '')
+  const [about, setAbout] = useState(first?.about ?? '')
+  const [links, setLinks] = useState<Links>(first?.links ?? {})
+  const [photo, setPhoto] = useState(first?.photo)
+  const [agreed, setAgreed] = useState(false)
+  const [wrong, setWrong] = useState<Service>()
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [sure, setSure] = useState(false)
+  const run = (work: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    setProblem('')
+    work()
+      .catch((error) => setProblem(whyNotSent(error)))
+      .finally(() => setBusy(false))
+  }
+  async function choose(file?: File) {
+    if (!file) return
+    setProblem('')
+    const next = await readPhoto(file, PHOTO_SIZE).catch(() => undefined)
+    if (!next) return setProblem("We can't read that picture. Try another one, such as a JPEG or PNG.")
+    setPhoto(next.split(',')[1])
+  }
+  return (
+    <form
+      className="step"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        const bad = LINKS.find(([service]) => links[service]?.trim() && !cleanLink(service, links[service]))?.[0]
+        setWrong(bad)
+        if (!name.trim()) return setProblem('Add the name of the artist or band.')
+        if (bad) return setProblem('')
+        if (!agreed) return setProblem('Tick the box first.')
+        run(() => send({ name: name.trim(), about: about.trim(), links, ...(photo && { photo }) }))
+      }}
+    >
+      <div className="artist-photo-choice">
+        {photo ? (
+          <img className="artist-photo" src={asImage(photo)} alt="Your photo" />
+        ) : (
+          <span className="artist-photo empty">
+            <Icon name="person" />
+          </span>
+        )}
+        <div className="controls-main">
+          <label className="button label file">
+            <Icon name="camera" /> {photo ? 'Change photo' : 'Add a photo'}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(event) => {
+                void choose(event.target.files?.[0])
+                event.target.value = ''
+              }}
+            />
+          </label>
+          {photo && (
+            <button type="button" className="button label" onClick={() => setPhoto(undefined)}>
+              Remove photo
+            </button>
+          )}
+        </div>
+      </div>
+      <TextField name="Artist or band" placeholder="Such as The Embers" value={name} onChange={(next) => setName(next.slice(0, LONGEST_ARTIST))} />
+      <label className="body">
+        <span className="label">About you (optional)</span>
+        <textarea className="field body" rows={4} maxLength={LONGEST_ABOUT} value={about} onChange={(event) => setAbout(event.target.value)} />
+      </label>
+      <fieldset className="step listen-links">
+        <legend className="label">Where can fans find you? (optional)</legend>
+        {LINKS.map(([service, title, example]) => (
+          <TextField
+            key={service}
+            name={title}
+            placeholder={example}
+            value={links[service] ?? ''}
+            problem={wrong === service ? `That isn't a link to ${title}. Copy it from your page there.` : undefined}
+            onChange={(link) => {
+              setWrong(undefined)
+              setLinks({ ...links, [service]: link })
+            }}
+          />
+        ))}
+      </fieldset>
+      <Tick on={agreed} onChange={setAgreed}>
+        I am this artist, or I may speak for them, and I may use this photo.
+      </Tick>
+      <Problem>{problem}</Problem>
+      <button className="button main label" aria-disabled={busy}>
+        {busy ? 'One moment…' : 'Send for approval'}
+      </button>
+      {remove &&
+        (sure ? (
+          <div className="step" role="group" aria-label="Take the page down">
+            <p className="body">Take your page down? Your songs stay up.</p>
+            <div className="controls-main">
+              <button type="button" className="button label" autoFocus onClick={() => setSure(false)}>
+                Cancel
+              </button>
+              <button type="button" className="button label" onClick={() => run(remove)}>
+                Take it down
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="link label back" onClick={() => setSure(true)}>
+            Take the page down
+          </button>
+        ))}
+    </form>
+  )
+}

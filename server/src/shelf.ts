@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers'
 import { LONGEST_REASON, listed, type Listed, type MySongs, type ToReview } from '../../src/published/protocol'
 import type { Song } from '../../src/songs/types'
-import { INCLUDED, songSlug } from '../../src/songs/slug'
+import type { Artist, ArtistPage, MyArtist } from '../../src/published/artist'
+import { artistSlug, INCLUDED, songSlug } from '../../src/songs/slug'
 import { tellAdmin, type EmailEnv } from './email'
 
 // The songs players chose to show to everyone. A song is seen by nobody but
@@ -29,7 +30,19 @@ type Row = {
   slug: string | null
 }
 
+type ArtistRow = {
+  id: string
+  owner: string
+  /** Given at the first approval. It stays when the name changes. */
+  slug: string | null
+  page: string | null
+  waiting: string | null
+  version: number
+  refused: string | null
+}
+
 type ShelfEnv = EmailEnv & { TEST_SUMMARY_AFTER?: string }
+const toBytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 type SignUps = Record<string, number>
 
 export class Shelf extends DurableObject<ShelfEnv> {
@@ -47,6 +60,9 @@ export class Shelf extends DurableObject<ShelfEnv> {
     for (const row of this.#rows('song IS NOT NULL AND slug IS NULL ORDER BY shown_at')) {
       this.#sql.exec('UPDATE songs SET slug = ? WHERE id = ?', this.#newSlug(JSON.parse(row.song!) as Song, row.shown_at), row.id)
     }
+    this.#sql.exec(`CREATE TABLE IF NOT EXISTS artists (
+      owner TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, slug TEXT UNIQUE, page TEXT, waiting TEXT,
+      version INTEGER NOT NULL, refused TEXT, picture BLOB)`)
     this.#sql.exec('CREATE TABLE IF NOT EXISTS pictures (song TEXT PRIMARY KEY, png BLOB NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS reports (song TEXT NOT NULL, reason TEXT NOT NULL, at INTEGER NOT NULL)')
     this.#sql.exec('CREATE TABLE IF NOT EXISTS stopped (owner TEXT PRIMARY KEY, reason TEXT NOT NULL, titles TEXT NOT NULL, at INTEGER NOT NULL)')
@@ -95,7 +111,80 @@ export class Shelf extends DurableObject<ShelfEnv> {
   /** As text, since it is only passed on. By its id, or the name in its address. */
   read(id: string): string | null {
     const row = this.#rows('id = ? OR slug = ?', id, id)[0]
-    return row?.song ? JSON.stringify({ ...(JSON.parse(row.song) as Song), slug: row.slug }) : null
+    if (!row?.song) return null
+    const artist = this.#artists('owner = ? AND page IS NOT NULL', row.owner)[0]?.slug
+    return JSON.stringify({ ...(JSON.parse(row.song) as Song), slug: row.slug, ...(artist && { artist }) })
+  }
+
+  // ---- Artists' pages
+
+  #artists = (where: string, ...values: (string | number)[]) =>
+    this.#sql
+      .exec<ArtistRow>(`SELECT id, owner, slug, page, waiting, version, refused FROM artists WHERE ${where}`, ...values)
+      .toArray()
+
+  artist(slug: string): ArtistPage | null {
+    const row = this.#artists('slug = ? AND page IS NOT NULL', slug)[0]
+    if (!row) return null
+    const { photo, ...page } = JSON.parse(row.page!) as Artist
+    const songs = this.#rows('owner = ? AND song IS NOT NULL ORDER BY shown_at DESC', row.owner)
+    return { ...page, slug, hasPhoto: photo !== undefined, songs: songs.map((song) => ({ ...(JSON.parse(song.listed!) as Listed), slug: song.slug! })) }
+  }
+
+  artistPhoto(slug: string): ArrayBuffer | null {
+    const row = this.#artists('slug = ? AND page IS NOT NULL', slug)[0]
+    const photo = row && (JSON.parse(row.page!) as Artist).photo
+    return photo ? toBytes(photo).buffer : null
+  }
+
+  artistPicture(slug: string): ArrayBuffer | null {
+    return this.#sql.exec<{ picture: ArrayBuffer | null }>('SELECT picture FROM artists WHERE slug = ? AND page IS NOT NULL', slug).toArray()[0]?.picture ?? null
+  }
+
+  artistSlugs(): string[] {
+    return this.#artists('page IS NOT NULL').flatMap(({ slug }) => slug ?? [])
+  }
+
+  myArtist(owner: string): MyArtist {
+    const row = this.#artists('owner = ?', owner)[0]
+    if (!row) return { shown: false, waiting: false }
+    const page = row.waiting ?? row.page
+    return {
+      ...(page && { page: JSON.parse(page) as Artist }),
+      ...(row.slug && { slug: row.slug }),
+      shown: row.page !== null,
+      waiting: row.waiting !== null,
+      ...(row.refused && { refused: row.refused }),
+    }
+  }
+
+  submitArtist(owner: string, page: Artist) {
+    const old = this.#artists('owner = ?', owner)[0]
+    const version = Math.max(Date.now(), (old?.version ?? 0) + 1)
+    if (old) this.#sql.exec('UPDATE artists SET waiting = ?, version = ?, refused = NULL WHERE owner = ?', JSON.stringify(page), version, owner)
+    else this.#sql.exec('INSERT INTO artists (owner, id, waiting, version) VALUES (?, ?, ?, ?)', owner, crypto.randomUUID(), JSON.stringify(page), version)
+  }
+
+  removeArtist(owner: string) {
+    this.#sql.exec('DELETE FROM artists WHERE owner = ?', owner)
+  }
+
+  /** False when the artist sent something newer, or took it back. */
+  decideArtist(id: string, version: number, yes: boolean, reason: string, picture?: string): boolean {
+    const row = this.#artists('id = ? AND version = ? AND waiting IS NOT NULL', id, version)[0]
+    if (!row) return false
+    if (!yes) {
+      this.#sql.exec('UPDATE artists SET waiting = NULL, refused = ? WHERE id = ?', reason, id)
+      return true
+    }
+    let slug = row.slug
+    const { name } = JSON.parse(row.waiting!) as Artist
+    for (let count = 1; !slug; count++) {
+      const wanted = artistSlug(name, count)
+      if (!this.#artists('slug = ?', wanted).length) slug = wanted
+    }
+    this.#sql.exec('UPDATE artists SET page = waiting, waiting = NULL, refused = NULL, slug = ?, picture = ? WHERE id = ?', slug, picture ? toBytes(picture) : null, id)
+    return true
   }
 
   /** What a link to the song shows. By its id, or the name in its address. */
@@ -106,7 +195,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
 
   keepPicture(id: string, text: string) {
     if (!this.read(id)) return
-    this.#sql.exec('INSERT OR REPLACE INTO pictures (song, png) VALUES (?, ?)', id, Uint8Array.from(atob(text), (c) => c.charCodeAt(0)))
+    this.#sql.exec('INSERT OR REPLACE INTO pictures (song, png) VALUES (?, ?)', id, toBytes(text))
   }
 
   report(id: string, reason: string) {
@@ -160,7 +249,8 @@ export class Shelf extends DurableObject<ShelfEnv> {
   }
 
   waitingCount(): number {
-    const sql = `SELECT (SELECT COUNT(*) FROM songs WHERE waiting IS NOT NULL) + (SELECT COUNT(DISTINCT song) FROM reports) AS count`
+    const sql = `SELECT (SELECT COUNT(*) FROM songs WHERE waiting IS NOT NULL) + (SELECT COUNT(DISTINCT song) FROM reports)
+      + (SELECT COUNT(*) FROM artists WHERE waiting IS NOT NULL) AS count`
     return this.#sql.exec<{ count: number }>(sql).one().count
   }
 
@@ -174,6 +264,12 @@ export class Shelf extends DurableObject<ShelfEnv> {
         version: row.version,
         song: JSON.parse(row.waiting!) as Song,
         update: row.song !== null,
+      })),
+      artists: this.#artists('waiting IS NOT NULL ORDER BY version LIMIT 20').map((row) => ({
+        id: row.id,
+        version: row.version,
+        page: JSON.parse(row.waiting!) as Artist,
+        update: row.page !== null,
       })),
       unpictured: this.#rows('song IS NOT NULL AND id NOT IN (SELECT song FROM pictures) LIMIT 5').map((row) => JSON.parse(row.song!) as Song),
       reported: reported.flatMap(({ song, reasons }) => {
@@ -227,6 +323,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
       return text ? [(JSON.parse(text) as Song).title] : []
     })
     this.takeBack(owner)
+    this.removeArtist(owner)
     this.#sql.exec('INSERT OR REPLACE INTO stopped (owner, reason, titles, at) VALUES (?, ?, ?, ?)', owner, reason, JSON.stringify(titles.slice(0, 20)), Date.now())
   }
 

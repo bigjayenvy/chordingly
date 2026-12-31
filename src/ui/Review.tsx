@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
-import { pictureText } from '../published/picture'
+import { ArtistLinks } from './Artist'
+import { artistPictureText, pictureText } from '../published/picture'
 import type { ToReview } from '../published/protocol'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
@@ -52,10 +53,10 @@ export function ReviewSongs() {
   if (!reviewer) return page(<p className="body">This page is only for people who approve songs.</p>)
   if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
   // A server from before this list existed leaves it out.
-  const { waiting, reported, stopped = [] } = answer
+  const { waiting, reported, stopped = [], artists = [] } = answer
   return page(
     <>
-      {!waiting.length && !reported.length && <p className="heading">All done.</p>}
+      {!waiting.length && !reported.length && !artists.length && <p className="heading">All done.</p>}
       {reported.map(({ id, title, reasons }) => (
         <section key={id} className="review step" aria-label={`Reports about ${title}`}>
           <header>
@@ -71,6 +72,30 @@ export function ReviewSongs() {
             Open the song
           </a>
           <Decide yes="Keep it up" no="Take it down" onDecide={(decision) => decide(id, decision)} />
+        </section>
+      ))}
+      {artists.map(({ id, version, page, update }) => (
+        <section key={`${id} ${version}`} className="review step" aria-label={`Page of ${page.name}`}>
+          <header>
+            <p className="small muted">{update ? 'New version of an artist page' : 'Artist page'}</p>
+            <h2 className="heading">{page.name}</h2>
+          </header>
+          {page.photo && <img className="artist-photo" src={`data:image/jpeg;base64,${page.photo}`} alt={`Sent by ${page.name}`} />}
+          {page.about && <p className="body">{page.about}</p>}
+          <ArtistLinks links={page.links} />
+          <Decide
+            yes="Show this page"
+            no="Don't show it"
+            stops={false}
+            onDecide={async (decision) => {
+              const picture = decision.yes ? await artistPictureText(page) : undefined
+              try {
+                await call('POST', `/review-artist/${id}`, { version, ...decision, picture })
+              } finally {
+                await again()
+              }
+            }}
+          />
         </section>
       ))}
       {waiting.length > 0 && (
@@ -202,7 +227,7 @@ function Stopped({ owner, reason, titles, onLet }: ToReview['stopped'][number] &
 type Decision = { yes: boolean; reason?: string; stop?: boolean }
 
 /** A no always comes with a reason, which the writer gets to read. */
-function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (decision: Decision) => Promise<void> }) {
+function Decide({ yes, no, stops = true, onDecide }: { yes: string; no: string; /** Whether the writer can be stopped too. */ stops?: boolean; onDecide: (decision: Decision) => Promise<void> }) {
   const [saying, setSaying] = useState(false)
   const [reason, setReason] = useState('')
   const [stop, setStop] = useState(false)
@@ -231,7 +256,7 @@ function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (dec
           }}
         />
       )}
-      {saying && (
+      {saying && stops && (
         <Tick on={stop} onChange={setStop}>
           Also stop this writer from publishing, and take all their songs down.
         </Tick>

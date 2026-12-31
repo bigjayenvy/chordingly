@@ -1,7 +1,8 @@
+import { cleanArtist } from '../src/published/artist'
 import { expect, it } from 'vitest'
 import { songTitle } from '../src/songs/about'
 import { demoSong, librarySongs } from '../src/songs/library'
-import { INCLUDED, isPublicSlug, ownSlugs, SLUG, songSlug } from '../src/songs/slug'
+import { INCLUDED, isPublicSlug, ownSlugs, SLUG, songSlug, artistSlug, ARTIST_SLUG } from '../src/songs/slug'
 import type { Song } from '../src/songs/types'
 
 const own = (id: string, title: string, addedAt?: number) => ({ ...demoSong, id, title, originalArtist: 'Imago', addedAt }) as Song
@@ -33,4 +34,14 @@ it('knows the songs that come with the app, and only public names', () => {
   expect(new Set(INCLUDED.map((song) => songSlug(song, 'pub'))).size).toBe(INCLUDED.length)
   expect(['chords-lyrics-ewan-pub', 'chords-lyrics-ewan-per', '../x-pub'].map(isPublicSlug)).toEqual([true, false, false])
   expect(songTitle({ title: 'Ewan', originalArtist: 'Imago' })).toBe('Ewan chords and lyrics by Imago | Chordingly')
+})
+
+it('names the page of an artist, and keeps only what belongs on it', () => {
+  expect([artistSlug('Inflo'), artistSlug('The Ñandú & Co.'), artistSlug('Inflo', 2), artistSlug('!!!')]).toEqual(['inflo', 'the-nandu-co', 'inflo-2', 'artist'])
+  expect(['inflo', 'inflo-2', '-x', '../x', 'a/b'].map((slug) => ARTIST_SLUG.test(slug))).toEqual([true, true, false, false, false])
+  expect(cleanArtist({ name: ' Inflo ', about: 'Hi', links: { instagram: 'https://www.instagram.com/inflo?igsh=x', facebook: 'https://evil.example/a' }, extra: 1 })).toEqual({
+    name: 'Inflo', about: 'Hi', links: { instagram: 'https://www.instagram.com/inflo' },
+  })
+  expect(cleanArtist({ name: '' })).toBeUndefined()
+  expect(cleanArtist({ name: 'Inflo', photo: '<svg onload=1>' })).toBeUndefined()
 })

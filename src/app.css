@@ -3057,6 +3057,48 @@ button.song {
   margin-bottom: var(--space-3);
 }
 
+/* An artist's page */
+.artist-head {
+  display: grid;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.artist-photo {
+  display: block;
+  width: min(100%, calc(3 * var(--space-16)));
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  object-fit: cover;
+}
+
+.artist-photo.empty {
+  display: grid;
+  place-items: center;
+  color: var(--ink-muted);
+}
+
+.artist-photo.empty .icon {
+  width: var(--space-16);
+  height: var(--space-16);
+  stroke-width: 1;
+}
+
+.artist-photo-choice {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Four or five of them take a second row. */
+.listen-on .controls-main {
+  flex-wrap: wrap;
+}
+
+.rows dd a {
+  color: inherit;
+}
+
 /* One line for how a song stands, so the buttons below stay in reach. */
 .publish-line {
   display: flex;

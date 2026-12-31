@@ -66,14 +66,14 @@ export function useProfile(synced: number) {
  * whatever the camera wrote in it, such as where it was taken. Throws when the
  * file is no picture this browser can read.
  */
-export async function readPhoto(file: File): Promise<string> {
+export async function readPhoto(file: File, size = SIZE): Promise<string> {
   const picture = await createImageBitmap(file)
   const side = Math.min(picture.width, picture.height)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = SIZE
+  canvas.width = canvas.height = size
   canvas
     .getContext('2d')!
-    .drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, SIZE, SIZE)
+    .drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, size, size)
   picture.close()
   return canvas.toDataURL('image/jpeg', 0.85)
 }

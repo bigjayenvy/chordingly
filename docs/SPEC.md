@@ -199,6 +199,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Listen on:** the writer can add links to the song on Spotify, Apple Music and YouTube. The app and the server take links to these three only, and leave out what tracks people. They show as plain links, never as a player inside the page.
 - **Share this song** on a public song, and on the writer's own once it is published, opens the phone's way to share, or copies the link.
 - **Picture for links:** the approver's device draws one with the title, the artist and the first chords, and the server keeps it. `/share/<name>.png` gives it to Facebook and others. Included songs have theirs in `public/share/`, made with `scripts/pictures.mjs`. A song without one shows `share.png`.
+- **Artist page:** `/artist/inflo`, one link for a band's bio. `Artist page` under `Your account` makes it: a photo, a name, a few words, and links to Spotify, Apple Music, YouTube, Facebook and Instagram. It needs a published song first, and a tick that they may speak for the artist. It lists all songs that account has published, and the name on a song's page leads to it. A reviewer approves each version, and the old one stays up until then. The address stays when the name changes, and the second artist with one name gets a number. It is free, and the picture for links has their photo.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Share and Play` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
@@ -228,7 +229,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Addresses
 
-- Only a song's page has an address without `#`: `/song/chords-lyrics-ewan-by-imago-pub` for a song that everyone can open, and `-per` at the end for one of the player's own. Two with one name are told apart by a date and time to the millisecond before the end. Old links go on working and move to the new address.
+- Only the page of a song or an artist has an address without `#`: `/song/chords-lyrics-ewan-by-imago-pub` for a song that everyone can open, and `-per` at the end for one of the player's own. Two with one name are told apart by a date and time to the millisecond before the end. Old links go on working and move to the new address.
 - The server gives a published song its name when it is approved, and it stays when the title changes. The app names the player's own.
 - `site/worker.ts` runs on the site for these pages only. It gives a public song its own title and description for search engines, and lists them all in `/sitemap.xml`. A player's own song asks not to be listed, and opens only on their devices.
 

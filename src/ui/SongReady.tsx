@@ -78,7 +78,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         <Row name="Key" value={key ?? 'Not set'} />
         <Row name="Capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
         <Row name="Tempo" value={`${Math.round(bpm)} BPM`} />
-        <Row name="Originally played by" value={song.originalArtist} />
+        <Row name="Originally played by" value={song.originalArtist} link={song.artist && address({ screen: 'artist', slug: song.artist })} />
         <Row name="Composed by" value={song.composer} />
         <div>
           <dt id="view-row">View</dt>
@@ -199,12 +199,12 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
   )
 }
 
-function Row({ name, value }: { name: string; value?: string }) {
+function Row({ name, value, link }: { name: string; value?: string; link?: string }) {
   if (!value) return null
   return (
     <div>
       <dt>{name}</dt>
-      <dd>{value}</dd>
+      <dd>{link ? <a href={link}>{value}</a> : value}</dd>
     </div>
   )
 }
