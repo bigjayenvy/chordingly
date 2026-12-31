@@ -33,6 +33,7 @@ What we receive depends on what you use. Most of it only happens when you choose
 | --- | --- | --- |
 | Open Chordingly | Your IP address and basic browser details, as with any website | To deliver the app and keep it secure |
 | Add a song's title and artist | The title and artist, to outside song databases. Never the words or chords | To suggest the composer, tempo and time signature |
+| Open the page of a song | The address of that page, which has the title and artist in it. Once Chordingly is kept on your device, it opens from there and sends nothing. We don't keep these addresses | To show the page |
 | Add a song from a link | A request for that file, to the site it is on | To open the file you asked for |
 | Lead a group | The name you type, which song you are on, its settings and your place in it. Not its words or title. Also your sign-in, to check that you have premium, which we don't keep with the group | To show the same moment on your friends' screens |
 | Follow a group | A connection to our server. You don't give a name | To send you the leader's place in the song |

@@ -68,11 +68,12 @@ test('player controls are at least 48px high', async ({ page }) => {
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(48)
 })
 
-test('each screen has its own title and takes the focus, without naming the song', async ({ page }) => {
+test('each screen has its own title and takes the focus', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle('Chordingly')
   await openIncluded(page, 'Amazing Grace')
-  await expect(page).toHaveTitle('Song ready - Chordingly')
+  // A song that everyone can open is named. One of the player's own never is, see pages.spec.
+  await expect(page).toHaveTitle('Amazing Grace chords and lyrics by Traditional | Chordingly')
   await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeFocused()
   await button(page, 'Play').click()
   await expect(page).toHaveTitle('Player - Chordingly')

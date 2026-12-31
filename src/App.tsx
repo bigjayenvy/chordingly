@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
   addRecent,
   clearKey,
@@ -48,7 +48,8 @@ import { useCheckSongs } from './ui/useCheckSongs'
 import { UnlockRequest } from './ui/UnlockRequest'
 import { AccountScreen, KEY_WAITING } from './ui/AccountScreen'
 import { useSets } from './ui/useSets'
-import { address, goTo, replaceWith, useRoute, type Route, type SongsList } from './ui/useRoute'
+import { ownSlugs, songSlug } from './songs/slug'
+import { address, goTo, nameSongs, replaceWith, useRoute, type Route, type SongsList } from './ui/useRoute'
 
 type AppProps = {
   initialTheme: Theme
@@ -105,8 +106,24 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // The song started from inside the app. Then Stop can go back, and the
   // player may start by itself. After a reload it waits for Play.
   const [started, setStarted] = useState<string>()
-  const route = useRoute()
+  const asked = useRoute()
   const songs = [...ownSongs, ...librarySongs, demoSong, ...published.songs]
+  // Songs go by a name in their addresses, and by their ids everywhere else.
+  const named = useMemo(() => {
+    const names = ownSlugs(ownSongs)
+    for (const song of [...librarySongs, demoSong]) names.set(song.id, songSlug(song, 'pub'))
+    for (const song of [...published.list, ...published.songs]) if (song.slug) names.set(song.id, song.slug)
+    return names
+  }, [ownSongs, published.list, published.songs])
+  nameSongs(named)
+  // A song can get another title or artist while its page is open, so remember which one an address meant.
+  const meant = useRef<{ name: string; id: string }>(undefined)
+  let route = asked
+  if (asked.screen === 'song') {
+    const found = songs.find((s) => s.id === asked.id || named.get(s.id) === asked.id)?.id
+    if (found) meant.current = { name: asked.id, id: found }
+    route = { screen: 'song', id: found ?? (meant.current?.name === asked.id ? meant.current.id : asked.id) }
+  }
   const songId = 'id' in route && route.screen !== 'review' ? route.id : undefined
   const song = songs.find((s) => s.id === songId)
   const set = route.screen === 'set' ? sets.all.find((s) => s.id === route.setId) : undefined
@@ -119,6 +136,17 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   const { profile, save } = useProfile(synced)
   const { session } = useGroup()
   useNewVersion(atHome && !query && !draft.text && !session)
+
+  // An older link, or one from before the title changed, moves to the right address.
+  const right = route.screen === 'song' && song ? address(route) : undefined
+  useEffect(() => {
+    if (right && location.pathname !== right) replaceWith({ screen: 'song', id: song!.id })
+  }, [right])
+  // Two songs with one name are told apart by when they were added.
+  const undated = ownSongs.find((s) => !s.addedAt && !named.has(s.id))
+  useEffect(() => {
+    if (undated) void saveChecked({ ...undated, addedAt: Date.now() }).catch(() => {})
+  }, [undated])
 
   const { refreshList, open } = published
   useEffect(() => {
@@ -144,7 +172,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     window.scrollTo(0, 0)
   }, [address(route)])
 
-  async function saveSong(added: Song) {
+  async function saveSong(song: Song) {
+    const added: Song = { ...song, slug: undefined, addedAt: song.addedAt ?? Date.now() }
     await saveOwnSong(added)
     await addRecent(added.id)
     setOwnSongs((own) => [...own.filter((s) => s.id !== added.id), added])
@@ -158,7 +187,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     goTo({ screen: 'edit', id: source, step: 'check' })
   }
 
-  async function saveChanges(changed: Song) {
+  async function saveChanges(song: Song) {
+    const changed: Song = { ...song, slug: undefined, addedAt: ownSongs.find((s) => s.id === song.id)?.addedAt }
     await saveOwnSong(changed)
     // The tempo just chosen wins over one set while playing.
     await clearTempo(changed.id)

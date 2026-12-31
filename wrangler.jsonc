@@ -4,5 +4,9 @@
   "name": "chordingly",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  "assets": { "directory": "./dist" }
+  // Only for the pages of songs, and the list of pages for search engines.
+  // Everything else is a file, and never gets here.
+  "main": "site/worker.ts",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/song/*", "/sitemap.xml"] },
+  "services": [{ "binding": "GROUP", "service": "chordingly-group" }]
 }

@@ -6,7 +6,7 @@ import type { Chord, Line, Section, Song, Tab } from '../songs/types'
 // and only after the player asks for it. The app and the server share this file.
 
 /** Enough to list and search a song without its words. */
-export type Listed = { id: string; title: string; originalArtist?: string; composer?: string; chords: number }
+export type Listed = { id: string; slug?: string; title: string; originalArtist?: string; composer?: string; chords: number }
 
 export type Mine = {
   /** The song's id on the player's devices. */

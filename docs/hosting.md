@@ -9,7 +9,7 @@ Cloudflare's free plan may be used for a business, and Vercel's may not. Check b
 ## 1. The site on Cloudflare
 
 1. In the Cloudflare dashboard, open **Workers & Pages**, create a Worker and import `bigjayenvy/chordingly` again. This is a second one, beside `chordingly-group`.
-2. Name it `chordingly`. Leave the root directory empty. Use `npm run build` to build and `npx wrangler deploy` to deploy.
+2. Name it `chordingly`. Leave the root directory empty. Deploy `chordingly-group` first, as this one asks it for the titles of songs (`services` in `wrangler.jsonc`). Use `npm run build` to build and `npx wrangler deploy` to deploy.
 3. No build variables are needed. The live site knows the server's address.
 4. Deploy. The app opens at `https://chordingly.vistafrommanila.workers.dev`. Try it there first.
 

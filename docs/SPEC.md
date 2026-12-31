@@ -192,7 +192,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Publishing original songs
 
-- **Offer:** `Publish song` on a song the player added. They say who wrote it, and read that songs using someone else's work without permission or true credits may be taken down. Tapping `Send for approval` is the promise that the terms describe. Needs an account.
+- **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick one box about copyright, which is never ticked for them. Needs an account.
 - **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. How a song stands is one line on its page, with `Publish changes` after an edit. The published copy tells its writer to open their own. On a device without that, `Edit it here` makes one from the published version.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Play together` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
@@ -221,9 +221,15 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **In force** since 30 December 2026. `LEGAL_READY` in `src/legal/legal.ts` turns them off, and a test refuses to have it on while a `[blank]` is left in either text. Accounts on the live site need them.
 - When what the app sends or keeps changes, the privacy policy has to change with it.
 
+### Addresses
+
+- Only a song's page has an address without `#`: `/song/chords-lyrics-ewan-by-imago-pub` for a song that everyone can open, and `-per` at the end for one of the player's own. Two with one name are told apart by a date and time to the millisecond before the end. Old links go on working and move to the new address.
+- The server gives a published song its name when it is approved, and it stays when the title changes. The app names the player's own.
+- `site/worker.ts` runs on the site for these pages only. It gives a public song its own title and description for search engines, and lists them all in `/sitemap.xml`. A player's own song asks not to be listed, and opens only on their devices.
+
 ### About and questions
 
-- `/about` and `/faq` are plain pages outside the app, so that search engines can read them. They are `about.html` and `faq.html`, linked at the bottom of Home. The questions stand there twice, once for search engines, and a test checks that both are the same. `public/sitemap.xml` lists the pages.
+- `/about` and `/faq` are plain pages outside the app, so that search engines can read them. They are `about.html` and `faq.html`, linked at the bottom of Home. The questions stand there twice, once for search engines, and a test checks that both are the same.
 - While the app loads for the first time, the pick beats on an empty screen. It takes no extra time.
 
 ## Phase 5: listening

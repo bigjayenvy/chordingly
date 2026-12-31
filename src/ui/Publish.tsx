@@ -185,6 +185,8 @@ export function PublishSong({ song }: { song: Song }) {
   const { answer, failed, again } = useAnswer<MySongs>('/published', signedIn)
   const mine = answer?.songs.find((m) => m.source === song.id)
   const [writer, setWriter] = useState(song.composer ?? '')
+  // Never ticked for them, as only their own tick means anything.
+  const [agreed, setAgreed] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
@@ -242,15 +244,16 @@ export function PublishSong({ song }: { song: Song }) {
       onSubmit={(event) => {
         event.preventDefault()
         if (!writer.trim()) return setProblem('Add who wrote the song.')
+        if (!agreed) return setProblem('Tick the box first.')
         void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
       }}
     >
-      <p className="body muted">
-        This is for songs you wrote yourself. Someone from Chordingly reads each song before it's shown to everyone, and you can
-        take it back at any time.
-      </p>
       <TextField name="Written by" placeholder="Your name, or your band's" value={writer} onChange={setWriter} />
-      <p className="body">Songs that use someone else's work without permission or true credits may be taken down.</p>
+      <Tick on={agreed} onChange={setAgreed}>
+        Songs you create are stored in your device for personal use. Publishing will make this song public and subject to
+        copyright checks. You may proceed if you are a co-writer and have permission from all other contributors; otherwise, your
+        song may be rejected or removed.
+      </Tick>
       <MoreInTerms />
       <Problem>{problem}</Problem>
       <button className="button main label" aria-disabled={busy}>

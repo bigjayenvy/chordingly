@@ -33,16 +33,16 @@ export function usePublished(initial: Song[]): Published {
     }
     const open = (id: string) => {
       if (!hasAccounts || !isPublished(id)) return
-      const old = here.current.find((song) => song.id === id)
+      const old = here.current.find((song) => song.id === id || song.slug === id)
       fetchSong(id).then(
         (song) => {
           if (song === 'gone') {
-            void dropPublished(id)
-            show(here.current.filter((s) => s.id !== id))
+            if (old) void dropPublished(old.id)
+            show(here.current.filter((s) => s !== old))
             setMissing((m) => ({ ...m, [id]: 'gone' }))
           } else if (JSON.stringify(song) !== JSON.stringify(old)) {
             void keepPublished(song)
-            show([...here.current.filter((s) => s.id !== id), song])
+            show([...here.current.filter((s) => s.id !== song.id), song])
           }
         },
         () => !old && setMissing((m) => ({ ...m, [id]: 'unreachable' })),
