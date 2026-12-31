@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { songPicture } from '../published/api'
-import { asImage, markOf } from '../songs/picture'
+import { artworkOf, asImage } from '../songs/picture'
 import type { Song } from '../songs/types'
 
-/** Which accent of the tokens is behind it, and which drawing is on it. */
+/** The accents of the tokens that can be behind it. See artworkOf. */
 const GROUNDS = ['pine', 'amber', 'coral', 'blue', 'violet'] as const
 
 const DRAWINGS = [
@@ -45,10 +45,10 @@ const DRAWINGS = [
 
 /** Artwork for a song without a picture. The same song always gets the same one. */
 function Artwork({ title, by }: { title: string; by: string }) {
-  const mark = parseInt(markOf(`${title.trim().toLowerCase()} ${by.trim().toLowerCase()}`), 16)
+  const mark = artworkOf(title, by)
   return (
-    <svg className="cover artwork" data-ground={GROUNDS[mark % GROUNDS.length]} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      {DRAWINGS[(mark >>> 8) % DRAWINGS.length]}
+    <svg className="cover artwork" data-ground={GROUNDS[mark.ground]} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      {DRAWINGS[mark.drawing]}
     </svg>
   )
 }

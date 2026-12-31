@@ -132,15 +132,9 @@ test.describe('mouse and keyboard', () => {
 test('Song ready shows the details, and only who added a song can change its key and tempo', async ({ page }) => {
   await page.goto('/')
   await openIncluded(page, 'Amazing Grace')
-  await expect(page.locator('.rows dt')).toHaveText([
-    'Key',
-    'Capo',
-    'Tempo',
-    'Originally played by',
-    'Composed by',
-    'View',
-    'Pause when I stop',
-  ])
+  await expect(page.locator('main dt')).toHaveText(['Originally played by', 'Composed by', 'Key', 'Capo', 'Tempo'])
+  await expect(page.getByRole('radiogroup', { name: 'View mode' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Pause when I stop' })).toBeVisible()
   await expect(page.getByText('80 BPM')).toBeVisible()
   await page.getByRole('radio', { name: 'Sheet' }).check()
   await expect(page.getByRole('link', { name: /Edit/ })).toHaveCount(0)
@@ -161,6 +155,6 @@ test('Song ready shows the details, and only who added a song can change its key
       }),
   )
   await page.goto('/#/song/amazing-grace')
-  await expect(page.locator('.rows dd').first()).toHaveText('G')
+  await expect(page.locator('.tiles dd').first()).toHaveText('G')
   await expect(page.getByText('80 BPM')).toBeVisible()
 })

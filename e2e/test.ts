@@ -12,7 +12,7 @@ export const test = base.extend({
 
 /** From Home, which starts in Campfire. */
 export async function chooseTheme(page: Page, theme: string) {
-  const other = page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: theme })
+  const other = page.getByRole('button', { name: theme, exact: true })
   if (theme === 'Daylight') await other.click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'Daylight' ? 'light' : 'dark')
 }

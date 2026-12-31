@@ -38,7 +38,6 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
   return (
     <main className={searching ? 'page home with-nav searching' : 'page home with-nav'}>
       <header>
-        <ThemeButton theme={theme} onTheme={onTheme} />
         <h1 className="logo">
           <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
         </h1>
@@ -51,6 +50,8 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
         onQuery={onQuery}
         onOpen={setSearching}
       />
+      {/* It stands on top, but a keyboard comes to the search first. */}
+      <ThemeButton theme={theme} onTheme={onTheme} />
 
       <div className="actions">
         <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>

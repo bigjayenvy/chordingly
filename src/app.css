@@ -3043,9 +3043,20 @@ button.song {
   gap: var(--space-3);
 }
 
-/* Four or five of them take a second row. */
+/* As many beside each other as fit. */
 .listen-on .controls-main {
   flex-wrap: wrap;
+}
+
+.listen-on .button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+/* From four on, two in each row. */
+.listen-on .controls-main:has(> :nth-child(4)) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
 .rows dd a {
@@ -3244,6 +3255,16 @@ button.song {
 .page-top .icon-button .icon {
   width: var(--space-6);
   height: var(--space-6);
+}
+
+/* Both ways to sign in show at once, also on a small phone. */
+.page:has(.sign-in) {
+  gap: var(--space-4);
+  padding-top: max(var(--space-4), env(safe-area-inset-top));
+}
+
+.page:has(.sign-in) .page-top {
+  margin-block: calc(-1 * var(--space-2));
 }
 
 /* ---- The menu, and the buttons that stay in reach ---- */
@@ -3593,7 +3614,7 @@ button.song {
   color: var(--ink);
 }
 
-.home header {
+.home {
   position: relative;
 }
 
@@ -3602,11 +3623,10 @@ button.song {
   max-width: calc(100% - 2 * var(--space-16));
 }
 
-.home header .icon-button {
+.home > .round {
   position: absolute;
-  z-index: 1;
-  top: calc(-1 * var(--space-4));
-  right: 0;
+  top: max(var(--space-4), env(safe-area-inset-top));
+  right: max(var(--space-4), env(safe-area-inset-right));
 }
 
 .list-search {
@@ -3759,6 +3779,23 @@ button.song {
 /* Still high enough for a finger. */
 .card-buttons .icon-button {
   width: calc(var(--space-8) + var(--space-2));
+}
+
+/* On the smallest phones the title comes first, and the buttons go below. */
+@media (max-width: 374px) {
+  .song-card > a {
+    grid-column: 2 / -1;
+  }
+
+  .song-card .cover {
+    grid-row: 1 / span 3;
+  }
+
+  .song-card .card-buttons {
+    grid-row: 3;
+    grid-column: 2 / -1;
+    justify-content: space-between;
+  }
 }
 
 .star[aria-pressed='true'] {

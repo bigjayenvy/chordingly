@@ -67,7 +67,7 @@ test('every button has room around its words', async ({ page, context }) => {
   await button(page, 'Continue with Google').click()
   await button(page, 'Turn on sync').click()
   await button(page, 'Pair Device').click()
-  await button(page, 'Edit Profile').click()
+  await button(page, 'Edit profile').click()
   await page.locator('.photo-change input').setInputFiles('public/icon-192.png')
   await expect(button(page, 'Remove photo')).toBeVisible()
   await check('account')

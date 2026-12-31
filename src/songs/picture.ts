@@ -19,3 +19,13 @@ export function markOf(picture: string) {
 
 /** The same for an artist's photo, which is wider. */
 export const LONGEST_PHOTO = 400_000
+
+/** Which of the 5 colours and 5 drawings a song without a picture gets. */
+export function artworkOf(title: string, by: string) {
+  // Mixed well, so songs by one artist don't look alike.
+  let mark = parseInt(markOf(`${title.trim().toLowerCase()} ${by.trim().toLowerCase()}`), 16)
+  mark = Math.imul(mark ^ (mark >>> 16), 0x85ebca6b)
+  mark = Math.imul(mark ^ (mark >>> 13), 0xc2b2ae35)
+  const one = ((mark ^ (mark >>> 16)) >>> 0) % 25
+  return { ground: one % 5, drawing: Math.floor(one / 5) }
+}

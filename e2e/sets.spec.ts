@@ -86,7 +86,7 @@ test('key, capo, tempo and note belong to the set, not the song', async ({ page 
 
   await page.goto('/#/song/amazing-grace')
   await expect(page.getByText('80 BPM')).toBeVisible()
-  await expect(page.locator('.rows dd').first()).toHaveText('G')
+  await expect(page.locator('.tiles dd').first()).toHaveText('G')
 })
 
 test('plays the whole set without a touch between a song and the next screen', async ({ page }) => {

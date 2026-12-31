@@ -106,7 +106,7 @@ test('a recent song can be played or starred at once, and found by its chords', 
   await page.goto('/#/songs/recent')
   const card = page.locator('.song-card')
   await expect(card).toContainText('3 chords')
-  await expect(card).toContainText('Key of G • just now')
+  await expect(card).toContainText('Key: Gjust now')
 
   const star = page.getByRole('button', { name: 'Star Amazing Grace' })
   await star.click()
@@ -143,7 +143,8 @@ test('a card shows who played it first and how often you played it', async ({ pa
   await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(1)
   await page.goto('/#/songs/recent')
   await expect(card).toContainText('Traditional')
-  await expect(card).toContainText('Key of G • just now • 1 play')
+  await expect(card).toContainText('Key: G')
+  await expect(card).toContainText('just now • 1 play')
   await page.goto('/#/play/amazing-grace')
   await start()
   await expect.poll(() => saved(page, 'plays:amazing-grace')).toBe(2)
@@ -159,7 +160,7 @@ test('a card shows who played it first and how often you played it', async ({ pa
 
 test('included songs can be found by where they are from, and played', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Set-lists', 'Your Account'])
+  await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link')).toHaveText(['Home', 'Set-lists', 'Your songs', 'Account'])
   await page.getByRole('searchbox').fill('philippines')
   await expect(found(page)).toHaveText([/^Atin Cu Pung Singsing/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Sitsiritsit/])
   await found(page).nth(1).click()

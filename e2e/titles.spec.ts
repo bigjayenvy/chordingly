@@ -14,7 +14,8 @@ const wrong = (page: Page) =>
     const found: string[] = []
     for (const title of document.querySelectorAll<HTMLElement>('.title, .heading, h1, h2')) {
       const text = title.textContent!.trim()
-      if (!text || !title.clientWidth || title.closest('.visually-hidden')) continue
+      // Beside its picture, a song's title may take a few lines.
+      if (!text || !title.clientWidth || title.closest('.visually-hidden, .song-head')) continue
       const style = getComputedStyle(title)
       const range = document.createRange()
       range.selectNodeContents(title)
@@ -83,7 +84,7 @@ for (const width of [320, 375, 430]) {
     await button(page, 'Continue with Google').click()
     await expect(page.locator('.email')).toBeVisible()
     await look('account, new')
-    await button(page, 'Edit Profile').click()
+    await button(page, 'Edit profile').click()
     await look('edit profile')
     await button(page, 'Save profile').click()
     await button(page, 'Turn on sync').click()
@@ -97,7 +98,7 @@ for (const width of [320, 375, 430]) {
   })
 }
 
-test('only a very long name ends in dots, on one line', async ({ page, isMobile }) => {
+test('only a very long name ends in dots', async ({ page, isMobile }) => {
   test.skip(!isMobile)
   await page.goto('/#/add')
   const title = 'A very long name for a song that goes on and on until nobody remembers how it began'
@@ -105,12 +106,18 @@ test('only a very long name ends in dots, on one line', async ({ page, isMobile 
   for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
   const heading = page.getByRole('heading', { level: 1 })
   await expect(heading).toHaveText(title)
-  expect((await heading.boundingBox())!.height).toBeLessThan(40)
+  // Three lines beside the picture, and no more.
+  expect((await heading.boundingBox())!.height).toBeLessThan(90)
   // One that is only a little too wide gets smaller, and bigger again with more room.
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/#/song/shell-be-coming-round-the-mountain')
-  const size = () => heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
   await expect(heading).toContainText('Mountain')
+  expect(await heading.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+  await page.goto('/#/new-set')
+  await page.getByRole('textbox').first().fill('Songs for a night by the fire')
+  await page.keyboard.press('Enter')
+  const size = () => heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  await expect(heading).toContainText('by the fire')
   await expect.poll(size).toBeLessThan(32)
   const before = await size()
   await page.setViewportSize({ width: 430, height: 740 })

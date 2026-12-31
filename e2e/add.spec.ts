@@ -417,7 +417,7 @@ test('changing the key of a saved song moves its chords, unless it was a mistake
     await page.getByRole('combobox', { name: 'Key', exact: true }).selectOption(key)
     await page.getByRole('checkbox', { name: /^Move all the chords/ }).setChecked(move)
     await button(page, 'Done editing').click()
-    await expect(page.locator('.rows dd').first()).toHaveText(key)
+    await expect(page.locator('.tiles dd').first()).toHaveText(key)
     await button(page, 'Edit song').click()
     await expect(chords.first()).toBeVisible()
     const names = await chords.allTextContents()
@@ -746,10 +746,10 @@ test('a wrong composer is put right, unless the player knows better', async ({ p
   await button(page, 'Next').click()
   await tapTempo(page)
   await button(page, 'Use this tempo').click()
-  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.locator('.song-head')).toContainText('Billy Joel')
   // It isn't put right again behind the player's back.
   await page.waitForTimeout(4_000)
-  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.locator('.song-head')).toContainText('Billy Joel')
 })
 
 test('a saved song is looked up in the background, and can go back to what was typed', async ({ page }) => {
@@ -759,19 +759,19 @@ test('a saved song is looked up in the background, and can go back to what was t
   await button(page, 'Looks right').click()
   await expect(page.getByText("The song database didn't answer.")).toBeVisible()
   for (const name of ['Next', 'Use this tempo']) await button(page, name).click()
-  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.locator('.song-head')).toContainText('Billy Joel')
   // Another day, with the database in reach.
   await knowsTinySun(page)
   await page.reload()
-  await expect(page.locator('.rows')).toContainText('Kit Coal', { timeout: 10_000 })
-  await expect(page.locator('.rows')).toContainText('The Embers')
+  await expect(page.locator('.song-head')).toContainText('Kit Coal', { timeout: 10_000 })
+  await expect(page.locator('.song-head')).toContainText('The Embers')
   await expect(page.getByText('changed the artist to The Embers and the composer to Kit Coal.')).toBeVisible()
   await button(page, 'Use what I typed').click()
-  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.locator('.song-head')).toContainText('Billy Joel')
   await expect(page.getByText('We looked this song up')).toHaveCount(0)
   await page.reload()
   await page.waitForTimeout(4_500)
-  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.locator('.song-head')).toContainText('Billy Joel')
 })
 
 test('a song that could not be looked up gets another try a minute later', async ({ page }) => {
@@ -783,13 +783,13 @@ test('a song that could not be looked up gets another try a minute later', async
   await page.clock.runFor(1_500)
   await expect(page.getByText("The song database didn't answer.")).toBeVisible()
   for (const name of ['Next', 'Use this tempo']) await button(page, name).click()
-  await expect(page.locator('.rows')).toContainText('Billy Joel')
+  await expect(page.locator('.song-head')).toContainText('Billy Joel')
   const failed = page.waitForEvent('requestfailed', (r) => r.url().includes('musicbrainz'))
   await page.clock.runFor(3_100)
   await failed
   await knowsTinySun(page)
   await expect(async () => {
     await page.clock.runFor(10_000)
-    await expect(page.locator('.rows')).toContainText('Kit Coal', { timeout: 200 })
+    await expect(page.locator('.song-head')).toContainText('Kit Coal', { timeout: 200 })
   }).toPass()
 })
