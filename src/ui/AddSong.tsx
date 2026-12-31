@@ -4,6 +4,7 @@ import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
+import { composerSearchUrl } from '../songs/search'
 import type { Song } from '../songs/types'
 import { BarsGuide, guideIsOff, GuideLink } from './BarsGuide'
 import { CheckSong } from './CheckSong'
@@ -364,6 +365,12 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
           </button>
         )}
         <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => rename({ composer })} />
+        {/* Not when the database told us. */}
+        {details.title.trim() && details.originalArtist.trim() && (!draft.found?.composer || draft.found.composer !== details.composer) && (
+          <a className="link label back" href={composerSearchUrl(details.title, details.originalArtist)} target="_blank" rel="noopener noreferrer">
+            <Icon name="search" /> Search the web for the composer
+          </a>
+        )}
         <div className="field-pairs">
           <Choice name="Key" value={details.key} onChange={changeKey}>
             <option value="">Not sure</option>

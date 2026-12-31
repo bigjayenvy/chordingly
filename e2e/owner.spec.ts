@@ -178,6 +178,19 @@ test('the tempo is checked online, and only changed when that is sure', async ({
   await expect(circle).toContainText('120')
 })
 
+test('the web can be asked who composed a song', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.locator('textarea').fill('{title: Mine}\n[G]Sparks are [D]climbing')
+  await button(page, 'Next').click()
+  await button(page, 'Looks right').click()
+  const search = link(page, 'Search the web for the composer')
+  await expect(page.getByLabel('Composed by')).toBeVisible()
+  await expect(search).toHaveCount(0)
+  await page.getByLabel('Originally played by').fill('The Embers')
+  await expect(search).toHaveAttribute('href', 'https://www.google.com/search?q=who+composed+Mine+by+The+Embers')
+  await expect(search).toHaveAttribute('target', '_blank')
+})
+
 test('leading a group is part of premium, and the server says so too', async ({ page, context }, { project }) => {
   await page.goto('/#/song/amazing-grace')
   await expect(link(page, 'Play together')).toHaveAttribute('aria-description', 'Part of premium')
