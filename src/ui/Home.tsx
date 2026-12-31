@@ -95,7 +95,7 @@ function ToReview() {
   if (!toReview) return null
   return (
     <a className="link label" href={address({ screen: 'review' })}>
-      Songs to approve: {toReview}
+      To approve: {toReview}
     </a>
   )
 }

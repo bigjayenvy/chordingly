@@ -21,6 +21,10 @@
   </head>
   <body class="body">
     <header>
+      <nav aria-label="Back to the app">
+        <a class="label" id="back" href="/">‹ Back</a>
+        <a class="label" href="/">Home</a>
+      </nav>
       <a href="/"><img src="/brand/logos/logo-on-dark.svg" alt="Chordingly, to the app" /></a>
     </header>
     <main>
@@ -61,6 +65,7 @@
     </main>
     <footer>
       <nav aria-label="More">
+        <a href="/">Home</a>
         <a href="/about">About</a>
         <a href="/artists">For artists</a>
         <a href="/faq">Questions</a>
@@ -69,5 +74,13 @@
       </nav>
       <p>Chordingly by Big Cave Studios</p>
     </footer>
+    <script>
+      // To where they came from in Chordingly. Without that, or without scripts, it leads Home.
+      document.getElementById('back').onclick = function (event) {
+        if (document.referrer.indexOf(location.origin + '/') !== 0 || history.length < 2) return
+        event.preventDefault()
+        history.back()
+      }
+    </script>
   </body>
 </html>

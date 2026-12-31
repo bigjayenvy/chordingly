@@ -498,7 +498,7 @@ export function TextField({ name, placeholder, value, problem, icon, known, onCh
     <div>
       <label className="body">
         <span className="label">{name}</span>
-        <span className={icon || known ? 'with-icon' : undefined}>
+        <span className={icon || known ? 'icon-field' : undefined}>
         {typeof icon === 'string' ? <Icon name={icon} /> : icon}
         {/* A text area only so that a long hint can wrap on a phone. */}
         <textarea
@@ -535,7 +535,7 @@ export function Choice({ name, icon, value, onChange, children }: {
   return (
     <label className="body">
       <span className="label">{name}</span>
-      <span className={icon ? 'with-icon' : undefined}>
+      <span className={icon ? 'icon-field' : undefined}>
         {icon && <Icon name={icon} />}
         <select className="field body" value={value} onChange={(event) => onChange(event.target.value)}>
           {children}

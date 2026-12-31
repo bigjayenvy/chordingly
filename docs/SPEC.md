@@ -212,7 +212,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
 - **Stopping a writer:** with a no, a reviewer can also stop the writer from publishing. All their songs go, the writer sees why, and it lasts after they delete their account. A reviewer can undo it, and the writer can then send songs again.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.
-- **Songs to approve** always shows on a reviewer's own account page, also when nothing is waiting. Nobody else sees it. It is a list of titles. Each opens a page with the song, a preview that plays, `Edit`, and the decision. What a reviewer changes goes only to what is published. The writer's page then says so, and offers `Use it here too` and `Publish mine`.
+- **Songs and artist pages to approve** always shows on a reviewer's own account page, also when nothing is waiting. Nobody else sees it. It is a list of titles. Each opens a page with the song, a preview that plays, `Edit`, and the decision. What a reviewer changes goes only to what is published. The writer's page then says so, and offers `Use it here too` and `Publish mine`.
 - **Reviewers** are listed by account number as `REVIEWERS` in `server/wrangler.jsonc`. The number is at the bottom of `Your account`.
 - **Emails to `ADMIN_EMAIL`:** each payment at once, with the account number, and once a day how many people signed up. Never a player's name or address.
 
@@ -249,7 +249,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 ### Lists of songs and editing
 
 - `Your songs`, `Recent` and `Starred` have a search of their own and can be sorted. Each song shows its picture, chords and key, and can be starred or played at once. Three dots hold the rest.
-- **Copy these bars:** sections with the same chords on the same lines, such as two verses, can take over each other's bars. It is offered while they differ.
+- **A whole part of a song,** such as a verse, has `Copy bars`, `Duplicate` and `Delete` below it. `Copy bars` asks which other part to take them from, those with the same chords first, and works as often as needed. It goes line by line, and lines that the other part doesn't have stay as they were. Deleting asks first, and the last part can't be deleted.
 - While a saved song is changed, `Done` stands on top as well as below, except when a line is open.
 
 ## Phase 5: listening

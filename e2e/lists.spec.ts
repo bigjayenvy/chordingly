@@ -46,21 +46,84 @@ test('my songs can be searched, sorted, played and deleted from their list', asy
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })
 
-test('the bars of one verse can be copied to another with the same chords', async ({ page }) => {
-  await add(page, 'Twins', '[Verse 1]\n[G]Sparks are [D]climbing\n[Em]Over the [C]hill\n[Chorus]\n[C]Shine\n[Verse 2]\n[G]Embers are [D]falling\n[Em]Down on the [C]sill')
+const SONG = '[Verse 1]\n[G]Sparks are [D]climbing\n[Em]Over the [C]hill\n[Chorus]\n[C]Shine\n[Verse 2]\n[G]Embers are [D]falling\n[Em]Down on the [C]sill'
+
+test('the bars of any part can be copied to any other, as often as needed', async ({ page }) => {
+  await add(page, 'Twins', SONG)
   await button(page, 'Edit song').click()
-  await expect(page.getByRole('button', { name: /^Copy these bars/ })).toHaveCount(0)
+  const bars = page.locator('.line-bars')
   await page.locator('.check-line').first().click({ position: { x: 150, y: 48 } })
   await button(page, 'Longer').click()
   await button(page, 'Longer').click()
   // One Done at a time.
   await expect(button(page, 'Done')).toHaveCount(1)
   await button(page, 'Done').click()
-  await expect(page.locator('.line-bars')).toHaveText(['6 bars', '4 bars', '4 bars', '4 bars', '4 bars'])
-  await button(page, 'Copy these bars to Verse 2').click()
-  await expect(page.locator('.line-bars')).toHaveText(['6 bars', '4 bars', '4 bars', '6 bars', '4 bars'])
-  await expect(page.getByText('Copied.')).toBeVisible()
+  await expect(bars).toHaveText(['6 bars', '4 bars', '4 bars', '4 bars', '4 bars'])
+  await button(page, 'Copy bars to Verse 2').click()
+  const from = page.getByRole('group', { name: 'Copy bars to Verse 2' }).getByRole('button')
+  // The one with the same chords comes first.
+  await expect(from).toHaveText([/^Verse 1.*Same chords$/, /^Chorus/])
+  await from.first().click()
+  await expect(bars).toHaveText(['6 bars', '4 bars', '4 bars', '6 bars', '4 bars'])
+  await expect(page.getByText('Copied the bars of Verse 1.')).toBeVisible()
+  // Again, from another part, also with other chords and fewer lines.
+  await button(page, 'Copy bars to Verse 2').click()
+  await from.nth(1).click()
+  await expect(bars).toHaveText(['6 bars', '4 bars', '4 bars', '4 bars', '4 bars'])
+  await expect(page.getByText('Chorus has one line, so the rest stays as it was.')).toBeVisible()
+  // And to a part above.
+  await button(page, 'Copy bars to Chorus').click()
+  await page.getByRole('group', { name: 'Copy bars to Chorus' }).getByRole('button', { name: /^Verse 1/ }).click()
+  await expect(bars).toHaveText(['6 bars', '4 bars', '6 bars', '4 bars', '4 bars'])
   await expect(page.getByText('All changes saved.')).toBeVisible()
   await page.reload()
-  await expect(page.locator('.line-bars')).toHaveText(['6 bars', '4 bars', '4 bars', '6 bars', '4 bars'])
+  await expect(bars).toHaveText(['6 bars', '4 bars', '6 bars', '4 bars', '4 bars'])
+})
+
+test('a whole part can be duplicated and deleted, also in a new song', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.locator('textarea').fill(`{title: Parts}\n{tempo: 100}\n${SONG}`)
+  await button(page, 'Next').click()
+  const names = page.locator('.heading-button')
+  await expect(names).toHaveText(['Verse 1', 'Chorus', 'Verse 2'])
+  await button(page, 'Duplicate Chorus').click()
+  await expect(names).toHaveText(['Verse 1', 'Chorus', 'Chorus', 'Verse 2'])
+  await button(page, 'Delete Verse 1').click()
+  await expect(page.getByText('Delete Verse 1 and its 2 lines?')).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Keep it').click()
+  await expect(names).toHaveCount(4)
+  await button(page, 'Delete Verse 1').click()
+  await button(page, 'Delete it').click()
+  await button(page, 'Delete Verse 2').click()
+  await button(page, 'Delete it').click()
+  await button(page, 'Delete Chorus (2 of 2)').click()
+  await button(page, 'Delete it').click()
+  await expect(names).toHaveText(['Chorus'])
+  await expect(page.locator('.check-line')).toHaveCount(1)
+  // A song needs one.
+  await expect(page.getByRole('button', { name: /^Delete/ })).toHaveCount(0)
+})
+
+test('nothing hides behind the menu, however small the phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await add(page, 'Mine', SONG)
+  const id = await page.getByRole('button', { name: 'Edit song' }).isVisible()
+  expect(id).toBe(true)
+  const songPage = new URL(page.url()).pathname
+  for (const [width, height] of [[375, 553], [393, 680], [320, 568]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const place of ['/', '/#/sets', '/#/songs/own', songPage]) {
+      await page.goto(place)
+      const bar = page.locator('.nav-bar, .bottom-bar')
+      await expect(bar).toBeVisible()
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      const room = () => page.evaluate(() => {
+        const bar = document.querySelector('.nav-bar, .bottom-bar')!
+        const last = [...document.querySelectorAll('main *')].filter((el) => !bar.contains(el) && el.getClientRects().length && getComputedStyle(el).position !== 'absolute' && !el.closest('.visually-hidden'))
+        return bar.getBoundingClientRect().top - Math.max(...last.map((el) => el.getBoundingClientRect().bottom))
+      })
+      await expect.poll(room, `${place} at ${width}`).toBeGreaterThanOrEqual(8)
+    }
+  }
 })
