@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { addChord, addLine, duplicate, removeRows, rowsOfLine, setChords, setWords } from '../src/songs/editRows'
-import { readPasted, toSections, type Row } from '../src/songs/paste'
+import { addChord, addLine, duplicate, removeRows, rowsOfLine, setWords, addWords, besides, likelyChords, nextPlace, pairOf, placeChord, startOfWord } from '../src/songs/editRows'
+import { readPasted, toBlocks, toSections, type Row } from '../src/songs/paste'
 
 const { rows } = readPasted('[Intro]\nG  D\n[Verse]\nG          D\nSparks are climbing\nEm\nHome')
 const shown = (rows: Row[]) =>
@@ -23,8 +23,6 @@ it('duplicates a section with its lines', () => {
 
 it('adds a line that joins nothing, and counts for nothing while it is empty', () => {
   for (const index of [0, 1, 3, 4, 5]) expect(shown(addLine(rows, index).rows), `${index}`).toEqual(SONG)
-  const chords = addLine(rows, 1)
-  expect(shown(setChords(chords.rows, chords.row, 'C  Am7'))[0]).toEqual(['Intro', '|G0 D3', '|C0 Am73'])
   const words = addLine(rows, 4)
   expect(shown(setWords(words.rows, words.row, 'Go on'))[1]).toEqual(['Verse', SONG[1]![1], 'Go on|', 'Home|Em0'])
 })
@@ -55,4 +53,32 @@ it('puts a new chord above the words, with others or alone', () => {
   const alone = addChord(setWords(line.rows, line.row, 'Go on'), line.row, 3)
   alone.rows[alone.row]!.chords[0]!.name = 'C'
   expect(shown(alone.rows)[1]).toEqual(['Verse', SONG[1]![1], 'Go on|C3', 'Home|Em0'])
+})
+
+it('finds the word under a finger, and the next one without a chord', () => {
+  const words = 'Lanterns on the water'
+  expect([0, 5, 8, 10, 20, 30].map((at) => startOfWord(words, at))).toEqual([0, 0, 8, 9, 16, 30])
+  expect(nextPlace(words, [])).toBe(0)
+  expect(nextPlace(words, [{ name: 'G', at: 0 }])).toBe(9)
+  expect(nextPlace(words, [{ name: 'G', at: 16 }])).toBe(22)
+  expect(nextPlace('', [{ name: 'Am7', at: 4 }])).toBe(8)
+})
+
+it('moves a chord anywhere, and keeps them in order', () => {
+  const pair = readPasted('G        D\nLanterns on the water').rows
+  const at = pairOf(pair, 1)!
+  expect(at.lyrics).toBe(at.chords! + 1)
+  const moved = placeChord(pair, at.chords!, 0, 16)
+  expect(moved.chord).toBe(1)
+  expect(moved.rows[at.chords!]!.chords).toEqual([{ name: 'D', at: 9 }, { name: 'G', at: 16 }])
+})
+
+it('puts words under chords that had none, and offers the chords of the song', () => {
+  const only = readPasted('Em  C  Em').rows
+  const row = only.findIndex((r) => r.kind === 'chords')
+  const more = besides(only, row, 'G', 12)
+  expect(more.chord).toBe(3)
+  expect(toBlocks(addWords(more.rows, row, 'Go on')).at(-1)).toMatchObject({ line: { lyric: 'Go on' } })
+  expect(likelyChords(more.rows)).toEqual(['Em', 'C', 'G'])
+  expect(likelyChords([])).toEqual(['G', 'C', 'D', 'Em', 'Am'])
 })

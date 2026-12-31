@@ -1,4 +1,4 @@
-import { chordText, readChords, toBlocks, type Row } from './paste'
+import { chordText, toBlocks, type Row } from './paste'
 
 // Changes to the rows of a song while it is being checked or edited.
 
@@ -29,19 +29,14 @@ export function duplicate(rows: Row[], index: number): { rows: Row[]; row: numbe
   return { rows: insert(rows, to, structuredClone(rows.slice(from, to))), row: to + index - from }
 }
 
-/** An empty line below this one, of the same kind. Below a heading it is for words. */
+/** An empty line below this one, for words and chords. */
 export function addLine(rows: Row[], index: number): { rows: Row[]; row: number } {
   const heading = rows[index]!.kind === 'section'
   const at = heading ? index + 1 : rowsOfLine(rows, index).to
-  const kind = !heading && rows[index]!.kind === 'chords' ? 'chords' : 'lyrics'
-  return { rows: insert(rows, at, [{ kind, text: '', chords: [], gap: true }]), row: at }
+  return { rows: insert(rows, at, [{ kind: 'lyrics', text: '', chords: [], gap: true }]), row: at }
 }
 
 export const removeRows = (rows: Row[], from: number, to: number): Row[] => [...rows.slice(0, from), ...apart(rows.slice(to), 0)]
-
-/** A row of only chords, typed as text. */
-export const setChords = (rows: Row[], index: number, text: string): Row[] =>
-  rows.map((row, i) => (i === index ? { ...row, text, chords: readChords(text) } : row))
 
 /** Changes the words, and keeps each chord above the letters it was above. */
 export function setWords(rows: Row[], index: number, text: string): Row[] {
@@ -65,15 +60,68 @@ export function setWords(rows: Row[], index: number, text: string): Row[] {
 }
 
 /** An unnamed chord above the words, for the player to name. */
-export function addChord(rows: Row[], words: number, at: number): { rows: Row[]; row: number; chord: number } {
+export function addChord(rows: Row[], words: number, at: number, name = ''): { rows: Row[]; row: number; chord: number } {
   const { from } = rowsOfLine(rows, words)
-  const added = { name: '', at }
+  const added = { name, at }
   if (rows[from]!.kind === 'chords') {
     const chords = [...rows[from]!.chords, added].sort((a, b) => a.at - b.at)
-    return { rows: rows.map((row, i) => (i === from ? { ...row, chords } : row)), row: from, chord: chords.indexOf(added) }
+    return { rows: rows.map((row, i) => (i === from ? { ...row, chords, text: chordText(chords) } : row)), row: from, chord: chords.indexOf(added) }
   }
   const { gap, bars } = rows[words]!
-  const above: Row = { kind: 'chords', text: '', chords: [added], gap, ...(bars && { bars }) }
+  const above: Row = { kind: 'chords', text: chordText([added]), chords: [added], gap, ...(bars && { bars }) }
   const below = { ...rows[words]!, gap: false }
   return { rows: [...rows.slice(0, words), above, below, ...rows.slice(words + 1)], row: words, chord: 0 }
+}
+
+/** The rows of a line without tab: its chords, its words, or both. */
+export function pairOf(rows: Row[], index: number): { chords?: number; lyrics?: number } | undefined {
+  for (const block of toBlocks(rows)) {
+    if (block.kind !== 'line' || block.tab !== undefined) continue
+    if (block.chords === index || block.lyrics === index) return { chords: block.chords, lyrics: block.lyrics }
+  }
+  return undefined
+}
+
+/** The first letter of the word at this place. Between words, the place itself. */
+export function startOfWord(words: string, at: number): number {
+  if (at >= words.length || !words[at]!.trim()) return at
+  let start = at
+  while (start > 0 && words[start - 1]!.trim()) start--
+  return start
+}
+
+/** Where the next chord goes when nobody says where: above the first word after the last one. */
+export function nextPlace(words: string, chords: { name: string; at: number }[]): number {
+  const last = chords.at(-1)
+  if (!last) return Math.max(0, words.search(/\S/))
+  const next = [...words.matchAll(/\S+/g)].find((word) => word.index > last.at)
+  return next?.index ?? Math.max(words.trimEnd().length, last.at + last.name.length) + 1
+}
+
+/** Puts a chord above another letter, by dragging it there. */
+export function placeChord(rows: Row[], row: number, chord: number, at: number): { rows: Row[]; chord: number } {
+  const chords = rows[row]!.chords.map((c, i) => (i === chord ? { ...c, at: Math.max(0, at) } : { ...c }))
+  const moved = chords[chord]!
+  chords.sort((a, b) => a.at - b.at)
+  return { rows: rows.map((r, i) => (i === row ? { ...r, chords, text: chordText(chords) } : r)), chord: chords.indexOf(moved) }
+}
+
+/** A chord in a row that has no words. */
+export function besides(rows: Row[], row: number, name: string, at: number): { rows: Row[]; row: number; chord: number } {
+  const added = { name, at }
+  const chords = [...rows[row]!.chords, added].sort((a, b) => a.at - b.at)
+  return { rows: rows.map((r, i) => (i === row ? { ...r, chords, text: chordText(chords) } : r)), row, chord: chords.indexOf(added) }
+}
+
+/** Words below a row of only chords, which stay above them. */
+export function addWords(rows: Row[], chords: number, text: string): Row[] {
+  return [...rows.slice(0, chords + 1), { kind: 'lyrics', text, chords: [], gap: false }, ...rows.slice(chords + 1)]
+}
+
+/** The chords a player is most likely to want: those of this song, the most used first. */
+export function likelyChords(rows: Row[], most = 6): string[] {
+  const count = new Map<string, number>()
+  for (const { name } of rows.flatMap((row) => row.chords)) if (name) count.set(name, (count.get(name) ?? 0) + 1)
+  const used = [...count].sort((a, b) => b[1] - a[1]).map(([name]) => name)
+  return [...new Set([...used, ...(used.length < 3 ? ['G', 'C', 'D', 'Em', 'Am'] : [])])].slice(0, most)
 }

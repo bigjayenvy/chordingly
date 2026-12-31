@@ -229,7 +229,7 @@ export function SignIn({ why }: { why?: string }) {
   )
 }
 
-function PasswordField({ name, isNew, value, onChange }: { name: string; isNew: boolean; value: string; onChange: (value: string) => void }) {
+export function PasswordField({ name, isNew, value, onChange }: { name: string; isNew: boolean; value: string; onChange: (value: string) => void }) {
   const [shown, setShown] = useState(false)
   const id = useId()
   return (

@@ -1,19 +1,14 @@
 import type { ReactNode } from 'react'
-import type { RowKind } from '../songs/paste'
 import { Icon } from './Icon'
 
-const KINDS: [RowKind, string][] = [
-  ['chords', 'Chords'],
-  ['lyrics', 'Lyrics'],
-  ['section', 'Section'],
-]
 const MOST_BARS = 32
 
 type Props = {
   title: string
-  kind: RowKind
-  /** Missing for tab, which can't be anything else. */
-  onKind?: (kind: RowKind) => void
+  /** A heading with everything below it. */
+  section?: boolean
+  /** What else this could have been, when we read it wrong. */
+  others?: { name: string; onChoose: () => void }[]
   /** Missing for a heading, which takes no time. */
   bars?: number
   onBars: (bars: number) => void
@@ -25,29 +20,24 @@ type Props = {
   children: ReactNode
 }
 
-export function LineEditor({ title, kind, onKind, bars, onBars, onDuplicate, onAdd, onRemove, onClose, children }: Props) {
+export function LineEditor({ title, section, others = [], bars, onBars, onDuplicate, onAdd, onRemove, onClose, children }: Props) {
   return (
     <div className="line-editor" role="group" aria-label={title} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <div className="line-editor-head">
         <p className="body muted">{title}</p>
-        <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
-          <Icon name="close" />
-        </button>
+        <div className="line-editor-tools">
+          <button type="button" className="icon-button" aria-label={section ? 'Duplicate section' : 'Duplicate'} onClick={onDuplicate}>
+            <Icon name="copy" />
+          </button>
+          <button type="button" className="icon-button remove" aria-label="Remove" onClick={onRemove}>
+            <Icon name="delete" />
+          </button>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
       </div>
       {children}
-      {onKind && (
-        <fieldset className="line-editor-row">
-          <legend className="body muted">Line type</legend>
-          <div className="segments">
-            {KINDS.map(([value, name]) => (
-              <label key={value} className="segment-option label">
-                <input type="radio" name="kind" checked={kind === value} onChange={() => onKind(value)} />
-                {name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
       {bars !== undefined && (
         <div className="line-editor-row" role="group" aria-label="How long this line lasts">
           <div>
@@ -73,15 +63,14 @@ export function LineEditor({ title, kind, onKind, bars, onBars, onDuplicate, onA
       )}
       <div className="line-editor-foot">
         <div>
-          <button type="button" className="small" onClick={onDuplicate}>
-            <Icon name="copy" /> {kind === 'section' ? 'Duplicate section' : 'Duplicate'}
-          </button>
           <button type="button" className="small" onClick={onAdd}>
             <Icon name="plus" /> Add New Line
           </button>
-          <button type="button" className="small remove" onClick={onRemove}>
-            <Icon name="delete" /> Remove
-          </button>
+          {others.map(({ name, onChoose }) => (
+            <button key={name} type="button" className="small" onClick={onChoose}>
+              {name}
+            </button>
+          ))}
         </div>
         <button type="button" className="button main label" onClick={onClose}>
           <Icon name="check" /> Done

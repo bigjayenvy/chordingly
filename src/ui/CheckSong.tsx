@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { usualBars } from '../player/timeline'
 import { readDraft, type Draft } from '../songs/draft'
-import { addChord, addLine, duplicate, removeRows, rowsOfLine, setChords, setWords } from '../songs/editRows'
-import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row } from '../songs/paste'
+import { addChord, addLine, addWords, besides, duplicate, likelyChords, nextPlace, pairOf, placeChord, removeRows, rowsOfLine, setWords } from '../songs/editRows'
+import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
 import type { Section } from '../songs/types'
 import { Problem, StepPage, type SharedProps } from './AddSong'
 import { GuideLink } from './BarsGuide'
@@ -10,6 +10,7 @@ import { Icon } from './Icon'
 import { LineEditor } from './LineEditor'
 import { Preview } from './Preview'
 import { StackedLine } from './StackedLine'
+import { WordsEditor } from './WordsEditor'
 
 const barsText = (bars: number) => `${bars} ${bars === 1 ? 'bar' : 'bars'}`
 
@@ -33,7 +34,6 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   const [problem, setProblem] = useState('')
   /** The section that is played, before anything is saved. */
   const [playing, setPlaying] = useState<number>()
-  const wordsField = useRef<HTMLInputElement>(null)
   // The line that was just closed gets the focus back.
   const closed = useRef<number>(undefined)
   useEffect(() => {
@@ -92,19 +92,17 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     const row = rows[index]!
     const block = blocks.find((b) => b.kind === 'line' && [b.chords, b.lyrics, b.tab].includes(index))
     const line = block?.kind === 'line' ? block : undefined
-    const named = chord !== undefined ? row.chords[chord] : undefined
-    // One row of the pair can be all that is open, such as a chord above words.
-    const words = row.kind === 'lyrics' ? index : undefined
+    const openChord = chord !== undefined ? row.chords[chord] : undefined
+    const pair = pairOf(rows, index)
     const whole = rowsOfLine(rows, index)
     const change = (next: Row[]) => setRows(next, { ...at, focus: false })
     const field = (name: string, value: string, onChange: (text: string) => void, look: string) => (
       <input
         key={`${name}-${index}-${chord}`}
-        ref={name === 'Words' ? wordsField : undefined}
         className={`field sheet ${look}`}
         aria-label={name}
         value={value}
-        placeholder={name === 'Chord' ? 'Such as Am7' : name === 'Chords' ? 'Such as G D Em' : name}
+        placeholder={name === 'Chord' ? 'Such as Am7' : name}
         autoFocus={at.focus}
         spellCheck={false}
         autoComplete="off"
@@ -118,38 +116,36 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     const go = ({ rows, ...next }: { rows: Row[]; row: number; chord?: number }) => setRows(rows, { ...next, focus: true })
     return (
       <LineEditor
-        title={named ? 'Editing chord' : row.kind === 'section' ? 'Editing section' : 'Editing line'}
-        kind={row.kind}
-        onKind={row.kind === 'tab' ? undefined : (kind) => setRow(index, changeKind(row, kind), { row: index })}
+        title={openChord && !pair ? 'Editing chord' : row.kind === 'section' ? 'Editing section' : 'Editing line'}
+        section={row.kind === 'section'}
+        others={others(index, pair)}
         {...(row.kind !== 'section' ? barsOf(index) : { onBars: () => {} })}
         onDuplicate={() => go(duplicate(rows, index))}
         onAdd={() => go(addLine(rows, index))}
         onRemove={() => {
-          if (named) removeChord(index, chord!)
+          if (openChord && !pair) removeChord(index, chord!)
           // Without its heading, a section joins the one before it.
           else if (row.kind === 'section') setRows(removeRows(rows, index, index + 1))
           else setRows(removeRows(rows, whole.from, whole.to))
         }}
         onClose={close}
       >
-        {/* A chord needs its words in sight, to see where it goes. */}
-        {line && (line.line.tab || (line.line.lyric && line.line.chords.length > 0) || (named && line.line.chords.length > 1)) && (
+        {pair && lineWords(at, pair)}
+        {/* Above tab, a chord needs the notes in sight, to see where it goes. */}
+        {!pair && line && (
           <div className="line-preview sheet" onClick={(event) => onChord(event, line.chords)}>
             {(!line.line.tab || line.line.lyric || line.line.chords.length > 0) && (
-              <StackedLine line={line.line} index={index} isClear={isClear} open={named && `${index}-${chord}`} />
+              <StackedLine line={line.line} index={index} isClear={isClear} open={openChord && `${index}-${chord}`} />
             )}
             {line.line.tab && <pre className="check-tab small">{line.line.tab.stave}</pre>}
           </div>
         )}
-        {named ? (
+        {openChord ? (
           <>
             {field(
               'Chord',
-              named.name,
-              (name) => {
-                const chords = row.chords.map((c) => (c === named ? { ...c, name: name.trim() } : c))
-                change(rows.map((r, i) => (i === index ? { ...row, chords, text: chordText(chords) } : r)))
-              },
+              openChord.name,
+              (name) => change(named(index, chord!, name)),
               'is-chord',
             )}
             <div className="line-editor-moves">
@@ -166,27 +162,83 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
                   <Icon name={by < 0 ? 'back' : 'forward'} /> {name}
                 </button>
               ))}
+              {pair && (
+                <button type="button" className="button label" onClick={() => removeChord(index, chord!, pair)}>
+                  Remove chord
+                </button>
+              )}
             </div>
           </>
         ) : row.kind === 'section' ? (
           field('Section name', row.text, (text) => change(rows.map((r, i) => (i === index ? { ...row, text } : r))), '')
-        ) : row.kind === 'chords' ? (
-          field('Chords', row.text, (text) => change(setChords(rows, index, text)), 'is-chord')
-        ) : words !== undefined ? (
-          <>
-            {field('Words', row.text, (text) => change(setWords(rows, index, text)), '')}
-            <button
-              type="button"
-              className="link label back"
-              // Before the field loses its cursor.
-              onClick={() => go(addChord(rows, index, wordsField.current?.selectionStart ?? 0))}
-            >
-              <Icon name="plus" /> Add a chord at the cursor
-            </button>
-          </>
+        ) : !pair && row.kind === 'lyrics' ? (
+          field('Words', row.text, (text) => change(setWords(rows, index, text)), '')
         ) : null}
       </LineEditor>
     )
+  }
+
+  /** The words with their chords above them, both to change. */
+  function lineWords(at: Selected, pair: { chords?: number; lyrics?: number }) {
+    const { chords, lyrics } = pair
+    const words = lyrics === undefined ? '' : rows[lyrics]!.text
+    const above = chords === undefined ? [] : rows[chords]!.chords
+    const open = at.row === chords ? at.chord : undefined
+    const whole = (lyrics ?? chords)!
+    return (
+      <WordsEditor
+        key={chords ?? lyrics}
+        words={words}
+        chords={above}
+        open={open}
+        isClear={isClear}
+        likely={likelyChords(rows)}
+        focusWords={at.focus === true && open === undefined}
+        onWords={(text) => {
+          if (lyrics !== undefined) setRows(setWords(rows, lyrics, text), { row: lyrics })
+          else if (text) setRows(addWords(rows, chords!, text), { row: chords! + 1 })
+        }}
+        onOpen={(chord) => select(chord === undefined ? { row: whole } : { row: chords!, chord })}
+        onAdd={(name, place) => {
+          const to = place ?? nextPlace(words, above)
+          // Without a name it stays open, to be named.
+          const kept = above.filter((c) => c.name)
+          const clean = chords === undefined || kept.length === above.length ? rows : rows.map((r, i) => (i === chords ? { ...r, chords: kept } : r))
+          const added = lyrics === undefined ? besides(clean, chords!, name, to) : addChord(clean, lyrics, to, name)
+          setRows(added.rows, name ? { row: added.row } : { row: added.row, chord: added.chord, focus: true })
+        }}
+        onName={(name) => {
+          const isNew = !above[open!]!.name
+          setRows(named(chords!, open!, name), isNew ? { row: chords! } : { row: chords!, chord: open })
+        }}
+        onPlace={(chord, to) => {
+          const moved = placeChord(rows, chords!, chord, to)
+          setRows(moved.rows, open === undefined ? { row: chords! } : { row: chords!, chord: moved.chord })
+        }}
+        onDone={close}
+      />
+    )
+  }
+  const named = (row: number, chord: number, name: string) =>
+    rows.map((r, i) => {
+      if (i !== row) return r
+      const chords = r.chords.map((c, n) => (n === chord ? { ...c, name: name.trim() } : c))
+      return { ...r, chords, text: chordText(chords) }
+    })
+
+  /** For a row that we took for something else. */
+  function others(index: number, pair?: { chords?: number; lyrics?: number }) {
+    const row = rows[index]!
+    const to = (name: string, kind: RowKind, at: number) => ({ name, onChoose: () => setRow(at, changeKind(rows[at]!, kind), { row: at }) })
+    if (row.kind === 'section') return [to('Make it a line', 'lyrics', index)]
+    if (!pair) return []
+    if (pair.chords === undefined) {
+      const text = rows[pair.lyrics!]!.text
+      const names = text.split(/\s+/).filter(Boolean)
+      const likeChords = names.length > 0 && names.filter((name) => /^[A-Ga-g](#|b|m|\d|$)/.test(name)).length >= names.length / 2
+      return [...(likeChords ? [to('Read as chords', 'chords', pair.lyrics!)] : []), ...(text.trim() ? [to('Make it a heading', 'section', pair.lyrics!)] : [])]
+    }
+    return pair.lyrics === undefined && rows[pair.chords]!.text.trim() ? [to('Read as words', 'lyrics', pair.chords)] : []
   }
 
   /** The bars belong to the whole line, so they sit on its first row. */
@@ -200,11 +252,16 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     }
   }
 
-  function removeChord(index: number, chord: number) {
+  /** The line stays open, for the next change. */
+  function removeChord(index: number, chord: number, pair?: { lyrics?: number }) {
     const row = rows[index]!
     const chords = row.chords.filter((_, i) => i !== chord)
-    if (chords.length) setRow(index, { ...row, chords, text: chordText(chords) })
-    else setRows(removeRows(rows, index, index + 1))
+    if (chords.length) return setRow(index, { ...row, chords, text: chordText(chords) }, { row: index })
+    const bars = row.bars
+    const left = removeRows(rows, index, index + 1)
+    // The words take over how long the line lasts.
+    if (pair?.lyrics !== undefined) setRows(left.map((r, i) => (i === index && bars ? { ...r, bars } : r)), { row: index })
+    else setRows(left)
   }
 
   /** Opens the chord that was pressed, if it was one. */

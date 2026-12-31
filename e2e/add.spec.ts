@@ -84,14 +84,11 @@ test('chords can be moved and deleted, and lines changed', async ({ page }) => {
   await button(page, 'Move left').click()
   await button(page, 'Move left').click()
   // Now over the "e" that ends "are".
-  await expect(page.locator('.segment', { has: button(page, 'GM7') })).toContainText('e')
-  await button(page, 'Remove').click()
-  await expect(button(page, 'GM7')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'GM7, above are' })).toBeVisible()
+  await button(page, 'Remove chord').click()
+  await expect(page.getByRole('button', { name: /^GM7, above/ })).toHaveCount(0)
 
   await page.getByText('coal').click()
-  await page.getByRole('radio', { name: 'Section' }).check()
-  await expect(page.getByRole('heading', { name: 'Every coal a tiny sun' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Lyrics' }).check()
   await button(page, 'Remove').click()
   await expect(page.getByText('coal')).toHaveCount(0)
 
@@ -99,6 +96,58 @@ test('chords can be moved and deleted, and lines changed', async ({ page }) => {
   await page.goBack()
   await button(page, 'Next').click()
   await expect(page.getByText('coal')).toHaveCount(0)
+})
+
+test('a line that was read as something else can be put right', async ({ page }) => {
+  await paste(page, '[Verse]\nG\nSparks are climbing\n\nSlow part\n\nG  D\nGo on\n\nEm Hm C')
+  await page.getByText('Slow part').click()
+  await button(page, 'Make it a heading').click()
+  await expect(page.getByRole('heading', { name: 'Slow part' })).toBeVisible()
+  await button(page, 'Make it a line').click()
+  await expect(page.getByRole('heading', { name: 'Slow part' })).toHaveCount(0)
+  await button(page, 'Done').click()
+  await expect(page.getByText('Slow part')).toBeVisible()
+})
+
+test('a line is edited as it looks, with chords to tap and to drag', async ({ page }) => {
+  await paste(page, '[Verse]\nG           D\nLanterns on the water\nNobody hurries this late tonight')
+  await page.getByText('Lanterns').click()
+  const editor = page.getByRole('group', { name: 'Editing line' })
+  const chord = (name: string) => editor.getByRole('button', { name, exact: true })
+  await expect(chord('G, above Lanterns')).toBeVisible()
+
+  // Dragged to another word, and it is no tap.
+  const from = (await chord('D, above the').boundingBox())!
+  const letter = (await chord('G, above Lanterns').boundingBox())!
+  const step = (from.x - letter.x) / 12
+  await page.mouse.move(from.x + 5, from.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 5 + step * 2, from.y + 20)
+  await page.mouse.move(from.x + 5 + step * 4, from.y + 20, { steps: 3 })
+  await page.mouse.up()
+  await expect(chord('D, above water')).toBeVisible()
+  await expect(editor.getByRole('textbox', { name: 'Chord' })).toHaveCount(0)
+
+  // A tap above a word adds one there, and a choice names it.
+  await editor.getByTestId('chord-track').click({ position: { x: step * 10.5, y: 20 } })
+  await expect(editor.getByRole('textbox', { name: 'Chord' })).toBeFocused()
+  await chord('Change to G').click()
+  await expect(chord('G, above on')).toBeVisible()
+  await expect(editor.getByRole('textbox', { name: 'Chord' })).toHaveCount(0)
+  // With the arrow keys, letter by letter.
+  await chord('G, above on').press('ArrowRight')
+  await expect(chord('G, above on')).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Done').click()
+
+  // Choices alone go above one word after the other.
+  await page.getByText('Nobody').click()
+  for (const name of ['Add G', 'Add D']) await chord(name).click()
+  await expect(chord('G, above Nobody')).toBeVisible()
+  await expect(chord('D, above hurries')).toBeVisible()
+  await button(page, 'Done').click()
+  await expect(page.locator('.check-line [data-chord]')).toHaveText(['G', 'G', 'D', 'G', 'D'])
 })
 
 test('a line can be changed with only a keyboard', async ({ page }) => {
@@ -573,7 +622,7 @@ test('words, sections and new lines can be typed, and a line can be duplicated',
   const words = () => page.getByText('climbing').click()
   await words()
   await page.getByRole('textbox', { name: 'Words' }).fill('Small sparks are climbing')
-  await expect(page.locator('.segment', { has: button(page, 'D') })).toContainText('climbing')
+  await expect(page.getByRole('button', { name: 'D, above climbing' })).toBeVisible()
   await button(page, 'Duplicate').click()
   await button(page, 'Done').click()
   await expect(line).toHaveCount(2)
@@ -583,7 +632,7 @@ test('words, sections and new lines can be typed, and a line can be duplicated',
   await expect(page.getByRole('textbox', { name: 'Words' })).toBeFocused()
   await page.keyboard.type('Go on')
   await page.keyboard.press('Home')
-  await button(page, 'Add a chord at the cursor').click()
+  await button(page, 'Add chord').click()
   await expect(page.getByRole('textbox', { name: 'Chord' })).toBeFocused()
   await page.keyboard.type('Am7')
   await page.keyboard.press('Enter')
