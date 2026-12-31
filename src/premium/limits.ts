@@ -1,11 +1,12 @@
 /**
- * The day premium starts to cost money, for the app and the server. Until then
- * everyone has it, and Home says what will change. The terms name this day too.
+ * The day premium starts to cost money, such as '2027-05-01'. Empty while it is
+ * free without an end. Once set, Home says what will change, and the terms have
+ * to name the same day. The terms promise 30 days' notice.
  */
-export const CHARGE_FROM = '2027-02-01'
+export const CHARGE_FROM: string = ''
 
 /** Noon in London, when it is that day nearly everywhere. */
-export const isFreeOn = (now: number) => now < Date.parse(`${CHARGE_FROM}T12:00:00Z`)
+export const isFreeOn = (now: number, from = CHARGE_FROM) => !from || now < Date.parse(`${from}T12:00:00Z`)
 
 /** Set-lists anyone can make. Sets made before are always kept. */
 export const FREE_SETS = 1

@@ -28,14 +28,18 @@ async function addSong(page: Page, title: string) {
 async function send(page: Page, writer = 'Sam Rivera') {
   await link(page, 'Publish song').click()
   await page.getByLabel('Written by').fill(writer)
-  for (const box of await page.getByRole('checkbox').all()) await box.check()
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
   await page.getByRole('button', { name: /^Send/ }).click()
   await expect(page.getByText('Waiting for approval')).toBeVisible()
 }
+/** How the song stands, in one line on its own page. */
+const state = (page: Page) => page.getByRole('region', { name: 'Publishing' }).getByRole('status')
 const card = (page: Page, title: string) => page.getByRole('region', { name: title, exact: true })
 async function review(page: Page, title: string) {
   await page.goto('/#/account')
   await page.goto('/#/review')
+  // Songs are a list of titles. Reports are all there at once.
+  if (!title.startsWith('Reports')) await page.getByRole('link', { name: title }).click()
   await expect(card(page, title)).toBeVisible()
   return card(page, title)
 }
@@ -57,7 +61,7 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   await expect(owner.getByRole('link', { name: /^Songs to approve/ })).toBeVisible()
   await expect(writer.getByText('Songs to approve')).toHaveCount(0)
   const waiting = await review(owner, title)
-  await expect(waiting).toContainText('Written by Sam Rivera')
+  await expect(owner.getByText('Written by Sam Rivera')).toBeVisible()
   await expect(waiting).toContainText('Lanterns')
   await waiting.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(card(owner, title)).toHaveCount(0)
@@ -111,15 +115,15 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await approve()
   await button(writer, 'Back').click()
   await writer.reload()
-  await expect(writer.getByText('Your song is out there')).toBeVisible()
-  await expect(button(writer, 'Publish your changes')).toHaveCount(0)
+  await expect(state(writer)).toHaveText('Published')
+  await expect(button(writer, 'Publish changes')).toHaveCount(0)
 
   await button(writer, 'Edit song').click()
   await writer.locator('.check-line').first().click({ position: { x: 5, y: 5 } })
   await writer.getByRole('button', { name: 'Longer' }).click()
   await button(writer, 'Back').click()
   await expect(writer.getByText("You've changed this song")).toBeVisible()
-  await button(writer, 'Publish your changes').click()
+  await button(writer, 'Publish changes').click()
   await expect(writer.getByText('Waiting for approval')).toBeVisible()
   await approve()
 
@@ -137,8 +141,8 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await writer.goto(new URL(writer.url()).hash.replace('#/together', '/#/song'))
   await expect(writer.getByText('This is your song')).toBeVisible()
   await link(writer, 'Open your copy').click()
-  await expect(writer.getByText('Your song is out there')).toBeVisible()
-  await expect(button(writer, 'Publish your changes')).toHaveCount(0)
+  await expect(state(writer)).toHaveText('Published')
+  await expect(button(writer, 'Publish changes')).toHaveCount(0)
   // Nobody else sees any of this.
   await find(page, title)
   await page.getByRole('link', { name: title }).click()
@@ -169,11 +173,47 @@ test('a writer can edit their published song on another device', async ({ browse
   await phone.getByRole('button', { name: 'Longer' }).click()
   await button(phone, 'Done').click()
   await button(phone, 'Done editing').click()
-  await button(phone, 'Publish your changes').click()
+  await button(phone, 'Publish changes').click()
   await expect(phone.getByText('Waiting for approval')).toBeVisible()
   // It is a new version of the same song, not a second one.
   await expect(await review(owner, title)).toContainText('A new version of a song that is already up.')
   for (const p of [writer, owner, phone]) await p.context().close()
+})
+
+test('an approver can put a song right, and the writer can take that over', async ({ browser, page }) => {
+  test.slow()
+  const title = newTitle()
+  const writer = await signedIn(browser, randomUUID())
+  await addSong(writer, title)
+  await send(writer)
+  const owner = await signedIn(browser, REVIEWER)
+  const waiting = await review(owner, title)
+  await waiting.getByRole('button', { name: 'Preview' }).click()
+  await expect(owner.getByRole('dialog')).toContainText('Lanterns')
+  await button(owner, 'Close').click()
+  await waiting.getByRole('button', { name: 'Edit' }).click()
+  await owner.locator('.check-line').first().click({ position: { x: 150, y: 48 } })
+  await owner.getByRole('textbox', { name: 'Words' }).fill('Lanterns on the river')
+  await button(owner, 'Done').click()
+  await button(owner, 'Done editing').click()
+  await expect(owner.getByText('You changed this song.')).toBeVisible()
+  await expect(card(owner, title)).toContainText('river')
+  await card(owner, title).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(owner.getByRole('heading', { level: 1 })).toHaveText('Songs to approve')
+  await find(page, title)
+  await page.getByRole('link', { name: title }).click()
+  await button(page, 'Play').click()
+  await expect(page.getByTestId('first-line')).toContainText('river')
+
+  // The writer's own is left alone until they say so.
+  await writer.goto('/#/songs/own')
+  await writer.getByRole('link', { name: title }).first().click()
+  await expect(state(writer)).toHaveText('We corrected something before publishing')
+  await button(writer, 'Use it here too').click()
+  await expect(state(writer)).toHaveText('Published')
+  await button(writer, 'Play').click()
+  await expect(writer.getByTestId('first-line')).toContainText('river')
+  for (const p of [writer, owner]) await p.context().close()
 })
 
 test('a no comes with a reason the writer can read', async ({ browser }) => {

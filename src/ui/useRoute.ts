@@ -13,7 +13,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
 /** The lists of songs that have a page. */
 export type SongsList = 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review' } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song' | 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 function subscribe(changed: () => void) {
   window.addEventListener('hashchange', changed)
@@ -33,6 +33,8 @@ export function useRoute(): Route {
   const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
   if (list) return { screen: 'songs', list: list as SongsList }
   if (hash === '#/review') return { screen: 'review' }
+  const [, reviewed] = hash.match(/^#\/review\/(pub-[0-9a-f-]+)$/) ?? []
+  if (reviewed) return { screen: 'review', id: reviewed }
   if (hash === '#/premium') return { screen: 'premium' }
   if (hash === '#/terms') return { screen: 'terms' }
   if (hash === '#/privacy') return { screen: 'privacy' }
@@ -57,7 +59,8 @@ export function address(route: Route) {
   if (route.screen === 'new-set') return '#/new-set'
   if (route.screen === 'songs') return `#/songs/${route.list}`
   if (route.screen === 'sets' || route.screen === 'terms' || route.screen === 'privacy') return `#/${route.screen}`
-  if (route.screen === 'account' || route.screen === 'review' || route.screen === 'premium') return `#/${route.screen}`
+  if (route.screen === 'review') return route.id ? `#/review/${route.id}` : '#/review'
+  if (route.screen === 'account' || route.screen === 'premium') return `#/${route.screen}`
   if (route.screen === 'unlock') return `#/unlock/${route.code}`
   if (route.screen === 'join') return `#/join/${route.code}`
   if (route.screen === 'set') {

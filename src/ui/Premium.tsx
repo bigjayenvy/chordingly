@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { hasAccounts, useAccount } from '../account/useAccount'
+import { CHARGE_FROM } from '../premium/limits'
 import { PRICE } from '../premium/plan'
 import { isFree, usePremium } from '../premium/usePremium'
 import { PremiumMark } from './Icon'
@@ -29,7 +30,7 @@ export function PartOfPremium({ why, children }: { why: string; children: ReactN
   }
   return (
     <>
-      {isFree() && (
+      {CHARGE_FROM && isFree() && (
         <p className="small muted credits">
           <PremiumMark /> <a href={address({ screen: 'premium' })}>Part of premium</a>. Free for everyone until {chargeDay()}.
         </p>
@@ -55,7 +56,7 @@ export function PremiumPage() {
   const has = usePremium()
   const { state, plan, sale, toReview } = useAccount()
   return (
-    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : isFree() ? `Free for everyone until ${chargeDay()}. After that it's US$${PRICE.month} a month.` : has ? 'You have premium. Thank you.' : `US$${PRICE.month} for one month at a time.`}>
+    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : isFree() ? (CHARGE_FROM ? `Free for everyone until ${chargeDay()}. After that it's US$${PRICE.month} a month.` : 'Free for everyone right now.') : has ? 'You have premium. Thank you.' : `US$${PRICE.month} for one month at a time.`}>
       <Subscribe />
       <section>
         <h2 className="heading">

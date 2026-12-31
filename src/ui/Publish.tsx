@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
 import { fetchSong, isPublished, report } from '../published/api'
-import { cleanSong, type MySongs, type ToReview } from '../published/protocol'
+import { cleanSong, type MySongs } from '../published/protocol'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
+import { Icon } from './Icon'
 import { MoreInTerms } from './Legal'
 import { PartOfPremium } from './Premium'
-import { StackedLine } from './StackedLine'
 import { address, goTo } from './useRoute'
 
-const TRY_AGAIN = "That didn't work. Check your connection and try again."
+export const TRY_AGAIN = "That didn't work. Check your connection and try again."
+const CANT_KEEP = "We couldn't save a copy here. Your browser may be in private mode, or out of space."
 
 /** Something from the account's server, and a way to ask for it again. */
-function useAnswer<T>(path: string, ready: boolean) {
+export function useAnswer<T>(path: string, ready: boolean) {
   const { call } = useAccount()
   const [answer, setAnswer] = useState<T>()
   const [failed, setFailed] = useState(false)
@@ -34,7 +35,7 @@ function useAnswer<T>(path: string, ready: boolean) {
 }
 
 /** What everyone gets to see of a song. Credits are the writer's to change. */
-function toSend(song: Song, writer: string) {
+export function toSend(song: Song, writer: string) {
   const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections } = song
   const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections }
   return { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
@@ -64,11 +65,13 @@ const whyNotSent = (error: unknown) => {
  * On a song's own page: whether it is out there, and the way to publish what
  * the player has changed since.
  */
-export function PublishState({ song, onDevice, onEditHere }: {
+export function PublishState({ song, onDevice, onEditHere, onTake }: {
   song: Song
   onDevice: (id: string) => boolean
   /** Makes an own copy of the published song on this device, and opens it for changes. Throws when it can't be saved. */
   onEditHere: (published: Song, source: string) => Promise<void>
+  /** Puts the published version in place of the player's own. */
+  onTake: (published: Song, source: string) => Promise<void>
 }) {
   const { state, call } = useAccount()
   const { answer, again } = useAnswer<MySongs>('/published', state !== 'out' && state !== 'loading')
@@ -113,7 +116,7 @@ export function PublishState({ song, onDevice, onEditHere }: {
               className="button label"
               onClick={() =>
                 void onEditHere(song, mine.source).catch(() =>
-                  setProblem("We couldn't save a copy here. Your browser may be in private mode, or out of space."),
+                  setProblem(CANT_KEEP),
                 )
               }
             >
@@ -130,7 +133,6 @@ export function PublishState({ song, onDevice, onEditHere }: {
       </section>
     )
   }
-  const page = address({ screen: 'publish', id: song.id })
   const changed = !mine.waiting && published && isChanged(song, published)
   const send = () => {
     if (busy || !published) return
@@ -143,36 +145,35 @@ export function PublishState({ song, onDevice, onEditHere }: {
       .finally(() => setBusy(false))
   }
   return (
-    <section className="publish-card" aria-label="Publishing">
-      <div role="status">
+    // Small, as `Publish` below leads to the credits, a new version and taking it back.
+    <section className="publish-line" aria-label="Publishing">
+      <div role="status" className="body">
         {mine.waiting ? (
-          <>
-            <p className="heading">Waiting for approval</p>
-            <p className="body muted">
-              {mine.id ? 'The version you published before stays up until then.' : 'Nobody else can see it yet.'}
-            </p>
-          </>
+          'Waiting for approval'
+        ) : changed && mine.edited ? (
+          'We corrected something before publishing'
         ) : changed ? (
-          <>
-            <p className="heading">You've changed this song</p>
-            <p className="body muted">Everyone else still sees the version you published before.</p>
-          </>
+          "You've changed this song"
         ) : mine.id ? (
-          <p className="heading">Your song is out there</p>
+          <>
+            <Icon name="done" /> Published
+          </>
         ) : (
-          <p className="heading">We couldn't publish this one</p>
+          "We couldn't publish this one"
         )}
-        {mine.refused && <p className="body">{mine.refused}</p>}
+        {mine.refused && <p className="small muted">{mine.refused}</p>}
       </div>
-      <Problem>{problem}</Problem>
-      {changed && (
-        <button type="button" className="button label" aria-disabled={busy} onClick={send}>
-          Publish your changes
+      {changed && mine.edited && (
+        <button type="button" className="link label" onClick={() => void onTake(published, song.id).catch(() => setProblem(CANT_KEEP))}>
+          Use it here too
         </button>
       )}
-      <a className="link label back" href={page}>
-        {mine.waiting ? 'Changed it again? Send the new version' : mine.id ? 'Change the credits or take it back' : 'Try again'}
-      </a>
+      {changed && (
+        <button type="button" className="link label" aria-disabled={busy} onClick={send}>
+          {mine.edited ? 'Publish mine' : 'Publish changes'}
+        </button>
+      )}
+      <Problem>{problem}</Problem>
     </section>
   )
 }
@@ -184,8 +185,6 @@ export function PublishSong({ song }: { song: Song }) {
   const { answer, failed, again } = useAnswer<MySongs>('/published', signedIn)
   const mine = answer?.songs.find((m) => m.source === song.id)
   const [writer, setWriter] = useState(song.composer ?? '')
-  const [wrote, setWrote] = useState(false)
-  const [allows, setAllows] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
@@ -243,22 +242,15 @@ export function PublishSong({ song }: { song: Song }) {
       onSubmit={(event) => {
         event.preventDefault()
         if (!writer.trim()) return setProblem('Add who wrote the song.')
-        if (!wrote || !allows) return setProblem('Tick both boxes first.')
         void send(() => call('POST', '/published', { source: song.id, song: toSend(song, writer), agreed: true }))
       }}
     >
       <p className="body muted">
-        This is only for songs you wrote yourself. Please don't send songs by other people. Someone from Chordingly reads each
-        song before it's shown.
+        This is for songs you wrote yourself. Someone from Chordingly reads each song before it's shown to everyone, and you can
+        take it back at any time.
       </p>
       <TextField name="Written by" placeholder="Your name, or your band's" value={writer} onChange={setWriter} />
-      <Tick on={wrote} onChange={setWrote}>
-        I wrote the words and the music. If others wrote it with me, they agree.
-      </Tick>
-      <Tick on={allows} onChange={setAllows}>
-        Chordingly may show the words, chords and credits to everyone, and people may play it together. I can take it back at
-        any time.
-      </Tick>
+      <p className="body">Songs that use someone else's work without permission or true credits may be taken down.</p>
       <MoreInTerms />
       <Problem>{problem}</Problem>
       <button className="button main label" aria-disabled={busy}>
@@ -320,7 +312,7 @@ export function PublishSong({ song }: { song: Song }) {
   )
 }
 
-function Tick({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
+export function Tick({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
   return (
     <label className="tick body">
       <input type="checkbox" checked={on} onChange={(event) => onChange(event.target.checked)} />
@@ -329,7 +321,7 @@ function Tick({ on, onChange, children }: { on: boolean; onChange: (on: boolean)
   )
 }
 
-function Again({ onAgain }: { onAgain: () => unknown }) {
+export function Again({ onAgain }: { onAgain: () => unknown }) {
   return (
     <>
       <Problem>{TRY_AGAIN}</Problem>
@@ -337,163 +329,6 @@ function Again({ onAgain }: { onAgain: () => unknown }) {
         Try again
       </button>
     </>
-  )
-}
-
-/** For those who approve songs. The server lets nobody else in. */
-export function ReviewSongs() {
-  const { state, number, toReview, call } = useAccount()
-  const reviewer = toReview !== undefined
-  const { answer, failed, again } = useAnswer<ToReview>('/review', reviewer)
-  const decide = async (id: string, body: { version?: number } & Decision) => {
-    try {
-      await call('POST', `/review/${id}`, body)
-    } finally {
-      // Also after a clash, to show the newer version.
-      await again()
-    }
-  }
-  const letPublish = async (owner: string) => {
-    await call('DELETE', `/stopped/${owner}`)
-    await again()
-  }
-  const page = (children: ReactNode) => (
-    <StepPage title="Songs to approve" intro="Nobody sees these until you say yes." back={() => goTo({ screen: 'account' })}>
-      {children}
-    </StepPage>
-  )
-  // Who may review is only known once the server has answered.
-  if (state === 'loading' || (state !== 'out' && !number)) return page(<p className="body muted">One moment…</p>)
-  if (!reviewer) return page(<p className="body">This page is only for people who approve songs.</p>)
-  if (!answer) return page(failed ? <Again onAgain={again} /> : <p className="body muted">One moment…</p>)
-  // A server from before this list existed leaves it out.
-  const { waiting, reported, stopped = [] } = answer
-  return page(
-    <>
-      {!waiting.length && !reported.length && <p className="heading">All done.</p>}
-      {reported.map(({ id, title, reasons }) => (
-        <section key={id} className="review step" aria-label={`Reports about ${title}`}>
-          <header>
-            <h2 className="heading">{title}</h2>
-            <p className="body muted">{reasons.length === 1 ? 'Reported once' : `Reported ${reasons.length} times`}</p>
-          </header>
-          <ul className="reasons body">
-            {reasons.map((reason, i) => (
-              <li key={i}>{reason}</li>
-            ))}
-          </ul>
-          <a className="link label back" href={address({ screen: 'song', id })}>
-            Open the song
-          </a>
-          <Decide yes="Keep it up" no="Take it down" onDecide={(decision) => decide(id, decision)} />
-        </section>
-      ))}
-      {waiting.map(({ id, version, song, update }) => (
-        <section key={`${id} ${version}`} className="review step" aria-label={song.title}>
-          <header>
-            <h2 className="heading">{song.title}</h2>
-            <p className="body muted">Written by {song.composer}</p>
-            {song.originalArtist !== song.composer && <p className="body muted">Played by {song.originalArtist}</p>}
-            {update && <p className="body muted">A new version of a song that is already up.</p>}
-          </header>
-          <div className="review-words sheet" role="region" aria-label={`Words and chords of ${song.title}`} tabIndex={0}>
-            {song.sections.map((section, s) => (
-              <div key={s}>
-                <h3 className="label">{section.name}</h3>
-                {section.lines.map((line, i) => (
-                  <div key={i}>
-                    <StackedLine line={line} index={i} still />
-                    {line.tab && <pre className="check-tab small">{line.tab.stave}</pre>}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-          <Decide yes="Publish" no="Don't publish" onDecide={(decision) => decide(id, { version, ...decision })} />
-        </section>
-      ))}
-      {stopped.length > 0 && (
-        <section className="step">
-          <h2 className="heading">Writers who can't publish</h2>
-          {stopped.map((writer) => (
-            <Stopped key={writer.owner} {...writer} onLet={() => letPublish(writer.owner)} />
-          ))}
-        </section>
-      )}
-    </>,
-  )
-}
-
-function Stopped({ owner, reason, titles, onLet }: ToReview['stopped'][number] & { onLet: () => Promise<void> }) {
-  const [problem, setProblem] = useState('')
-  return (
-    <div className="review step">
-      <div className="body">
-        <p>{titles.length ? titles.join(', ') : 'No songs'}</p>
-        <p className="muted">Reason: {reason}</p>
-        <p className="small muted account-number">Account number: {owner}</p>
-      </div>
-      <Problem>{problem}</Problem>
-      <button type="button" className="button label" onClick={() => void onLet().catch(() => setProblem(TRY_AGAIN))}>
-        Let them publish again
-      </button>
-    </div>
-  )
-}
-
-type Decision = { yes: boolean; reason?: string; stop?: boolean }
-
-/** A no always comes with a reason, which the writer gets to read. */
-function Decide({ yes, no, onDecide }: { yes: string; no: string; onDecide: (decision: Decision) => Promise<void> }) {
-  const [saying, setSaying] = useState(false)
-  const [reason, setReason] = useState('')
-  const [stop, setStop] = useState(false)
-  const [problem, setProblem] = useState('')
-  const [busy, setBusy] = useState(false)
-  const decide = (yes: boolean) => {
-    if (busy) return
-    if (!yes && !reason.trim()) return setProblem('Say why, so the writer knows.')
-    setBusy(true)
-    onDecide(yes ? { yes } : { yes, reason: reason.trim(), ...(stop && { stop }) })
-      .catch((error: { status?: number }) =>
-        setProblem(error.status === 409 ? 'This song has just changed. Look at it again.' : TRY_AGAIN),
-      )
-      .finally(() => setBusy(false))
-  }
-  return (
-    <div className="step">
-      {saying && (
-        <TextField
-          name="Why not? The writer sees this."
-          placeholder="This song was written by someone else"
-          value={reason}
-          onChange={(next) => {
-            setProblem('')
-            setReason(next)
-          }}
-        />
-      )}
-      {saying && (
-        <Tick on={stop} onChange={setStop}>
-          Also stop this writer from publishing, and take all their songs down.
-        </Tick>
-      )}
-      <Problem>{problem}</Problem>
-      <div className="controls-main">
-        <button type="button" className="button label" aria-disabled={busy} onClick={() => (saying ? decide(false) : setSaying(true))}>
-          {no}
-        </button>
-        {saying ? (
-          <button type="button" className="button label" onClick={() => setSaying(false)}>
-            Cancel
-          </button>
-        ) : (
-          <button type="button" className="button main label" aria-disabled={busy} onClick={() => decide(true)}>
-            {yes}
-          </button>
-        )}
-      </div>
-    </div>
   )
 }
 

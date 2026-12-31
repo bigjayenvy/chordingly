@@ -65,10 +65,17 @@ const TermsLink = () => <a href={address({ screen: 'terms' })}>terms of use</a>
 
 /** At the bottom of Home. */
 export function LegalLinks() {
-  if (!showLegal) return null
   return (
     <p>
-      <a href={address({ screen: 'terms' })}>Terms of use</a> · <a href={address({ screen: 'privacy' })}>Privacy policy</a>
+      {/* Pages of their own, outside the app, so that searches find them. */}
+      <a href="/about">About</a> · <a href="/faq">Questions</a>
+      {showLegal && (
+        <>
+          {' '}
+          · <a href={address({ screen: 'terms' })}>Terms of use</a> ·{' '}
+          <a href={address({ screen: 'privacy' })}>Privacy policy</a>
+        </>
+      )}
     </p>
   )
 }
@@ -89,7 +96,7 @@ export function MoreInTerms() {
   if (!showLegal) return null
   return (
     <p className="body muted">
-      Our <TermsLink /> say more about both.
+      Our <TermsLink /> say more about this.
     </p>
   )
 }

@@ -35,6 +35,7 @@ export default defineConfig({
       TEST_REVIEWERS: accountNumber(REVIEWER),
       TEST_LIMITED: FREE_PLAYERS.map(accountNumber).join(' '),
       TEST_FREE: 'yes',
+      TEST_SUMMARY_AFTER: '1000',
       PAYPAL_LIVE: 'no',
       TEST_PAYPAL_URL: 'http://localhost:8790',
       TEST_EMAIL_URL: 'http://localhost:8790/emails',

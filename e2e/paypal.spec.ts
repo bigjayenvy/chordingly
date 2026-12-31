@@ -66,6 +66,10 @@ test('a month is paid on PayPal, and ends by itself', async ({ page, request }, 
   const { premium, plan } = await info(request, mine)
   expect(premium).toBe(true)
   expect(plan.until - Date.now()).toBeGreaterThan(27.9 * DAY)
+  // Whoever runs Chordingly hears of it, without a name.
+  const { subject, text } = await (await request.get(`http://localhost:8790/test/mail?to=admin@bigcavestudios.com&has=${id}`)).json()
+  expect(subject).toBe('Test: New premium payment, US$9')
+  expect(text).toContain(accountNumber(`free-pay-${project.name}`))
   // Nobody pays twice.
   expect((await request.post(`${account}/premium`, { headers: mine })).status()).toBe(409)
   // Premium does what it says.

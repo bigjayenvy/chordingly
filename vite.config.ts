@@ -17,13 +17,14 @@ function offline(): Plugin {
         const files = ['/']
         for (const [name, file] of Object.entries(bundle).sort(([a], [b]) => a.localeCompare(b))) {
           hash.update(name).update(file.type === 'chunk' ? file.code : file.source)
-          if (name !== 'index.html') files.push(`/${name}`)
+          // The pages about Chordingly are read online. Only the app is kept.
+          if (!name.endsWith('.html')) files.push(`/${name}`)
         }
         for (const name of readdirSync('public').sort()) {
           // For the host, such as _headers. It can't be fetched, and one
           // missing file would stop the whole app from being kept.
           // Nor may the page that gets rid of a stuck version be kept itself.
-          if (name.startsWith('_') || name === 'update.html') continue
+          if (name.startsWith('_') || name === 'update.html' || /\.(txt|xml)$/.test(name)) continue
           hash.update(name).update(readFileSync(`public/${name}`))
           files.push(`/${name}`)
         }
@@ -46,5 +47,6 @@ const isLive = process.env.VERCEL_ENV === 'production' || process.env.WORKERS_CI
 export default defineConfig({
   plugins: [react(), offline()],
   define: { 'import.meta.env.VITE_LIVE_SITE': JSON.stringify(isLive ? 'yes' : '') },
+  build: { rollupOptions: { input: ['index.html', 'about.html', 'faq.html'] } },
   test: { include: ['tests/**/*.test.ts'] },
 })
