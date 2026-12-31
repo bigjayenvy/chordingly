@@ -3110,6 +3110,23 @@ button.song {
   border-radius: var(--radius-md);
 }
 
+.song-words {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+
+.song-words > div {
+  min-width: 0;
+}
+
+.song-words h3 {
+  margin-bottom: var(--space-1);
+  color: var(--ink-muted);
+}
+
 .review-words {
   display: grid;
   gap: var(--space-4);

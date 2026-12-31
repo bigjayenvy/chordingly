@@ -43,6 +43,12 @@ test('a song has an address that says what it is, and links go on without loadin
   await page.getByRole('link', { name: /^Bahay Kubo/ }).click()
   await expect(page).toHaveURL(/\/song\/chords-lyrics-bahay-kubo-by-traditional-philippines-pub$/)
   await expect(page).toHaveTitle('Bahay Kubo chords and lyrics by Traditional, Philippines | Chordingly')
+  // The whole song to read, and nothing wider than the phone.
+  const words = page.getByRole('region', { name: 'Chords and lyrics' })
+  await expect(words).toContainText('kahit munti')
+  await expect(words.locator('.segment-chord.named').first()).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 640 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   await page.getByRole('button', button('Play')).click()
   await expect(page.locator('.player')).toBeVisible()
   await page.goBack()
@@ -68,6 +74,7 @@ test('two of my songs with one name have addresses of their own, and stay off se
   expect(first).toMatch(/^\/song\/chords-lyrics-ewan-(by-us-)?per$/)
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex')
   await expect(page).toHaveTitle('Song ready - Chordingly')
+  await expect(page.getByRole('region', { name: 'Chords and lyrics' })).toHaveCount(0)
   const second = await add()
   expect(second).toMatch(/^\/song\/chords-lyrics-ewan-(by-us-)?\d{17}-per$/)
   for (const one of [first, second]) {

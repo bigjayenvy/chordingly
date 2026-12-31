@@ -43,6 +43,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 ### 3. Song ready
 Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it. All of it, down to `Play`, fits on a phone without scrolling.
 - Hide a credit row when it is empty.
+- A song that everyone can open also shows its `Chords and lyrics` in full below the buttons, for people and search engines to read. One of the player's own doesn't.
 - Only who added a song can change its key and tempo, on its edit page. Any other song plays as it was made. A set can still have its own.
 
 ### 4. Player
