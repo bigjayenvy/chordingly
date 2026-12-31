@@ -46,6 +46,36 @@ test('my songs can be searched, sorted, played and deleted from their list', asy
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })
 
+test('a title in a list is never cut off, and the lists stay in reach', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  test.slow()
+  const long = ['Butterfly Carnival', 'Last Jeepney Home to Quezon City', "She'll Be Coming 'Round the Mountain When She Comes", 'Kahit Maputi Na ang Buhok Ko at Malabo Na ang Aking Mga Mata']
+  for (const title of long) await add(page, title)
+  for (const width of [320, 375, 393, 430]) {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto('/#/songs/own')
+    const titles = page.locator('.song-card > a > .label')
+    await expect(titles).toHaveCount(4)
+    // Whole, and on two lines at most.
+    const wrong = () => titles.evaluateAll((all) => all.filter((el) => el.scrollHeight > el.clientHeight + 1 || el.clientHeight > 2.2 * parseFloat(getComputedStyle(el).lineHeight)).map((el) => el.textContent))
+    await expect.poll(wrong, `at ${width}`).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    // Further down, the lists are still on top, and lead back to the search.
+    await page.evaluate(() => scrollTo(0, 400))
+    const bar = page.getByRole('navigation', { name: 'Lists of songs' })
+    await expect.poll(async () => Math.round((await bar.boundingBox())!.y)).toBe(0)
+    await button(page, 'Search these songs').click()
+    await expect(page.getByRole('searchbox')).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  }
+  // Also in the search on Home.
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('kahit')
+  const hit = page.getByRole('region', { name: 'Songs found' }).locator('.label').filter({ hasText: 'Kahit' }).first()
+  await expect(hit).toBeVisible()
+  expect(await hit.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+})
+
 const SONG = '[Verse 1]\n[G]Sparks are [D]climbing\n[Em]Over the [C]hill\n[Chorus]\n[C]Shine\n[Verse 2]\n[G]Embers are [D]falling\n[Em]Down on the [C]sill'
 
 test('the bars of any part can be copied to any other, as often as needed', async ({ page }) => {
