@@ -25,6 +25,8 @@ export function usePublished(initial: Song[]): Published {
   const [songs, setSongs] = useState(initial)
   const [missing, setMissing] = useState<Published['missing']>({})
   const here = useRef(initial)
+  /** The server has answered. Its list counts, also when it is empty. */
+  const fresh = useRef(false)
 
   const actions = useMemo(() => {
     const show = (next: Song[]) => {
@@ -53,6 +55,7 @@ export function usePublished(initial: Song[]): Published {
         if (!hasAccounts) return
         fetchList().then(
           (next) => {
+            fresh.current = true
             setList(next)
             // One that was taken back or taken down must go from here too.
             for (const { id } of here.current) if (!next.some((song) => song.id === id)) open(id)
@@ -68,7 +71,7 @@ export function usePublished(initial: Song[]): Published {
   useEffect(() => {
     if (!hasAccounts) return
     void readSetting(LIST).then((kept) => {
-      if (Array.isArray(kept)) setList((now) => (now.length ? now : (kept as Listed[])))
+      if (Array.isArray(kept) && !fresh.current) setList(kept as Listed[])
     })
   }, [])
 

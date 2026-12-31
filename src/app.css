@@ -3057,6 +3057,18 @@ button.song {
   margin-bottom: var(--space-3);
 }
 
+/* What a new artist does first */
+.first-steps {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: var(--space-6);
+  color: var(--ink-muted);
+}
+
+.first-steps strong {
+  color: var(--ink);
+}
+
 /* An artist's page */
 .artist-head {
   display: grid;

@@ -90,7 +90,7 @@ async function sitemap(env: Env): Promise<Response> {
     .then(async (response) => (response.ok ? ((await response.json()) as { artists: string[] }).artists : []))
     .catch(() => [])
   const songs = [...INCLUDED.map((song) => songSlug(song, 'pub')), ...listed.flatMap(({ slug }) => slug ?? [])]
-  const pages = ['', 'about', 'faq', ...artists.map((slug) => `artist/${encodeURIComponent(slug)}`), ...songs.map((slug) => `song/${encodeURIComponent(slug)}`)]
+  const pages = ['', 'about', 'artists', 'faq', ...artists.map((slug) => `artist/${encodeURIComponent(slug)}`), ...songs.map((slug) => `song/${encodeURIComponent(slug)}`)]
   const lines = pages.map((page) => `  <url><loc>${HOME}/${page}</loc></url>`)
   const text = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join('\n')}\n</urlset>\n`
   return new Response(text, { headers: { 'Content-Type': 'application/xml', 'Cache-Control': 'public, max-age=3600' } })

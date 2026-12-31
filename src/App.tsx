@@ -298,7 +298,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if ((route.screen === 'terms' || route.screen === 'privacy') && showLegal) return <LegalText page={route.screen} />
   if (route.screen === 'premium') return <PremiumPage />
   if (route.screen === 'artist') return <ArtistScreen key={route.slug} slug={route.slug} />
-  if (route.screen === 'my-artist' && hasAccounts) return <MyArtistPage />
+  if (route.screen === 'my-artist' && hasAccounts) return <MyArtistPage own={ownSongs} />
   if (route.screen === 'publish' && song && hasAccounts && ownSongs.includes(song)) return <PublishSong key={song.id} song={song} onListen={(listen) => saveChecked({ ...song, listen })} />
   if (route.screen === 'sets') return <SetsPage sets={sets.all} theme={theme} onTheme={changeTheme} />
   if (route.screen === 'songs') {

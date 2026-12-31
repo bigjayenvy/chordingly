@@ -9,6 +9,9 @@
 /about
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+/artists
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 /faq
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
