@@ -123,7 +123,12 @@ function hasInlineChords(line: string) {
 function readChordPro(text: string): Pasted {
   const { song, skippedTabs } = parseChordPro(text)
   const { sections, ...details } = song
-  return { rows: toRows(sections), details, skippedTabs }
+  // An intro is often a plain row of chords, also where the rest has them in the words.
+  const whole = sections.map((section) => ({
+    ...section,
+    lines: section.lines.map((line) => (!line.chords.length && !line.tab && isChordLine(line.lyric) ? { ...line, lyric: '', chords: readChords(line.lyric) } : line)),
+  }))
+  return { rows: toRows(whole), details, skippedTabs }
 }
 
 /** The rows a song is made of, so a saved song can be changed too. */

@@ -288,7 +288,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
         <p className="body muted">
           {draft.playWith === 'tabs'
             ? 'Paste the guitar tab, with a line for each string. Chords above it and words below it come along.'
-            : 'Paste the words with the chords above them.'}
+            : 'Paste the words with the chords above them. Each verse and chorus is enough once: you can repeat them in the next step.'}
         </p>
         <Example of={draft.playWith} />
         <div className="paste-links">
