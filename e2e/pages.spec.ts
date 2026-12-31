@@ -29,6 +29,7 @@ test('Home leads to both, also once the app is kept on the device', async ({ pag
     await navigator.serviceWorker.ready
     if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r))
   })
+  await expect(page.getByText('Chordingly by Big Cave Studios')).toBeVisible()
   await page.getByRole('link', button('Questions')).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Questions and answers')
   await page.goBack()

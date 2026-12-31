@@ -80,6 +80,7 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
             </>
           )}
         </p>
+        <p>Chordingly by Big Cave Studios</p>
       </footer>
     </main>
   )
