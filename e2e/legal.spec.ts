@@ -11,6 +11,7 @@ for (const theme of ['Campfire', 'Daylight']) {
       await link(page, name).click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
       await expect(page.getByText('30 December 2026').first()).toBeVisible()
+      await expect(page.getByText(/We last changed (it|them) on/)).toBeVisible()
       await expect(page.getByText("It isn't in force yet.")).toHaveCount(0)
       await expect(page.getByRole('heading', { name: heading })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
