@@ -10,6 +10,7 @@ type Props = {
   theme: Theme
   onTheme: (theme: Theme) => void
   editing: boolean
+  onEdit: () => void
   onDone: () => void
   /** Who is signed in, and how syncing goes. */
   children: ReactNode
@@ -17,7 +18,7 @@ type Props = {
 
 const ACCENT_NAMES: Record<Accent, string> = { pine: 'Pine', amber: 'Amber', coral: 'Coral', blue: 'Blue', violet: 'Violet' }
 
-export function ProfileCard({ profile, onProfile, theme, onTheme, editing, onDone, children }: Props) {
+export function ProfileCard({ profile, onProfile, theme, onTheme, editing, onEdit, onDone, children }: Props) {
   const [name, setName] = useState(profile.name)
   const [problem, setProblem] = useState('')
 
@@ -58,6 +59,9 @@ export function ProfileCard({ profile, onProfile, theme, onTheme, editing, onDon
           <p className="heading profile-name">{profile.name || 'Your name'}</p>
           {children}
         </div>
+        <button type="button" className="icon-button" aria-label="Edit profile" aria-expanded={editing} onClick={onEdit}>
+          <Icon name="edit" />
+        </button>
       </div>
       <Problem>{problem}</Problem>
       {editing && (

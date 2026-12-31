@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Song } from '../songs/types'
 import { SERVICES } from '../songs/listen'
 import { countSong } from '../published/count'
+import { BrandMark } from './BrandMark'
 import { Icon } from './Icon'
 import { address } from './useRoute'
 
@@ -18,7 +19,7 @@ export function ShareLink({ title, text, path, children }: { title: string; text
     )
   }
   return (
-    <div>
+    <div className="share">
       <button type="button" className="button label wide" onClick={() => void share()}>
         <Icon name="publish" /> {children}
       </button>
@@ -34,14 +35,14 @@ export function ShareSong({ song, id }: { song: Song; /** Of the copy that every
   const title = `${song.title}${by ? ` by ${by}` : ''}`
   return (
     <ShareLink title={title} text={`${title}: chords and lyrics to play along`} path={address({ screen: 'song', id })}>
-      Share this song
+      Share song
     </ShareLink>
   )
 }
 
 /** Links to where the song can be heard. Plain ones, as a player inside the page could follow people. */
 export function ListenOn({ song }: { song: Song }) {
-  const links = SERVICES.flatMap(([service, name]) => (song.listen?.[service] ? [{ name, link: song.listen[service] }] : []))
+  const links = SERVICES.flatMap(([service, name]) => (song.listen?.[service] ? [{ service, name, link: song.listen[service] }] : []))
   if (!links.length) return null
   return (
     <section className="listen-on" aria-labelledby="listen-on">
@@ -49,9 +50,9 @@ export function ListenOn({ song }: { song: Song }) {
         Listen on
       </h2>
       <div className="controls-main">
-        {links.map(({ name, link }) => (
+        {links.map(({ service, name, link }) => (
           <a key={name} className="button label" href={link} target="_blank" rel="noopener noreferrer" onClick={() => countSong(song.id, 'listen')}>
-            {name}
+            <BrandMark of={service} /> {name}
           </a>
         ))}
       </div>

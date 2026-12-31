@@ -1,4 +1,5 @@
 import { cleanListen } from '../songs/listen'
+import { isPicture } from '../songs/picture'
 import type { Artist } from './artist'
 import { isStave, isTabLine } from '../songs/tab'
 import type { Chord, Line, Section, Song, Tab } from '../songs/types'
@@ -89,7 +90,7 @@ function cleanLine(raw: unknown): Line | undefined {
 /** Keeps only what a song is made of. Undefined when it isn't one. */
 export function cleanSong(raw: unknown, id: string): Song | undefined {
   if (!raw || typeof raw !== 'object') return undefined
-  const { title, originalArtist, composer, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen } = raw as Record<string, unknown>
+  const { title, originalArtist, composer, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture, pictureMark } = raw as Record<string, unknown>
   const song = { title: cleanText(title, 120), originalArtist: cleanText(originalArtist, 120), composer: cleanText(composer, 120) }
   if (!song.title || !song.composer) return undefined
   if (key !== undefined && (typeof key !== 'string' || !/^[A-G][#b]?m?$/.test(key))) return undefined
@@ -121,6 +122,8 @@ export function cleanSong(raw: unknown, id: string): Song | undefined {
     pickupBeats,
     sections: clean,
     ...(links && { listen: links }),
+    ...(isPicture(picture) && { picture }),
+    ...(typeof pictureMark === 'string' && /^[0-9a-f]{8}$/.test(pictureMark) && { pictureMark }),
   }
 }
 

@@ -1,15 +1,18 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
+import { lookupKey } from '../songs/lookup'
 import { composerSearchUrl } from '../songs/search'
 import type { Song } from '../songs/types'
 import { BarsGuide, guideIsOff, GuideLink } from './BarsGuide'
 import { CheckSong } from './CheckSong'
 import { fileAddress, readLink } from '../songs/fromLink'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
+import { PageTop } from './NavBar'
+import { PictureField } from './PictureField'
 import { SlowerFaster } from './SlowerFaster'
 import { TempoCheck } from './TempoCheck'
 import { Steps } from './Steps'
@@ -107,31 +110,40 @@ function useDepth(page: string) {
   return { next, now }
 }
 
-export function StepPage({ title, screen = title, intro, back, steps, children }: {
-  title: string
+export function StepPage({ title, screen = typeof title === 'string' ? title : '', intro, back, top, steps, className = '', children }: {
+  title: ReactNode
   /** A general name for the page, when the title is a song's. */
   screen?: string
   intro: ReactNode
   back?: () => void
+  /** Beside Back. */
+  top?: ReactNode
   /** Leads to the other steps. */
   steps?: ReactNode
+  className?: string
   children: ReactNode
 }) {
   useScreen(screen)
   return (
-    <main className="page ready">
-      <button type="button" className="link label back" onClick={back ?? (() => history.back())}>
-        Back
-      </button>
+    <main className={`page ready ${className}`}>
+      <PageTop onBack={back ?? (() => history.back())}>{top}</PageTop>
+      {steps}
       <header>
         <h1 className="title">{title}</h1>
         <div className="body muted">{intro}</div>
       </header>
-      {steps}
       {children}
     </main>
   )
 }
+
+/** On top while a saved song is changed. It is saved already, so this only leaves. */
+export const DoneOnTop = ({ onDone }: { onDone?: () => void }) =>
+  onDone && (
+    <button type="button" className="label" onClick={onDone}>
+      <Icon name="check" /> Done
+    </button>
+  )
 
 /** Always in the page, so screen readers speak a message when it appears. */
 export const Problem = ({ children }: { children?: ReactNode }) => (
@@ -328,12 +340,20 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
   // player wants to play it higher or lower. They usually mean the second.
   const { chordsKey, keepChords } = draft
   const canMove = rowsInNewKey(draft) !== undefined
+  const { found } = draft
+  const known = Boolean(found && (found.composer || found.bpm) && found.key === lookupKey(details.title, details.originalArtist))
   const changeKey = (key: string) => onDraft({ ...draft, keepChords: undefined, details: { ...details, key } })
 
   return (
-    <StepPage steps={steps} title="Song details" intro="Only the title is needed. Add the artist too, and we'll look up the rest. Only those two are sent.">
+    <StepPage
+      steps={steps}
+      top={<DoneOnTop onDone={onDone} />}
+      className="with-bar in-cards"
+      title="Song details"
+      intro="Only the title is needed. Add the artist too, and we'll look up the rest. Only those two are sent."
+    >
       <form
-        className="step"
+        className="step details"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -345,6 +365,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
           event.currentTarget.querySelector('textarea')?.focus()
         }}
       >
+        <div className="card">
         <TextField
           name="Title"
           placeholder="Song title"
@@ -355,6 +376,8 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
         <TextField
           name="Originally played by"
           placeholder="Artist or band"
+          icon="guitar"
+          known={known}
           value={details.originalArtist}
           onChange={(originalArtist) => rename({ originalArtist })}
         />
@@ -370,6 +393,8 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
             </>
           )}
         </p>
+        </div>
+        <div className="card">
         <div className="link-beside-name">
           <TextField name="Composed by" placeholder="Who wrote the song" value={details.composer} onChange={(composer) => rename({ composer })} />
           {/* Not when the database told us. */}
@@ -381,18 +406,20 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
               target="_blank"
               rel="noopener noreferrer"
             >
-              Search the web
+              <Icon name="search" /> Search the web
             </a>
           )}
         </div>
+        </div>
+        <div className="card">
         <div className="field-pairs">
-          <Choice name="Key" value={details.key} onChange={changeKey}>
+          <Choice name="Key" icon="note" value={details.key} onChange={changeKey}>
             <option value="">Not sure</option>
             {keys.map((key) => (
               <option key={key}>{key}</option>
             ))}
           </Choice>
-          <Choice name="Capo" value={details.capo} onChange={(capo) => set({ capo: Number(capo) })}>
+          <Choice name="Capo" icon="capo" value={details.capo} onChange={(capo) => set({ capo: Number(capo) })}>
             {including(numbers(0, 11), details.capo).map((fret) => (
               <option key={fret} value={fret}>
                 {fret ? `Fret ${fret}` : 'None'}
@@ -401,6 +428,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
           </Choice>
           <Choice
             name="Time signature"
+            icon="time"
             value={details.beatsPerBar}
             onChange={(beats) =>
               onDraft({ ...draft, timeKnown: true, details: { ...details, beatsPerBar: Number(beats) } })
@@ -414,6 +442,7 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
           </Choice>
           <Choice
             name="Bars per line"
+            icon="menu"
             value={details.barsPerLine}
             onChange={(bars) =>
               onDraft({ ...draft, barsKnown: true, details: { ...details, barsPerLine: Number(bars) } })
@@ -432,20 +461,35 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
             </span>
           </label>
         )}
-        <p className="body muted">Bars per line sets how long each line stays up. Count the bars while you sing one.</p>
-        <button className="button main label" disabled={lookup.wait && !onDone}>
-          {onDone ? 'Done editing' : 'Next'}
-        </button>
+        <p className="hint body">
+          <Icon name="info" /> <span>Bars per line sets how long each line stays up. Count the bars while you sing one.</span>
+        </p>
+        </div>
+        <div className="card">
+          <PictureField
+            song={{ ...details, picture: draft.picture }}
+            onPicture={(picture) => onDraft({ ...draft, picture })}
+          />
+        </div>
+        <div className="bottom-bar">
+          <button className="button main label" disabled={lookup.wait && !onDone}>
+            {onDone ? 'Done editing' : 'Next'}
+          </button>
+        </div>
       </form>
     </StepPage>
   )
 }
 
-export function TextField({ name, placeholder, value, problem, onChange, onEnter }: {
+export function TextField({ name, placeholder, value, problem, icon, known, onChange, onEnter }: {
   name: string
   placeholder: string
   value: string
   problem?: string
+  /** Before the words. */
+  icon?: IconName | ReactElement
+  /** We know this one, which a check at the end shows. */
+  known?: boolean
   onChange: (value: string) => void
   /** Instead of sending the form it is in. */
   onEnter?: () => void
@@ -454,6 +498,8 @@ export function TextField({ name, placeholder, value, problem, onChange, onEnter
     <div>
       <label className="body">
         <span className="label">{name}</span>
+        <span className={icon || known ? 'with-icon' : undefined}>
+        {typeof icon === 'string' ? <Icon name={icon} /> : icon}
         {/* A text area only so that a long hint can wrap on a phone. */}
         <textarea
           rows={1}
@@ -471,14 +517,17 @@ export function TextField({ name, placeholder, value, problem, onChange, onEnter
             else event.currentTarget.form?.requestSubmit()
           }}
         />
+        {known && <Icon name="done" />}
+        </span>
       </label>
       <Problem>{problem}</Problem>
     </div>
   )
 }
 
-export function Choice({ name, value, onChange, children }: {
+export function Choice({ name, icon, value, onChange, children }: {
   name: string
+  icon?: IconName
   value: string | number
   onChange: (value: string) => void
   children: ReactNode
@@ -486,9 +535,12 @@ export function Choice({ name, value, onChange, children }: {
   return (
     <label className="body">
       <span className="label">{name}</span>
-      <select className="field body" value={value} onChange={(event) => onChange(event.target.value)}>
-        {children}
-      </select>
+      <span className={icon ? 'with-icon' : undefined}>
+        {icon && <Icon name={icon} />}
+        <select className="field body" value={value} onChange={(event) => onChange(event.target.value)}>
+          {children}
+        </select>
+      </span>
     </label>
   )
 }
@@ -496,10 +548,20 @@ export function Choice({ name, value, onChange, children }: {
 // Where Slower and Faster start from when nobody has tapped yet.
 const MIDDLE_BPM = 90
 
+/** Like the marks around a clock. */
+const Ticks = () => (
+  <svg className="ticks" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+    {Array.from({ length: 60 }, (_, i) => (
+      <path key={i} className={i % 5 ? undefined : 'long'} d={i % 5 ? 'M0-93v6' : 'M0-94v10'} transform={`rotate(${i * 6})`} />
+    ))}
+  </svg>
+)
+
 function TempoStep({ draft, onDraft, steps, onDone, onSave, onSaved }: StepProps & SharedProps & Pick<Props, 'onSave'> & { onSaved: (id: string) => void }) {
   const [taps, setTaps] = useState<number[]>([])
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
+  const [help, setHelp] = useState(false)
   const { bpm } = draft
   const setBpm = (value: number) => {
     setProblem('')
@@ -538,15 +600,30 @@ function TempoStep({ draft, onDraft, steps, onDone, onSave, onSaved }: StepProps
     <StepPage
       title="Tap along"
       steps={steps}
+      top={
+        <button type="button" className="icon-button" aria-label="How tapping works" aria-expanded={help} onClick={() => setHelp(!help)}>
+          <Icon name="info" />
+        </button>
+      }
       intro={
         <>
           <p>Four taps or more, at the speed you play.</p>
+          {help && (
+            <p className="hint">
+              <Icon name="info" />
+              <span>
+                Play or hum the song, and tap the circle on every beat, as you would tap your foot. More taps make it more exact. Slower and Faster
+                change it by {BPM_STEP}.
+              </span>
+            </p>
+          )}
           {bpm && bpm === draft.found?.bpm && <p>We found this tempo for you. Tap along to check it.</p>}
           {beats > 5 && <p>{`Tap all ${beats} beats of each bar.`}</p>}
         </>
       }
     >
       <div className="step tempo">
+        <div className="tap-area">
         <button
           type="button"
           className="tap-circle"
@@ -554,11 +631,24 @@ function TempoStep({ draft, onDraft, steps, onDone, onSave, onSaved }: StepProps
           onPointerDown={(event) => event.button === 0 && tap(event.timeStamp)}
           onClick={(event) => event.detail === 0 && tap(event.timeStamp)}
         >
+          <Ticks />
+          <span className="tap-here small">
+            <Icon name="tap" /> {counting ? 'Keep going' : 'Tap here'}
+          </span>
           <span className="display">{big}</span>
           <span className="label">
             {counting ? `of ${TAPS_NEEDED} taps` : bpm ? 'beats per minute' : 'in time with the song'}
           </span>
         </button>
+        <span className="tap-count small muted" aria-hidden="true">
+          <span>
+            {Array.from({ length: TAPS_NEEDED }, (_, i) => (
+              <span key={i} className={i < taps.length ? 'on' : undefined} />
+            ))}
+          </span>
+          {taps.length === 1 ? '1 tap' : `${taps.length} taps`}
+        </span>
+        </div>
         <p role="status" className="visually-hidden">
           {bpm && !counting ? `${Math.round(bpm)} BPM` : ''}
         </p>

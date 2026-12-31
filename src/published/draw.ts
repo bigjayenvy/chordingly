@@ -121,7 +121,9 @@ export function drawPhoto(pen: CanvasRenderingContext2D, image: HTMLImageElement
   pen.beginPath()
   pen.roundRect(x, y, side, side, corner)
   pen.clip()
-  pen.drawImage(image, x, y, side, side)
+  // The middle of it.
+  const part = Math.min(image.naturalWidth, image.naturalHeight)
+  pen.drawImage(image, (image.naturalWidth - part) / 2, (image.naturalHeight - part) / 2, part, part, x, y, side, side)
   pen.restore()
 }
 

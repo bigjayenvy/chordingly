@@ -3,6 +3,7 @@ import { LONGEST_REASON, listed, type Listed, type MySongs, type ToReview } from
 import type { Song } from '../../src/songs/types'
 import { PUBLISHED_ID, type Kind, type Numbers } from '../../src/published/protocol'
 import type { Artist, ArtistPage, MyArtist } from '../../src/published/artist'
+import { markOf } from '../../src/songs/picture'
 import { artistSlug, INCLUDED, songSlug } from '../../src/songs/slug'
 import { tellAdmin, type EmailEnv } from './email'
 
@@ -120,7 +121,9 @@ export class Shelf extends DurableObject<ShelfEnv> {
     const row = this.#rows('id = ? OR slug = ?', id, id)[0]
     if (!row?.song) return null
     const artist = this.#artists('owner = ? AND page IS NOT NULL', row.owner)[0]?.slug
-    return JSON.stringify({ ...(JSON.parse(row.song) as Song), slug: row.slug, ...(artist && { artist }) })
+    // The picture has an address of its own.
+    const { picture, ...song } = JSON.parse(row.song) as Song
+    return JSON.stringify({ ...song, ...(picture && { pictureMark: markOf(picture) }), slug: row.slug, ...(artist && { artist }) })
   }
 
   // ---- Artists' pages
@@ -226,6 +229,13 @@ export class Shelf extends DurableObject<ShelfEnv> {
       songs: this.#rows('owner = ? AND song IS NOT NULL', owner).map((row) => ({ id: row.id, title: (JSON.parse(row.song!) as Song).title, ...of(row.id) })),
       ...(artist && { page: of(artist.id) }),
     }
+  }
+
+  /** The song's own picture, if it has one. */
+  songPicture(id: string): ArrayBuffer | null {
+    const row = this.#rows('id = ? AND song IS NOT NULL', id)[0]
+    const picture = row && (JSON.parse(row.song!) as Song).picture
+    return picture ? toBytes(picture).buffer : null
   }
 
   /** What a link to the song shows. By its id, or the name in its address. */

@@ -13,7 +13,7 @@ import { LegalLinks } from './Legal'
 import { SearchSongs } from './SearchSongs'
 import { peopleFollowing } from './Together'
 import { ChargeNotice, MoreForYou, PlanReminder } from './Subscribe'
-import { TopBar } from './TopBar'
+import { NavBar, ThemeButton } from './NavBar'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
 
@@ -36,8 +36,9 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
   useScreen()
   const [searching, setSearching] = useState(false)
   return (
-    <main className={searching ? 'page home searching' : 'page home'}>
+    <main className={searching ? 'page home with-nav searching' : 'page home with-nav'}>
       <header>
+        <ThemeButton theme={theme} onTheme={onTheme} />
         <h1 className="logo">
           <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
         </h1>
@@ -67,7 +68,6 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
       <PlanReminder />
       <Sharing />
       <ToReview />
-      <TopBar at="home" sets={sets} theme={theme} onTheme={onTheme} />
       <MoreForYou />
       <footer className="small muted credits">
         <LegalLinks />
@@ -83,6 +83,7 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
         </p>
         <p>Chordingly by Big Cave Studios</p>
       </footer>
+      <NavBar at="home" sets={sets} />
     </main>
   )
 }

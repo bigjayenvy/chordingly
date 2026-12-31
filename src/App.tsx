@@ -41,6 +41,7 @@ import { SetScreens } from './ui/SetScreens'
 import { SongReady, type OwnSongActions } from './ui/SongReady'
 import { ArtistScreen, MyArtistPage } from './ui/Artist'
 import { PosterPage, StoryPage } from './ui/Pictures'
+import { asOwn } from './published/api'
 import { countSong } from './published/count'
 import { NumbersPage } from './ui/NumbersPage'
 import { NeedsAccount } from './ui/NeedsAccount'
@@ -185,7 +186,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
 
   /** The same id as on the player's other devices, so it stays one song. */
   async function editHere(published: Song, source: string) {
-    const copy: Song = { ...published, id: source, rights: 'private' }
+    const copy = await asOwn(published, source)
     await saveSong(copy)
     setEdit({ id: source, draft: draftOf(copy, copy.bpm) })
     goTo({ screen: 'edit', id: source, step: 'check' })
@@ -223,10 +224,10 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     await saveOwnSong(changed).catch(() => {})
   }
 
-  async function deleteSong(id: string) {
+  async function deleteSong(id: string, stay = false) {
     await deleteOwnSong(id)
     await Promise.all([removeRecent(id), clearTempo(id), clearKey(id), clearPlays(id), saveStar(id, false)])
-    replaceWith({ screen: 'home' })
+    if (!stay) replaceWith({ screen: 'home' })
     setOwnSongs((own) => own.filter((s) => s.id !== id))
     sets.dropSong(id)
   }
@@ -316,6 +317,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         played={played}
         stars={stars}
         onPlay={setStarted}
+        isOwn={(id) => ownSongs.some((s) => s.id === id)}
+        onDelete={(id) => deleteSong(id, true)}
         sets={sets.all.length}
         theme={theme}
         onTheme={changeTheme}
@@ -353,7 +356,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
         everyones={myPublished[song.id]}
         onDevice={(id) => ownSongs.some((s) => s.id === id)}
         onEditHere={editHere}
-        onTake={(published, source) => saveChanges({ ...published, id: source, rights: 'private' })}
+        onTake={async (published, source) => saveChanges(await asOwn(published, source))}
         own={
           ownSongs.includes(song) && {
             onEdit: (bpm, key) => {

@@ -5,7 +5,8 @@ import { CHARGE_FROM } from '../premium/limits'
 import { isFree } from '../premium/usePremium'
 import { canPayNow, PRICE, reminder, type Plan } from '../premium/plan'
 import { Problem } from './AddSong'
-import { PremiumMark } from './Icon'
+import { PayMarks } from './BrandMark'
+import { Icon, PremiumMark } from './Icon'
 import { address } from './useRoute'
 
 const day = (time: number) => new Date(time).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
@@ -114,7 +115,7 @@ export function Subscribe() {
   if (!plan && !sale) return null
   const checking = waiting && !arrived
   return (
-    <section className="panel step" aria-label="Your premium">
+    <section className="panel step pass" aria-label="Your premium">
       {sale?.test && <p className="small muted">Test mode. No real money moves.</p>}
       {plan && <p className="body">{planText(plan)}</p>}
       {checking && (
@@ -130,15 +131,21 @@ export function Subscribe() {
       {came === 'left' && <p className="body">You left PayPal, so nothing is charged.</p>}
       {sale && !sale.held && !checking && canPayNow(plan, Date.now()) && (
         <>
-          <p className="body">
-            <strong>US${PRICE.month} a month.</strong> You pay for one month at a time.
+          <p className="pass-head">
+            <span className="label">Premium pass</span>
+            <span className="chip small">1 month, no auto-renew</span>
           </p>
+          <div>
+            <p className="title">US${PRICE.month} a month</p>
+            <p className="body muted">You pay for one month at a time.</p>
+          </div>
           <button type="button" className="button main label" aria-disabled={busy} onClick={() => void start()}>
-            {busy ? 'One moment…' : `Pay US$${PRICE.month}`}
+            {!busy && <Icon name="lock" />} {busy ? 'One moment…' : `Pay US$${PRICE.month}`}
           </button>
-          <p className="small muted">
-            By card or with PayPal, on PayPal's own page. We never see your card. It doesn't renew by itself.
-          </p>
+          <div className="pay-with">
+            <PayMarks />
+            <p className="small muted">By card or with PayPal, on PayPal's own page. We never see your card. It doesn't renew by itself.</p>
+          </div>
         </>
       )}
       <Problem>{problem}</Problem>

@@ -5,6 +5,7 @@ import { artistPictureText, pictureText } from '../published/picture'
 import type { ToReview } from '../published/protocol'
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
+import { Cover } from './Cover'
 import { Icon } from './Icon'
 import { Preview } from './Preview'
 import { Again, Tick, toSend, TRY_AGAIN, useAnswer } from './Publish'
@@ -34,7 +35,7 @@ export function ReviewSongs() {
     if (!unpictured?.length) return
     void (async () => {
       for (const song of unpictured) {
-        const picture = await pictureText(song)
+        const picture = await pictureText(song, song.picture)
         if (picture) await call('PUT', `/review/${song.id}/picture`, { picture })
       }
     })().catch(() => {})
@@ -164,7 +165,7 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
       const { version } = item
       const sent = mine && decision.yes ? { song: toSend({ ...song, listen: song.listen ?? item.song.listen }, song.composer ?? '') } : {}
       // What links to it will show, drawn here, as this is the one who has just seen it.
-      const picture = decision.yes ? await pictureText(song) : undefined
+      const picture = decision.yes ? await pictureText(song, song.picture) : undefined
       await call('POST', `/review/${id}`, { version, ...decision, ...sent, picture })
       onForget()
       back()
@@ -176,6 +177,12 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
   }
   return page(
     <section className="step" aria-label={song.title}>
+      {song.picture && (
+        <div className="review-picture">
+          <Cover song={song} />
+          <p className="small muted">Its picture goes up with it. Say no if it isn't theirs, such as an album cover by someone else.</p>
+        </div>
+      )}
       <div className="body muted">
         {song.originalArtist !== song.composer && <p>Played by {song.originalArtist}</p>}
         <p>{[song.key && `Key ${song.key}`, song.capo > 0 && `Capo ${song.capo}`, `${Math.round(song.bpm)} BPM`].filter(Boolean).join(' · ')}</p>

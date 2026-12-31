@@ -17,6 +17,8 @@ export type Details = {
 }
 
 export type Draft = {
+  /** As in the song. */
+  picture?: string
   text: string
   /** How the player wants to play it. Tab is only used when they ask for it. */
   playWith: 'chords' | 'tabs'
@@ -63,6 +65,7 @@ export function readDraft(draft: Draft): Draft {
   const key = details.key && keyChoices(details.key).length ? details.key : (guessKey(names) ?? '')
   return {
     text: draft.text,
+    picture: draft.picture,
     playWith,
     readFrom: draft.text,
     readFor: playWith,
@@ -87,6 +90,7 @@ export function draftOf(song: Song, bpm: number): Draft {
     chordsKey: key || undefined,
     barsKnown: true,
     timeKnown: true,
+    picture: song.picture,
     lookedUp: song.lookedUp,
     typed: song.typed,
   }
@@ -104,7 +108,7 @@ export function settled(draft: Draft): Draft {
   return { ...draft, rows, chordsKey: details.key || undefined, keepChords: undefined }
 }
 
-export function toSong({ rows, details, lookedUp, typed }: Draft, bpm: number, id: string): Song {
+export function toSong({ rows, details, lookedUp, typed, picture }: Draft, bpm: number, id: string): Song {
   // With another title or artist it has to be looked up again.
   const same = lookedUp !== undefined && lookedUp === lookupKey(details.title, details.originalArtist)
   return {
@@ -120,6 +124,7 @@ export function toSong({ rows, details, lookedUp, typed }: Draft, bpm: number, i
     barsPerLine: details.barsPerLine,
     pickupBeats: 0,
     sections: toSections(rows),
+    ...(picture && { picture }),
     ...(same && { lookedUp }),
     ...(same && typed && { typed }),
   }

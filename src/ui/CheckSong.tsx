@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { alike } from '../songs/bars'
 import { usualBars } from '../player/timeline'
 import { readDraft, type Draft } from '../songs/draft'
 import { addChord, addLine, addWords, besides, duplicate, likelyChords, nextPlace, pairOf, placeChord, removeRows, rowsOfLine, setWords } from '../songs/editRows'
 import { changeKind, chordText, isClear, moveChord, NO_HEADING, repeated, startsWithNotes, toBlocks, toSections, type Row, type RowKind } from '../songs/paste'
 import type { Section } from '../songs/types'
-import { Problem, StepPage, type SharedProps } from './AddSong'
+import { DoneOnTop, Problem, StepPage, type SharedProps } from './AddSong'
 import { GuideLink } from './BarsGuide'
 import { Icon } from './Icon'
 import { LineEditor } from './LineEditor'
 import { Preview } from './Preview'
 import { StackedLine } from './StackedLine'
 import { WordsEditor } from './WordsEditor'
+
+/** "Verse 2", "Verse 2 and Verse 3", or how many there are. */
+const listOf = (names: string[]) => (names.length > 2 ? `${names.length} parts with the same chords` : names.join(' and '))
 
 const barsText = (bars: number) => `${bars} ${bars === 1 ? 'bar' : 'bars'}`
 
@@ -34,6 +38,8 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   const [problem, setProblem] = useState('')
   /** The section that is played, before anything is saved. */
   const [playing, setPlaying] = useState<number>()
+  /** The section whose bars were copied last. */
+  const [copied, setCopied] = useState<number>()
   // The line that was just closed gets the focus back.
   const closed = useRef<number>(undefined)
   useEffect(() => {
@@ -354,6 +360,15 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   }
 
   const notes = startsWithNotes(names)
+  const barsIn = (i: number) => names[i]!.lines.map((line) => line.bars ?? usual(line))
+  /** Sections with the same chords as this one, where its lines last another time. */
+  const twins = (i: number) => (i === 0 && notes ? [] : alike(names, i).filter((other) => barsIn(other).join() !== barsIn(i).join()))
+  function copyBars(from: number) {
+    const bars = barsIn(from)
+    const to = new Map(twins(from).flatMap((i) => barRows[i]!.map((row, line) => [row, bars[line]!])))
+    setCopied(from)
+    setRows(rows.map((row, i) => (to.has(i) ? { ...row, bars: to.get(i)! } : row)))
+  }
   function deleteNotes() {
     const noteBlocks = blocks.slice(0, blocks.findIndex((block, i) => i > 0 && block.kind === 'section'))
     const gone = noteBlocks.flatMap((block) => (block.kind === 'section' ? block.row : (block.lyrics ?? [])))
@@ -369,6 +384,9 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     <StepPage
       title={onDone ? 'Edit song' : 'Does this look right?'}
       steps={steps}
+      // An open line has a Done of its own.
+      top={!selected && <DoneOnTop onDone={onDone} />}
+      className="with-bar"
       intro={
         <>
           <p role="status">
@@ -433,7 +451,19 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
             </div>
           )}
           {lines.length > 0 ? (
-            <ul className="check-card sheet">{lines}</ul>
+            <>
+              <ul className="check-card sheet">{lines}</ul>
+              {twins(i).length > 0 && (
+                <button type="button" className="button label copy-bars" onClick={() => copyBars(i)}>
+                  <Icon name="copy" /> Copy these bars to {listOf(twins(i).map((other) => names[other]!.name))}
+                </button>
+              )}
+              {copied === i && twins(i).length === 0 && (
+                <p role="status" className="small muted">
+                  Copied. The parts with the same chords now have the same bars.
+                </p>
+              )}
+            </>
           ) : (
             <p className="body muted">
               {repeated(names, i) ? `Plays ${repeated(names, i)!.name} again.` : 'Nothing under this one, so we skip it.'}
@@ -452,15 +482,17 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
           onClose={() => setPlaying(undefined)}
         />
       )}
-      <button
-        type="button"
-        className="button main label"
-        onClick={() => {
-          if (leave()) (onDone ?? onNext)()
-        }}
-      >
-        {onDone ? 'Done editing' : 'Looks right'}
-      </button>
+      <div className="bottom-bar">
+        <button
+          type="button"
+          className="button main label"
+          onClick={() => {
+            if (leave()) (onDone ?? onNext)()
+          }}
+        >
+          {onDone ? 'Done editing' : 'Looks right'}
+        </button>
+      </div>
     </StepPage>
   )
 }

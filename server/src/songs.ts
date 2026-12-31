@@ -24,6 +24,10 @@ export async function handleSongs(request: Request, env: AccountEnv): Promise<Re
     return png ? new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }) : refuse(404, 'Not found')
   }
   if (!PUBLISHED_ID.test(id)) return refuse(404, 'Not found')
+  if (request.method === 'GET' && act === 'image') {
+    const image = await shelf.songPicture(id)
+    return image ? new Response(image, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } }) : refuse(404, 'Not found')
+  }
   if (request.method === 'POST' && act === 'count') {
     const kind = await kindOf(request)
     if (!kind) return refuse(400, 'Not understood')

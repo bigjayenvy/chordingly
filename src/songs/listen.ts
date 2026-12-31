@@ -15,6 +15,8 @@ export const LINKS = [
   ['youtube', 'YouTube', 'https://youtube.com/@…'],
   ['facebook', 'Facebook', 'https://facebook.com/…'],
   ['instagram', 'Instagram', 'https://instagram.com/…'],
+  ['tiktok', 'TikTok', 'https://tiktok.com/@…'],
+  ['x', 'X', 'https://x.com/…'],
 ] as const
 export type Service = (typeof LINKS)[number][0]
 export type Links = Partial<Record<Service, string>>
@@ -25,6 +27,8 @@ const RULES: Record<Service, { hosts: RegExp; keep: string[] }> = {
   youtube: { hosts: /^((www|m|music)\.)?youtube\.com$|^youtu\.be$/, keep: ['v', 'list'] },
   facebook: { hosts: /^((www|m|web)\.)?facebook\.com$|^fb\.me$/, keep: ['id'] },
   instagram: { hosts: /^(www\.)?instagram\.com$/, keep: [] },
+  tiktok: { hosts: /^((www|m|vm|vt)\.)?tiktok\.com$/, keep: [] },
+  x: { hosts: /^((www|mobile)\.)?(x|twitter)\.com$/, keep: [] },
 }
 
 /** The link without what tracks people. Undefined when it isn't one to this service. */

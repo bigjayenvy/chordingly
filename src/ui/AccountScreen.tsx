@@ -15,6 +15,7 @@ import { useAskToUnlock } from './useAskToUnlock'
 import { useScreen } from './useScreen'
 import { CopyButton, QrCode } from './QrCode'
 import { usePremium } from '../premium/usePremium'
+import { NavBar } from './NavBar'
 import { PartOfPremium } from './Premium'
 import { address, type SongsList } from './useRoute'
 
@@ -62,15 +63,14 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
             : 'Waiting for a signal'
 
   return (
-    <main className="page account" data-accent={profile.accent ?? 'pine'}>
+    <main className="page account with-nav" data-accent={profile.accent ?? 'pine'}>
       <header className="account-bar">
-        <a className="icon-button" href={address({ screen: 'home' })} aria-label="Back to Home">
-          <Icon name="back" />
-        </a>
-        <h1 className="heading">Account</h1>
-        <button type="button" className="button label" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-          Edit Profile
-        </button>
+        <h1 className="title">Account</h1>
+        {signedIn && (
+          <a className="button label" href={address({ screen: 'my-artist' })}>
+            <Icon name="mic" /> Artist page
+          </a>
+        )}
       </header>
       <ProfileCard
         key={String(editing)}
@@ -79,6 +79,7 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
         theme={theme}
         onTheme={onTheme}
         editing={editing}
+        onEdit={() => setEditing(!editing)}
         onDone={() => setEditing(false)}
       >
         {signedIn && <p className="small muted email">{email || 'Your Google account'}</p>}
@@ -114,7 +115,6 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
         <div className="panel">
           <RowLink name="Set-lists" value={sets} href={address({ screen: 'sets' })} />
           <RowLink name="Your songs" value={songs.own} href={address({ screen: 'songs', list: 'own' })} />
-          {signedIn && <RowLink name="Artist page" value="" href={address({ screen: 'my-artist' })} />}
           {signedIn && <RowLink name="Your numbers" value="" href={address({ screen: 'numbers' })} />}
           <RowLink name="Starred" value={songs.starred} href={address({ screen: 'songs', list: 'starred' })} />
           <RowLink name="Recently played" value={songs.recent} href={address({ screen: 'songs', list: 'recent' })} />
@@ -125,6 +125,7 @@ function AccountPage({ profile, onProfile, theme, onTheme, sets, songs, synced, 
 
       {signedIn && <Leave />}
       {signedIn && number && <p className="small muted account-number">Account number: {number}</p>}
+      <NavBar at="account" sets={sets} />
     </main>
   )
 }

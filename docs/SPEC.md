@@ -25,7 +25,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Link: `Try the demo` (plays Tiny Sun)
 - Every title and every hint in a field is one line, also on a phone 320px wide. A title that is too wide gets smaller, down to about half its size, and only then ends in dots.
 - Between the menu and the footer: `Sign Up for more` for whoever isn't signed in, and `Upgrade to Premium` for whoever is and doesn't have it.
-- Menu, just above the footer on Home and at the top of Set-lists and the lists of songs: `Set-lists`, `Your account`, and the other theme's name to switch to it.
+- Menu at the bottom of Home, Set-lists, the lists of songs and `Your account`: `Home`, `Set-lists`, `Your songs`, `Account`. The other theme has a round button on top, named after what it switches to. On a phone on its side the menu ends the page instead.
 - The search suggests nothing until something is typed. From the first letter a list below the box narrows with each one, up to eight songs. A song with just that name comes first, and one or two letters only count at the start of a word. Enter opens the first.
 - On a phone the menu and the logo step aside while the list is open, so that everything in it stays above the keyboard. The list ends above the keyboard and scrolls by itself, so the search box always shows, also when an iPhone moves the page up. `Close`, or a tap anywhere else, brings them back.
 - Home itself has no list of songs, and there is no page with all of them: the search finds them. The player's own lists, under `Your account`, show each song with who played it first (or else who wrote it), its chords, key, how long ago, how often it was played on this device, a button to play it at once, and a star. Resuming after a pause doesn't count as another play. It also has `Starred` and `Your songs`. The footer is three short lines: About, questions and the legal pages, then where song details come from, then `Chordingly by Big Cave Studios`.
@@ -42,7 +42,9 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
 
 ### 3. Song ready
-Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Share and Play` below it. All of it, down to `Play`, fits on a phone without scrolling.
+The song's picture stands beside its title, `Originally played by` and `Composed by`. Below it: Key, Capo and Tempo side by side, then `View mode` with `Pause when I stop` (a switch), then one large `Play`, with `Add to set` and `Share and Play` below it. All of it, down to `Play`, fits on a phone without scrolling. A song of the player's own keeps `Edit`, `Publish` and `Delete` in reach at the bottom. A public one has `Report this song` on top.
+
+A song can have a picture, added under `Song details` and kept square and small with the song. It syncs, goes into the copy, and is published with it, where the approver sees it first. A song without one gets artwork that the app draws. A check beside the artist means that they have an approved page here, and nothing else.
 - Hide a credit row when it is empty.
 - A song that everyone can open also shows its `Chords and lyrics` in full below the buttons, for people and search engines to read. One of the player's own doesn't.
 - Only who added a song can change its key and tempo, on its edit page. Any other song plays as it was made. A set can still have its own.
@@ -199,7 +201,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Listen on:** the writer can add links to the song on Spotify, Apple Music and YouTube. The app and the server take links to these three only, and leave out what tracks people. They show as plain links, never as a player inside the page.
 - **Share this song** on a public song, and on the writer's own once it is published, opens the phone's way to share, or copies the link.
 - **Picture for links:** the approver's device draws one with the title, the artist and the first chords, and the server keeps it. `/share/<name>.png` gives it to Facebook and others. Included songs have theirs in `public/share/`, made with `scripts/pictures.mjs`. A song without one shows `share.png`.
-- **Artist page:** `/artist/inflo`, one link for a band's bio. `Artist page` under `Your account` makes it: a photo, a name, a few words, and links to Spotify, Apple Music, YouTube, Facebook and Instagram. It needs a published song first, and a tick that they may speak for the artist. It lists all songs that account has published, and the name on a song's page leads to it. A reviewer approves each version, and the old one stays up until then. The address stays when the name changes, and the second artist with one name gets a number. It is free, and the picture for links has their photo.
+- **Artist page:** `/artist/inflo`, one link for a band's bio. `Artist page` under `Your account` makes it: a photo, a name, a few words, and links to Spotify, Apple Music, YouTube, Facebook, Instagram, TikTok and X. It needs a published song first, and a tick that they may speak for the artist. It lists all songs that account has published, and the name on a song's page leads to it. A reviewer approves each version, and the old one stays up until then. The address stays when the name changes, and the second artist with one name gets a number. It is free, and the picture for links has their photo.
 - **Story picture:** `Make a story picture` on a public song draws a tall picture, 1080 by 1920, with the title, the artist, the first chords and a QR code of the song's page. It has the artist's photo if they have a page, and the song-line pattern if not. The top and bottom stay empty, as Instagram and Facebook put their buttons there. It can be shared or saved, and the page says to add a link sticker, as nobody can scan their own screen.
 - **Gig poster:** `Make a gig poster` on the artist's page draws an A4 page to print, in Daylight colours to save ink, with an optional line for when and where. Its QR code leads to the artist's page, which lasts, and not to a group, which doesn't.
 - **Playing now:** when an artist with a page leads `Share and Play`, a switch shows the group on their page, with `Join`. It is off until they turn it on, and then stays as they left it. The page shows it only while the leader is connected, and looks again once a minute. The server checks that the group is theirs.
@@ -243,6 +245,12 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - `/about` and `/faq` are plain pages outside the app, so that search engines can read them. They are `about.html` and `faq.html`, linked at the bottom of Home. The questions stand there twice, once for search engines, and a test checks that both are the same.
 - `/artists` is for songwriters and bands: what they get, how it works, and `Publish your first 10 songs free`. Its buttons lead to `Artist page`, which signs new people up first. Until they have published a song, it shows the three steps in place of the form. Its two pictures of the app are in `public/pictures/` and show an invented band and song.
 - While the app loads for the first time, the pick beats on an empty screen. It takes no extra time.
+
+### Lists of songs and editing
+
+- `Your songs`, `Recent` and `Starred` have a search of their own and can be sorted. Each song shows its picture, chords and key, and can be starred or played at once. Three dots hold the rest.
+- **Copy these bars:** sections with the same chords on the same lines, such as two verses, can take over each other's bars. It is offered while they differ.
+- While a saved song is changed, `Done` stands on top as well as below, except when a line is open.
 
 ## Phase 5: listening
 
