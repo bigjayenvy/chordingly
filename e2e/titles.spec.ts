@@ -30,7 +30,8 @@ const wrong = (page: Page) =>
       pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
       // Not clientWidth, which leaves the padding out for a search box.
       const room = field.offsetWidth - 2 - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      if (pen.measureText(field.placeholder).width > room) found.push(`hint: ${field.placeholder}`)
+      // The big box for a whole song has room for more than one line.
+      if (!field.classList.contains('paste') && pen.measureText(field.placeholder).width > room) found.push(`hint: ${field.placeholder}`)
     }
     return found
   })

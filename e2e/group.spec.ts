@@ -10,7 +10,7 @@ const player = (page: Page) => page.locator('.player')
 const heading = (page: Page) => page.getByRole('heading', { level: 1 })
 
 async function makeLink(page: Page, name = 'Sam') {
-  await link(page, 'Play together').click()
+  await link(page, 'Share and Play').click()
   await page.getByLabel('Your name').fill(name)
   await button(page, 'Make a link').click()
   await expect(page.getByText('Nobody following yet')).toBeVisible()
@@ -143,7 +143,7 @@ test('a set moves everyone on together, and an added song stays private', async 
   await page.getByRole('textbox').fill('{title: Secret Tune}\n{tempo: 100}\n[G]Whisper [D]quietly')
   for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
   await expect(link(page, 'Add to set')).toBeVisible()
-  await expect(link(page, 'Play together')).toHaveCount(0)
+  await expect(link(page, 'Share and Play')).toHaveCount(0)
   await page.goto('/#/new-set')
   await page.getByLabel('Name of the set').fill('Friday')
   await button(page, 'Make the set').click()

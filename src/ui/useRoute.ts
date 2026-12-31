@@ -13,7 +13,7 @@ export type SetRoute = { screen: 'set'; setId: string } & (
 /** The lists of songs that have a page. */
 export type SongsList = 'recent' | 'starred' | 'own'
 
-export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account' } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
+export type Route = SetRoute | { screen: 'new-set' } | { screen: 'account'; signUp?: true } | { screen: 'sets' } | { screen: 'songs'; list: SongsList } | { screen: 'review'; id?: string } | { screen: 'premium' } | { screen: 'terms' } | { screen: 'privacy' } | { screen: 'publish'; id: string } | { screen: 'unlock'; code: string } | { screen: 'join'; code: string } | { screen: 'together'; id: string } | { screen: 'add-to-set'; id: string } | { screen: 'song'; id: string } | { screen: 'play'; id: string } | { screen: 'home' } | { screen: 'add'; step: AddStep } | { screen: 'edit'; id: string; step: EditStep }
 
 const MOVES = ['hashchange', 'popstate', 'moved']
 function subscribe(changed: () => void) {
@@ -58,6 +58,7 @@ export function useRoute(): Route {
   const [, code] = hash.match(/^#\/join\/(\w+)$/) ?? []
   if (code) return { screen: 'join', code: code.toLowerCase() }
   if (hash === '#/account') return { screen: 'account' }
+  if (hash === '#/account/sign-up') return { screen: 'account', signUp: true }
   if (hash === '#/sets') return { screen: 'sets' }
   const list = /^#\/songs\/(recent|starred|own)$/.exec(hash)?.[1]
   if (list) return { screen: 'songs', list: list as SongsList }
@@ -102,6 +103,7 @@ function hashOf(route: Exclude<Route, { screen: 'song' }>) {
   if (route.screen === 'songs') return `#/songs/${route.list}`
   if (route.screen === 'sets' || route.screen === 'terms' || route.screen === 'privacy') return `#/${route.screen}`
   if (route.screen === 'review') return route.id ? `#/review/${route.id}` : '#/review'
+  if (route.screen === 'account' && route.signUp) return '#/account/sign-up'
   if (route.screen === 'account' || route.screen === 'premium') return `#/${route.screen}`
   if (route.screen === 'unlock') return `#/unlock/${route.code}`
   if (route.screen === 'join') return `#/join/${route.code}`

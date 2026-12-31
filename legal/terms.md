@@ -16,7 +16,7 @@ These terms are between you and **Big Cave Studios** ("we"), and they start on *
 
 You may use Chordingly for yourself, with friends, in lessons and at paid gigs. You need no account to play. To add songs or make a set-list you need one, and it's free.
 
-**Your account.** You need an account to add songs, make set-lists, lead Play together, sync or publish. You must be at least **13**. Keep your password, or the Google account you sign in with, secure. You are responsible for what is done with your account.
+**Your account.** You need an account to add songs, make set-lists, lead a group with Share and Play, sync or publish. You must be at least **13**. Keep your password, or the Google account you sign in with, secure. You are responsible for what is done with your account.
 
 **Your recovery code.** This code is the key to your synced songs. You can also set a password that opens them, or let us keep the key so that a code by email opens them. If you lose the code, the password and all your devices, and didn't choose the email way, nobody can open those songs again, including us. Anyone who has both the code and your Google account can read them.
 
@@ -84,7 +84,7 @@ We may stop someone from publishing if they keep sending songs that aren't their
 
 ## Premium
 
-Sync, publishing, leading Play together and more than one set-list are part of premium. It is free for everyone right now. Before that changes, we will say so in the app at least 30 days ahead. From then on, premium costs US$9 for one month.
+Sync, publishing, leading a group with Share and Play, and more than one set-list are part of premium. It is free for everyone right now. Before that changes, we will say so in the app at least 30 days ahead. From then on, premium costs US$9 for one month.
 
 You pay once for each month. It doesn't renew by itself, and we never charge you again unless you pay again. You can pay for the next month from a week before the end, and it is added to the days you have left.
 

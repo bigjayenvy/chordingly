@@ -229,7 +229,7 @@ export function SetPage({ sets, set, ready, onStart }: SetProps & { onStart: () 
       )}
       {canPlayTogether && ready.length > 0 && (
         <a className="button label" aria-description={IN_PREMIUM} href={address({ screen: 'set', setId: set.id, step: 'together' })}>
-          Play together <PremiumMark />
+          Share and Play <PremiumMark />
         </a>
       )}
       <a

@@ -49,7 +49,7 @@ export function PlayTogether({ about, first, notShared = 0, onStart }: {
   useWakeLock(Boolean(session))
 
   return (
-    <StepPage title="Play together" intro={about}>
+    <StepPage title="Share and Play" intro={about}>
       {first.shared.stage !== 'private' && <Credits song={first.song} />}
       {session ? (
         <>

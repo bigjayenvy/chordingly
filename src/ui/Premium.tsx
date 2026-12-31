@@ -48,7 +48,7 @@ const FREE = [
   'One set-list',
   'Songs by other players',
 ]
-const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs you wrote', 'As many set-lists as you like', 'Lead Play together, and friends see your screen']
+const PREMIUM = ['Sync your songs and sets across your devices', 'Publish songs you wrote', 'As many set-lists as you like', 'Share and Play: friends see your screen as you play']
 /** Said plainly, so nobody pays for what isn't there yet. */
 const LATER = ['Add songs by playing it']
 
@@ -56,7 +56,7 @@ export function PremiumPage() {
   const has = usePremium()
   const { state, plan, sale, toReview } = useAccount()
   return (
-    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : isFree() ? (CHARGE_FROM ? `Free for everyone until ${chargeDay()}. After that it's US$${PRICE.month} a month.` : 'Free for everyone right now.') : has ? 'You have premium. Thank you.' : `US$${PRICE.month} for one month at a time.`}>
+    <StepPage title="Premium" intro={toReview !== undefined ? 'You have premium, as you approve songs.' : isFree() ? (CHARGE_FROM ? `Free for everyone until ${chargeDay()}. After that it's US$${PRICE.month} a month.` : 'You don\'t have to pay. All of this is free for everyone right now.') : has ? 'You have premium. Thank you.' : `US$${PRICE.month} for one month at a time.`}>
       <Subscribe />
       <section>
         <h2 className="heading">

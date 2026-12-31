@@ -12,7 +12,7 @@ import { Icon } from './Icon'
 import { LegalLinks } from './Legal'
 import { SearchSongs } from './SearchSongs'
 import { peopleFollowing } from './Together'
-import { ChargeNotice, PlanReminder } from './Subscribe'
+import { ChargeNotice, MoreForYou, PlanReminder } from './Subscribe'
 import { TopBar } from './TopBar'
 import { address } from './useRoute'
 import { useScreen } from './useScreen'
@@ -68,6 +68,7 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
       <Sharing />
       <ToReview />
       <TopBar at="home" sets={sets} theme={theme} onTheme={onTheme} />
+      <MoreForYou />
       <footer className="small muted credits">
         <LegalLinks />
         <p>

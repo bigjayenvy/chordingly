@@ -316,6 +316,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
     if (!played) return null
     return (
       <AccountScreen
+        signUp={route.signUp}
         profile={profile}
         onProfile={save}
         theme={theme}

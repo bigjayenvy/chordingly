@@ -292,7 +292,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
         <textarea
           className="field sheet paste"
           aria-label="Chords and words"
-          placeholder="Paste your song here"
+          placeholder="Paste or type your lyrics and chords here"
           wrap="off"
           spellCheck={false}
           autoComplete="off"

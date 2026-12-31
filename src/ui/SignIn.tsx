@@ -18,11 +18,11 @@ const PAGES: Record<Way, { title: string; intro: string; button: string }> = {
 }
 
 /** Before the account page, for anyone who isn't signed in. New people too. */
-export function SignIn({ why }: { why?: string }) {
+export function SignIn({ why, signUp }: { why?: string; signUp?: boolean }) {
   const { problem: earlier, canEmail, sendCode, setPassword: savePassword, logIn } = useAccount()
   // Until we know, so the page doesn't change under someone's finger.
   const [byEmail, setByEmail] = useState<boolean>()
-  const [way, setWay] = useState<Way>('sign in')
+  const [way, setWay] = useState<Way>(signUp ? 'sign up' : 'sign in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [sentTo, setSentTo] = useState('')

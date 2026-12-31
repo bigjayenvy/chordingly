@@ -19,15 +19,19 @@ async function signedIn(browser: Browser, person: string) {
   await expect(page.locator('.email')).toBeVisible()
   return page
 }
-async function addSong(page: Page, title: string) {
+async function addSong(page: Page, title: string, writer = 'Sam Rivera') {
   await page.goto('/#/add')
   await page.getByRole('textbox').fill(`{title: ${title}}\n{tempo: 100}\n{sov: Verse}\n[G]Lanterns on the [D]water\n[Em]Drifting [C]slow`)
-  for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
+  for (const name of ['Next', 'Looks right']) await button(page, name).click()
+  if (writer) await page.getByLabel('Composed by').fill(writer)
+  for (const name of ['Next', 'Use this tempo']) await button(page, name).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
 }
-async function send(page: Page, writer = 'Sam Rivera') {
+async function send(page: Page) {
   await link(page, 'Publish song').click()
-  await page.getByLabel('Written by').fill(writer)
+  // Only to read. It is changed in the song's details.
+  await expect(page.locator('.rows')).toHaveText('Written bySam Rivera')
+  await expect(page.getByRole('textbox')).toHaveCount(0)
   // Their own tick, every time.
   const box = page.getByRole('checkbox', { name: /^Songs you create are stored in your device for personal use/ })
   await expect(box).not.toBeChecked()
@@ -144,7 +148,7 @@ test('an edited song offers to publish the changes', async ({ page, browser }) =
   await found(writer).click()
   await expect(button(writer, 'Edit song')).toBeVisible()
   // Friends have the copy everyone sees, so that is what is played together.
-  await link(writer, 'Play together').click()
+  await link(writer, 'Share and Play').click()
   await expect(button(writer, 'Make a link')).toBeVisible()
   // On that copy, the writer is shown the way to their own.
   // By its number too, as in older links.
@@ -227,6 +231,20 @@ test('an approver can put a song right, and the writer can take that over', asyn
   for (const p of [writer, owner]) await p.context().close()
 })
 
+test('a song without a composer asks for one before it can be sent', async ({ browser }) => {
+  const title = newTitle()
+  const writer = await signedIn(browser, randomUUID())
+  await addSong(writer, title, '')
+  await link(writer, 'Publish song').click()
+  await expect(writer.getByRole('button', { name: /^Send/ })).toHaveCount(0)
+  await link(writer, 'Add who wrote it').click()
+  await writer.getByLabel('Composed by').fill('Sam Rivera')
+  await expect(writer.getByText('All changes saved.')).toBeVisible()
+  await button(writer, 'Done editing').click()
+  await send(writer)
+  await writer.context().close()
+})
+
 test('a no comes with a reason the writer can read', async ({ browser }) => {
   test.slow()
   const title = newTitle()
@@ -264,7 +282,7 @@ test('a published song can be played together, put in a set, and reported', asyn
   await page.getByLabel('Name of the set').fill('Friday')
   await button(page, 'Make a new set').click()
   await expect(page.locator('.set-songs a .label')).toHaveText([title])
-  await link(page, 'Play together').click()
+  await link(page, 'Share and Play').click()
   await page.getByLabel('Your name').fill('Sam')
   await button(page, 'Make a link').click()
   await expect(page.getByText('Nobody following yet')).toBeVisible()

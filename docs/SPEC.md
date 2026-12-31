@@ -24,6 +24,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
 - Every title and every hint in a field is one line, also on a phone 320px wide. A title that is too wide gets smaller, down to about half its size, and only then ends in dots.
+- Between the menu and the footer: `Sign Up for more` for whoever isn't signed in, and `Upgrade to Premium` for whoever is and doesn't have it.
 - Menu, just above the footer on Home and at the top of Set-lists and the lists of songs: `Set-lists`, `Your account`, and the other theme's name to switch to it.
 - The search suggests nothing until something is typed. From the first letter a list below the box narrows with each one, up to eight songs. A song with just that name comes first, and one or two letters only count at the start of a word. Enter opens the first.
 - On a phone the menu and the logo step aside while the list is open, so that everything in it stays above the keyboard. The list ends above the keyboard and scrolls by itself, so the search box always shows, also when an iPhone moves the page up. `Close`, or a tap anywhere else, brings them back.
@@ -31,7 +32,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 - No match: `Not in your songs yet`, with `Add a Song` and `Search the web`. The second opens a normal web search in a new tab.
 
 ### 2. Add a song
-1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste your song here`. Accept chords-over-lyrics text and ChordPro. `Add from a link` fills the box from a link to a text file. It never reads web pages: it offers to open the page, to copy the song by hand.
+1. **Add:** `How will you play it?` with `Chords` (chosen) or `Tabs`, an example of what to paste for that choice, then a large text box with the hint `Paste or type your lyrics and chords here`. Accept chords-over-lyrics text and ChordPro. `Add from a link` fills the box from a link to a text file. It never reads web pages: it offers to open the page, to copy the song by hand.
 2. **Check:** `Preview` beside each section plays just that section, with the bars as they are now, and − and + there change them. `How to make a line slower or faster` opens the guide about bars, with a line to try it on. The link is on the first step too. Each time someone starts adding or editing a song it opens by itself, but not again between the steps, until `Do not show again` is ticked. Every line shows its bars. Show detected sections and chords. Mark unclear chords with a dashed outline and a question mark. Tap a chord to edit, move or delete it. The line being edited opens in place and looks as it does on paper: the words to type, with the chords above them. A tap above a word adds a chord there, and a chord is dragged to another letter, with a mark on the letter it is over. `Add chord` and the chords the song uses most put one above the next word, or rename the one that is open. An open chord also has its name to type, and `Move left` and `Move right`. A long line moves sideways, chords and words together. Below are its duration in bars, `Add New Line`, and what else the line could be when it was read wrong: `Read as chords`, `Read as words`, `Make it a heading` or `Make it a line`. Above are duplicate, remove and close. Tab keeps its own editor. A section can be renamed, and duplicated with all its lines. A new line that is left empty goes away.
    At the top of this step and the two below, `Chords & lyrics`, `Song details` and `Tempo` lead straight to each.
 3. **Details:** title (required), originally played by, composed by, key, capo, time signature, bars per line. With a title and an artist, look up the composer and tempo in MusicBrainz and AcousticBrainz, and guess the bars per line from the song's length. When the database doesn't know the composer, `Search the web for the composer` opens an ordinary web search. When nothing has that exact name, ask MusicBrainz which artist is meant, as it knows other spellings, forgive one slip in five letters, and say which song the answer is for. A wrong artist or composer is replaced, with `Use what I typed` to undo it; naming only some of the writers isn't wrong. Saved songs that weren't looked up yet are looked up in the background, once, with another try each minute while the databases are busy, whenever nothing is being played or edited, and Song ready then says what was changed. Send only the title and artist. Never replace what the user typed. GetSongBPM gives the time signature when the app is built with `VITE_GETSONGBPM_KEY`. In return, Home links to its site. `Next` waits while a song is looked up, for ten seconds at most. Changing the key of a saved song moves its chords, unless the player unticks that.
@@ -41,7 +42,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
 
 ### 3. Song ready
-Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Play together` below it. All of it, down to `Play`, fits on a phone without scrolling.
+Rows in this order: Key, Capo, Tempo, `Originally played by`, `Composed by`, View (radio buttons), `Pause when I stop` (a switch). Then one large `Play` button, with `Add to set` and `Share and Play` below it. All of it, down to `Play`, fits on a phone without scrolling.
 - Hide a credit row when it is empty.
 - A song that everyone can open also shows its `Chords and lyrics` in full below the buttons, for people and search engines to read. One of the player's own doesn't.
 - Only who added a song can change its key and tempo, on its edit page. Any other song plays as it was made. A set can still have its own.
@@ -158,7 +159,7 @@ Files in `songs/` are ChordPro with a few extra `x_` fields that match this type
 
 ## Phase 3: group play
 
-- **Start:** `Play together` on a song or a set asks for the leader's name, then shows a QR code, a link and how many people follow. `Start for everyone` plays.
+- **Start:** `Share and Play` on a song or a set asks for the leader's name, then shows a QR code, a link and how many people follow. `Start for everyone` plays.
 - **Following:** the same song, key, line, view and speed at the same moment, with the original artist and composer. Followers have no controls, but can open chord shapes. `Leave` goes Home.
 - **Moments:** `You're in.` while waiting, `Sam paused the song.`, `Next up` between songs in a set, and a message when either side loses its signal. A follower's song carries on and catches up.
 - **Only songs we may share:** songs with `rights` of `private`, which is every song a user adds, are never mirrored. Followers see `Sam is playing a song of their own.` This needs legal advice before it changes.
@@ -193,10 +194,10 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Publishing original songs
 
-- **Offer:** `Publish song` on a song the player added. They say who wrote it, and tick one box about copyright, which is never ticked for them. Needs an account.
+- **Offer:** `Publish song` on a song the player added. It shows who wrote it, which is changed in the song's details and not here, and asks for a composer when there is none. They tick one box about copyright, which is never ticked for them. Needs an account.
 - **Approval:** nobody sees a song until a reviewer approves it. A no comes with a reason, which the writer reads. A changed song goes through approval again, and the old version stays up until then. An approval counts only for the version the reviewer saw. How a song stands is one line on its page, with `Publish changes` after an edit. The published copy tells its writer to open their own. On a device without that, `Edit it here` makes one from the published version.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
-- **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Play together` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
+- **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Share and Play` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.
 - **Stopping a writer:** with a no, a reviewer can also stop the writer from publishing. All their songs go, the writer sees why, and it lasts after they delete their account. A reviewer can undo it, and the writer can then send songs again.
 - **What is sent:** this is the only place where readable words and chords leave a device, and only when the player asks for it. The server checks every song itself and keeps no more than the song and an account number.
@@ -206,7 +207,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 
 ### Premium
 
-- **In premium:** sync, publishing a new song, leading `Play together`, and more than one set-list. Everything else is free, including following a group. A small crown stands on whatever is part of premium, and screen readers hear `Part of premium`.
+- **In premium:** sync, publishing a new song, leading `Share and Play`, and more than one set-list. Everything else is free, including following a group. A small crown stands on whatever is part of premium, and screen readers hear `Part of premium`.
 - **Free for everyone for now.** `CHARGE_FROM` in `src/premium/limits.ts` is the day that ends, for the app and the server, and empty means no day. Once it is set, Home tells everyone, and a test checks that the terms name the same day. Until PayPal is set up for real money, the server keeps premium free.
 - **Price:** US$9 for one month. No trial, and nothing renews by itself.
 - **Paying** goes through PayPal, on its own page, which shows the form for a card first. The server makes each order with the account number, takes the payment once it is agreed to, and asks PayPal how it stands. Nothing the browser says about a payment counts. A payment that is paid back ends its month. Set up in `docs/payments.md`.
