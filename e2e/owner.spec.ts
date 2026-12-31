@@ -189,6 +189,11 @@ test('the web can be asked who composed a song', async ({ page }) => {
   await page.getByLabel('Originally played by').fill('The Embers')
   await expect(search).toHaveAttribute('href', 'https://www.google.com/search?q=who+composed+Mine+by+The+Embers')
   await expect(search).toHaveAttribute('target', '_blank')
+  // Beside the name of the field, and not over it.
+  const [name, there, field] = await Promise.all([page.getByText('Composed by', { exact: true }), search, page.getByLabel('Composed by')].map(async (one) => (await one.boundingBox())!))
+  expect(there!.x).toBeGreaterThan(name!.x + name!.width)
+  expect(Math.abs(there!.y + there!.height / 2 - name!.y - name!.height / 2)).toBeLessThan(4)
+  expect(there!.y + there!.height).toBeLessThan(field!.y + 14)
 })
 
 test('leading a group is part of premium, and the server says so too', async ({ page, context }, { project }) => {

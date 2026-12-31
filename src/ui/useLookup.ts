@@ -53,7 +53,7 @@ export function whatChanged(typed: Typed, now: { originalArtist?: string; compos
 export type Lookup = {
   message: string
   retry?: () => void
-  /** What the button says, when it isn't about trying again. */
+  /** What the words to tap say, when they aren't a sentence of their own. */
   action?: string
   /** Better to wait for the answer before going on. Never for long. */
   wait?: boolean
@@ -116,7 +116,7 @@ export function useLookup(draft: Draft, onDraft: (draft: Draft) => void, onDetai
     if (found) onDraft({ ...draft, found: { ...found, key: '' } })
     setAgain(again + 1)
   }
-  if (state === 'failed') return { message: "The song database didn't answer. Fill in the rest yourself, or try again.", retry }
+  if (state === 'failed') return { message: "The song database didn't answer. Fill in the rest yourself, or", action: 'try again', retry }
   if (!found || found.key !== key) return { message: '', wait }
   const { typed } = draft
   if (typed) {
