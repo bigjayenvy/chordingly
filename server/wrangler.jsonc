@@ -12,7 +12,7 @@
     // Have premium without paying, such as testers.
     "PREMIUM_ACCOUNTS": "",
     // Can buy premium before everyone else, to try it out.
-    "TRY_BUYING": "",
+    "TRY_BUYING": "ca85bbd8016acc96be5e6043b6dcd4666830fa33b1d49f18975528ee714608e4",
     // Who the codes for signing in by email come from. The domain has to be
     // checked at resend.com first. See docs/hosting.md.
     "EMAIL_FROM": "Chordingly <hello@chordingly.com>",
