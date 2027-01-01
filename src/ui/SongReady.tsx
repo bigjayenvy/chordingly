@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { songKeys, transposeSong } from '../chords/names'
+import { songKeys } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
@@ -17,7 +17,6 @@ import { address } from './useRoute'
 import { whatChanged } from './useLookup'
 import { countSong, useOpened } from '../published/count'
 import { ListenOn, ShareSong } from './ShareSong'
-import { SongWords } from './SongWords'
 import { useScreen } from './useScreen'
 import { useSongHead } from './useSongHead'
 
@@ -121,7 +120,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
           {/* Beside the picture there is less room. */}
           <h1 className={song.title.length > 18 ? 'heading' : 'title'}>{song.title}</h1>
           <dl className="body">
-            <Credit name="Originally played by" value={song.originalArtist} link={song.artist && address({ screen: 'artist', slug: song.artist })} />
+            <Credit name="Originally played by" value={song.originalArtist} />
             <Credit name="Composed by" value={song.composer} />
           </dl>
         </div>
@@ -212,15 +211,6 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
       <ListenOn song={song} />
       {hasAccounts && !own && isPublished(song.id) && publishing}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
-      {/* Only for songs that everyone can open. Search engines read them here too. */}
-      {song.rights !== 'private' && (
-        <section className="song-words sheet" aria-labelledby="song-words">
-          <h2 className="heading" id="song-words">
-            Chords and lyrics
-          </h2>
-          <SongWords song={transposeSong(song, key)} heading="h3" />
-        </section>
-      )}
     </main>
   )
 }
@@ -264,20 +254,12 @@ function OwnSong({ id, onEdit, onDelete }: { id: string; onEdit: () => void; onD
   )
 }
 
-function Credit({ name, value, link }: { name: string; value?: string; /** To the artist's page, which an approver has looked at. */ link?: string }) {
+function Credit({ name, value }: { name: string; value?: string }) {
   if (!value) return null
   return (
     <div>
       <dt className="small muted">{name}</dt>
-      <dd>
-        {link ? (
-          <a href={link}>
-            {value} <Icon name="done" />
-          </a>
-        ) : (
-          value
-        )}
-      </dd>
+      <dd>{value}</dd>
     </div>
   )
 }

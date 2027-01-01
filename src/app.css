@@ -3446,23 +3446,6 @@ button.song {
   border-radius: var(--radius-md);
 }
 
-.song-words {
-  display: grid;
-  gap: var(--space-6);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--edge);
-  overflow-wrap: anywhere;
-}
-
-.song-words > div {
-  min-width: 0;
-}
-
-.song-words h3 {
-  margin-bottom: var(--space-1);
-  color: var(--ink-muted);
-}
-
 .review-words {
   display: grid;
   gap: var(--space-4);
@@ -4334,17 +4317,6 @@ button.song {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.song-head dd a {
-  color: inherit;
-}
-
-.song-head dd .icon {
-  width: var(--space-4);
-  height: var(--space-4);
-  color: var(--good);
-  vertical-align: -2px;
 }
 
 .tiles {

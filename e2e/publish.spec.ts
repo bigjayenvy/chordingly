@@ -357,8 +357,9 @@ test('a band gets a page of its own, once it is approved', async ({ page, browse
   expect(violations.map((v) => v.id)).toEqual([])
   await page.getByRole('link', { name: title }).click()
   await expect(heading(page)).toHaveText(title)
-  await link(page, 'Sam Rivera').click()
-  await expect(page).toHaveURL(new RegExp(`/artist/${slug}$`))
+  // The names on a song's page are only text.
+  await expect(page.locator('.song-head')).toContainText('Sam Rivera')
+  await expect(page.locator('.song-head').getByRole('link')).toHaveCount(0)
   const at = `http://localhost:8787/artists/${slug}`
   const headers = { Origin: 'http://localhost:4173' }
   expect((await request.get(`${at}/photo`, { headers })).headers()['content-type']).toBe('image/jpeg')
@@ -384,7 +385,7 @@ test('a band gets a page of its own, once it is approved', async ({ page, browse
   const onPage = writer.getByRole('switch', { name: /^Show on your artist page/ })
   // Nobody's group is shown before they say so.
   await expect(onPage).not.toBeChecked()
-  await page.reload()
+  await page.goto(`/artist/${slug}`)
   await expect(heading(page)).toHaveText(band)
   await expect(page.getByText('Playing now')).toHaveCount(0)
   const live = writer.waitForResponse((r) => r.url().endsWith('/artist/live') && r.request().method() === 'PUT')
