@@ -41,7 +41,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 
 **An unfinished song** is kept on the device as it changes, with the step it was at and a part that is half typed, so closing the app loses nothing. Home has `Continue writing` and its title below `Add a Song`, which opens that step. The first step says that it isn't finished yet, with `Continue writing`, and `Delete draft`, which asks first. There is one at a time. It doesn't sync and isn't in the copy of the player's songs.
 
-**Import songs** brings in many at once, from `Add a Song` and `Your songs`. It reads text, Markdown and ChordPro files, zips of them such as Notion makes, and one long text that is pasted. In a longer text a song starts at `Title:`, `{title}`, `{new_song}` or a Markdown heading, or else a line across the page divides them. A list shows each song with its chords to look at, and what to check. What is there already isn't ticked. Nothing is read on a server. A song without a tempo plays at 90, and its page asks to `Set the tempo` until that is done, the databases know it, or the player says that it is right. It doesn't read Word or PDF files, or web pages.
+**A song without a tempo** is one that was brought in while songs could be imported. It plays at 90, and its page asks to `Set the tempo` until that is done, the databases know it, or the player says that it is right.
 
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
 

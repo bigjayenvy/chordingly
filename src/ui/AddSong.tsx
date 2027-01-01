@@ -404,9 +404,6 @@ function PasteStep({ draft, onDraft, onNext, onGuide, kept, onStartOver }: StepP
               onDraft({ ...draft, text })
             }}
           />
-          <a className="link label back" href={address({ screen: 'import' })}>
-            <Icon name="list" /> Import many songs
-          </a>
         </div>
         {/* Spell checking is off because some browsers send the text away for it. */}
         <textarea

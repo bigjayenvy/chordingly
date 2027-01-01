@@ -858,3 +858,42 @@ test('a song that could not be looked up gets another try a minute later', async
     await expect(page.locator('.song-head')).toContainText('Kit Coal', { timeout: 200 })
   }).toPass()
 })
+
+test('a song that was imported without a tempo asks for one until it is set, and nothing offers to import', async ({ page }) => {
+  await page.goto('/#/add')
+  await expect(page.locator('textarea')).toBeVisible()
+  await expect(page.getByText(/import/i)).toHaveCount(0)
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('chordingly')
+        open.onsuccess = () => {
+          const song = { rights: 'private', capo: 0, bpm: 90, beatsPerBar: 4, barsPerLine: 4, pickupBeats: 0, noTempo: true, sections: [{ name: 'Song', lines: [{ lyric: 'La la', chords: [{ name: 'G', at: 0 }] }] }] }
+          const tx = open.result.transaction('songs', 'readwrite')
+          for (const title of ['One', 'Two']) tx.objectStore('songs').put({ id: `my-${title}`, title, ...song }, `my-${title}`)
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await page.goto('/#/songs/own')
+  await page.reload()
+  await expect(page.getByText('2 songs', { exact: true })).toBeVisible()
+  await expect(page.getByText(/import/i)).toHaveCount(0)
+  await page.goto('/#/song/my-One')
+  const note = page.getByRole('region', { name: 'Tempo' })
+  await expect(note).toContainText('This song has no tempo yet')
+  await note.getByRole('link', { name: 'Set the tempo' }).click()
+  await button(page, 'Faster').click()
+  await button(page, 'Done editing').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('One')
+  await expect(note).toHaveCount(0)
+  await page.goto('/#/song/my-Two')
+  await note.getByRole('button', { name: '90 is right' }).click()
+  await expect(note).toHaveCount(0)
+  // The old address leads Home.
+  await page.goto('/#/import')
+  await expect(page.getByRole('link', { name: 'Add a Song' })).toBeVisible()
+})
