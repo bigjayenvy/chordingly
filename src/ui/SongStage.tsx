@@ -3,6 +3,7 @@ import type { Shown } from '../player/preferences'
 import type { Timeline } from '../player/timeline'
 import type { Snapshot, Transport } from '../player/transport'
 import type { Song } from '../songs/types'
+import { Icon } from './Icon'
 import { BarsStepper } from './BarsStepper'
 import { CampfireView } from './CampfireView'
 import { LineTimer } from './LineTimer'
@@ -17,11 +18,14 @@ type Playing = { timeline: Timeline; now: Snapshot }
 const isRunning = ({ status }: Snapshot) => status === 'playing' || status === 'count-in'
 
 /** The song's details, the section and the time left on the line. */
-export function PlayerHeader({ song, timeline, transport, now, note, children }: Playing & {
+export function PlayerHeader({ song, timeline, transport, now, note, highlight, onHighlight, children }: Playing & {
   song: Song
   transport: Transport
   /** Such as that the microphone is on. */
   note?: string
+  /** Whether the line has its box. Missing where that can't be changed. */
+  highlight?: boolean
+  onHighlight?: (on: boolean) => void
   children?: ReactNode
 }) {
   const name = timeline.sections[timeline.lines[now.line]!.section]!.name
@@ -42,6 +46,20 @@ export function PlayerHeader({ song, timeline, transport, now, note, children }:
         <p className="label" data-testid="section">
           {paused ? `Paused at ${name}` : name}
         </p>
+        {highlight !== undefined && (
+          <label className="highlight-row label">
+            <Icon name="highlight" />
+            <span>Highlights</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              aria-label="Highlights"
+              checked={highlight}
+              onChange={(event) => onHighlight!(event.target.checked)}
+            />
+          </label>
+        )}
         <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />
       </header>
       {/* Only when it stops: speaking over the song would get in the way. */}
@@ -54,6 +72,8 @@ export function PlayerHeader({ song, timeline, transport, now, note, children }:
 
 type StageProps = Playing & {
   view: Shown
+  /** Whether the current line has a box around it. */
+  highlight?: boolean
   transport: Transport
   controlsHeight: number
   popupHeight: number
@@ -66,7 +86,7 @@ type StageProps = Playing & {
 const TOO_SOON = 400
 
 /** The song itself, under a countdown while it counts in. */
-export function SongStage({ timeline, now, view, transport, controlsHeight, popupHeight, onLine, onBars }: StageProps) {
+export function SongStage({ timeline, now, view, highlight = true, transport, controlsHeight, popupHeight, onLine, onBars }: StageProps) {
   const running = isRunning(now)
   const movedOn = useRef(-TOO_SOON)
   const last = useRef(now.line)
@@ -81,7 +101,7 @@ export function SongStage({ timeline, now, view, transport, controlsHeight, popu
     />
   )
   return (
-    <div className="stage">
+    <div className={highlight ? 'stage' : 'stage plain'}>
       {view === 'tabs' ? (
         <TabsView timeline={timeline} transport={transport} current={now.line} count={now.count} controlsHeight={running ? 0 : controlsHeight} />
       ) : view === 'campfire' ? (

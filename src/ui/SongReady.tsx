@@ -3,7 +3,7 @@ import { songKeys, transposeSong } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
-import { saveListening, saveTabs, saveView, type Shown, type SongPreferences } from '../player/preferences'
+import { saveHighlight, saveListening, saveTabs, saveView, type Shown, type SongPreferences } from '../player/preferences'
 import { hasTab } from '../songs/tab'
 import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
@@ -62,6 +62,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
     setView(next)
     void saveView(next)
   }
+  const [highlight, setHighlight] = useState(saved.highlight !== false)
   const [listening, setListening] = useState(saved.listen ?? false)
   const [refused, setRefused] = useState(false)
   useOpened(song.id, () => countSong(song.id, 'open'))
@@ -113,9 +114,27 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         <Tile name="Tempo" icon="metronome" value={`${Math.round(bpm)} BPM`} />
       </dl>
       <section className="view-card" aria-labelledby="view-row">
-        <h2 className="label" id="view-row">
-          View mode
-        </h2>
+        <div className="view-head">
+          <h2 className="label" id="view-row">
+            View mode
+          </h2>
+          {/* Tabs have no line to put a box around. */}
+          {shown !== 'tabs' && (
+            <label className="highlight-row label">
+              Highlights on play
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={highlight}
+                onChange={(e) => {
+                  setHighlight(e.target.checked)
+                  void saveHighlight(e.target.checked)
+                }}
+              />
+            </label>
+          )}
+        </div>
         <div className="segments" role="radiogroup" aria-labelledby="view-row">
           {views.map(([value, name, icon]) => (
             <label key={value} className="segment-option label">

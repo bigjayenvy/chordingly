@@ -19,7 +19,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 ## Screens
 
 ### 1. Home
-- Logo, then the line: `Play chords accordingly`
+- Logo, then the line: `You play, we scroll accordingly`
 - Search field, placeholder: `Song, artist, chords…`. It searches the included library, the user's own songs and songs by players. Chords only find songs on this device.
 - Main button: `Add a Song`. Label below it, in italics: `*Paste songs from the web or add your original composition`
 - Link: `Try the demo` (plays Tiny Sun)
@@ -56,7 +56,7 @@ A song can have a picture, added under `Song details` and kept square and small 
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name, and a bar with the time left on the current line. It is full when the line starts and empty when the next one begins. It stays full during the count-in. With less motion it takes a step on each beat.
 - **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
-- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line.
+- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line. `Highlights on play`, beside `View mode` on Song ready, turns it off and on. So does `Highlights` in the player, always in sight right above the bar with the time left. Nothing else moves, and the choice is kept on the device for every song. Tabs have no box.
 - **Header:** the title, original artist, key, capo and BPM, then the section and the beat.
 - **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a menu button, three lines that turn into an X, that shows them without pausing.
 

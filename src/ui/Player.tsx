@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { transposeSong } from '../chords/names'
 import { canShare, songRef, useGroup } from '../group/useGroup'
-import { addPlay, saveListening, saveTabs, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
+import { addPlay, saveHighlight, saveListening, saveTabs, saveView, type Shown, type SongPreferences, type View } from '../player/preferences'
 import { useListening } from '../listen/useListening'
 import { useTransport } from '../player/useTransport'
 import { useWakeLock } from '../player/useWakeLock'
@@ -41,6 +41,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
   const { timeline, transport, now, change } = useTransport(song, saved.bpm)
   const [latest, setLatest] = useState(song)
   const [view, setView] = useState(saved.view)
+  const [highlight, setHighlight] = useState(saved.highlight !== false)
   const withTab = hasTab(song)
   const [tabs, setTabs] = useState(withTab && saved.tabs !== false)
   const shown: Shown = tabs ? 'tabs' : view
@@ -131,11 +132,12 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     // Typing a number moves the cursor, not the song.
-    if (event.target instanceof HTMLInputElement) return
+    const onSwitch = event.target instanceof HTMLInputElement && event.target.type === 'checkbox'
+    if (event.target instanceof HTMLInputElement && !onSwitch) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     // Space on a focused button presses that button, except on a chord, where
     // it still pauses and Enter opens the shape.
-    const onButton = event.target instanceof HTMLButtonElement && !event.target.dataset.chord
+    const onButton = onSwitch || (event.target instanceof HTMLButtonElement && !event.target.dataset.chord)
     if (event.key === 'Escape' && openChord) return closeChord()
     if (PEDAL_KEYS.includes(event.key) || (event.key === ' ' && !onButton)) {
       event.preventDefault()
@@ -157,8 +159,8 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
 
   function onTap(event: MouseEvent) {
     if (handleClick(event)) return
-    // Changing the bars is no reason to cover the song with the controls.
-    if ((event.target as Element).closest('.bars-stepper')) return
+    // Changing these is no reason to cover the song with the controls.
+    if ((event.target as Element).closest('.bars-stepper, .highlight-row')) return
     if ((event.target as Element).closest('button, label')) show()
     else if (running) transport.pause()
   }
@@ -202,6 +204,12 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
         transport={transport}
         timeline={timeline}
         now={now}
+        // Tabs have no line to put a box around.
+        highlight={shown === 'tabs' ? undefined : highlight}
+        onHighlight={(on) => {
+          setHighlight(on)
+          void saveHighlight(on)
+        }}
         note={microphone === 'on' ? 'Listening' : microphone === 'failed' ? "Can't hear you" : ''}
       >
         {running && !counting && (
@@ -223,6 +231,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
         timeline={timeline}
         now={now}
         view={shown}
+        highlight={highlight}
         transport={transport}
         controlsHeight={controlsHeight}
         popupHeight={popupHeight}

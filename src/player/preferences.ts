@@ -43,11 +43,15 @@ export const saveTabs = (on: boolean) => writeSetting('tabs', on)
 export const loadListening = async () => (await readSetting('listen')) === true
 export const saveListening = (on: boolean) => writeSetting('listen', on)
 
-export type SongPreferences = { view: View; bpm?: number; key?: string; listen?: boolean; tabs?: boolean }
+/** Whether the line that is played has a box around it. On until turned off. */
+export const loadHighlight = async () => (await readSetting('highlight')) !== false
+export const saveHighlight = (on: boolean) => writeSetting('highlight', on)
+
+export type SongPreferences = { view: View; highlight?: boolean; bpm?: number; key?: string; listen?: boolean; tabs?: boolean }
 
 export async function loadPreferences(songId: string): Promise<SongPreferences> {
-  const [view, bpm, key, listen, tabs] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId), loadListening(), loadTabs()])
-  return { view, bpm, key, listen, tabs }
+  const [view, bpm, key, listen, tabs, highlight] = await Promise.all([loadView(), loadTempo(songId), loadKey(songId), loadListening(), loadTabs(), loadHighlight()])
+  return { view, bpm, key, listen, tabs, highlight }
 }
 
 /** The keys of every song that was moved, by the song's id. */
