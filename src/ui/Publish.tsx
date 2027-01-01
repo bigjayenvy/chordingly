@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/useAccount'
 import { fetchSong, isPublished, report } from '../published/api'
 import { cleanSong, counts, type MySongs } from '../published/protocol'
@@ -9,7 +9,7 @@ import { cleanLink, cleanListen, SERVICES, type Listen, type Service } from '../
 import type { Song } from '../songs/types'
 import { Problem, StepPage, TextField } from './AddSong'
 import { BrandMark } from './BrandMark'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { MoreInTerms } from './Legal'
 import { PartOfPremium } from './Premium'
 import { address, goTo } from './useRoute'
@@ -202,6 +202,19 @@ export function PublishState({ song, onDevice, onEditHere, onTake }: {
   )
 }
 
+/** How a song stands, where it can't be missed. */
+function Notice({ look, icon, title, children }: { look: 'act' | 'good' | 'problem'; icon: IconName; title: string; children: ReactNode }) {
+  return (
+    <div className="publish-note" data-look={look}>
+      <Icon name={icon} />
+      <div className="body">
+        <h2 className="heading">{title}</h2>
+        <p>{children}</p>
+      </div>
+    </div>
+  )
+}
+
 /** Offers one of the player's own songs to everyone. */
 export function PublishSong({ song, onListen }: {
   song: Song
@@ -222,6 +235,14 @@ export function PublishSong({ song, onListen }: {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
+  // The button is far below what it changes, so go there once the song is sent.
+  const [sent, setSent] = useState(0)
+  const notice = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!sent) return
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    notice.current?.focus({ preventScroll: true })
+  }, [sent])
 
   const page = (children: ReactNode) => (
     <StepPage
@@ -254,7 +275,7 @@ export function PublishSong({ song, onListen }: {
     )
   }
 
-  const send = async (work: () => Promise<unknown>) => {
+  const send = async (work: () => Promise<unknown>, done?: () => void) => {
     if (busy) return
     setBusy(true)
     setProblem('')
@@ -262,6 +283,7 @@ export function PublishSong({ song, onListen }: {
       await work()
       await again()
       setSure(false)
+      done?.()
     } catch (error) {
       setProblem(whyNotSent(error))
     } finally {
@@ -291,6 +313,10 @@ export function PublishSong({ song, onListen }: {
         void send(async () => {
           await onListen(listen)
           await call('POST', '/published', { source: song.id, song: toSend({ ...song, listen }, writer), agreed: true })
+        }, () => {
+          // Sending it again needs a tick again.
+          setAgreed(false)
+          setSent((n) => n + 1)
         })
       }}
     >
@@ -330,7 +356,7 @@ export function PublishSong({ song, onListen }: {
       <MoreInTerms />
       <Problem>{problem}</Problem>
       <button className="button main label" aria-disabled={busy}>
-        {mine ? 'Send this version' : 'Send for approval'}
+        {busy ? 'Sending…' : mine ? 'Send this version' : 'Send for approval'}
       </button>
     </form>
   )
@@ -340,28 +366,21 @@ export function PublishSong({ song, onListen }: {
   const free = premium || (mine && counts(mine)) || used < FREE_PUBLISHED
   return page(
     <>
-      <div role="status" className="publish-state">
+      <div role="status" className="publish-state" ref={notice} tabIndex={-1}>
         {mine?.waiting && (
-          <>
-            <h2 className="heading">Waiting for approval</h2>
-            <p className="body muted">
-              {mine.id ? 'The version you published before stays up until then.' : 'Nobody else can see it yet.'}
-            </p>
-          </>
+          <Notice look="act" icon="clock" title="Waiting for approval">
+            {mine.id ? 'We got your changes. The version you published before stays up until then.' : 'We got your song. Nobody else can see it yet.'}
+          </Notice>
         )}
         {mine?.id && !mine.waiting && (
-          <>
-            <h2 className="heading">Your song is out there</h2>
-            <p className="body muted">
-              Everyone can find and play it. If you change it on your device, publish it again to change it for everyone.
-            </p>
-          </>
+          <Notice look="good" icon="done" title="Your song is out there">
+            Everyone can find and play it. If you change it on your device, publish it again to change it for everyone.
+          </Notice>
         )}
         {mine?.refused && (
-          <>
-            <h2 className="heading">We couldn't publish this one</h2>
-            <p className="body">{mine.refused}</p>
-          </>
+          <Notice look="problem" icon="info" title="We couldn't publish this one">
+            {mine.refused}
+          </Notice>
         )}
       </div>
       {mine && counts(mine) && (

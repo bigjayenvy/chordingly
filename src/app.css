@@ -3324,6 +3324,29 @@ button.song {
   border-color: var(--chord);
 }
 
+.publish-note[data-look='good'] {
+  border-color: var(--good);
+}
+
+.publish-note[data-look='good'] > .icon {
+  color: var(--good);
+}
+
+.publish-state:focus {
+  outline: none;
+}
+
+.publish-state .publish-note {
+  flex-wrap: nowrap;
+  padding: var(--space-4);
+}
+
+.publish-state .publish-note > .icon {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
 .publish-note[data-look='problem'] {
   border-color: var(--alert);
 }
@@ -3975,8 +3998,8 @@ button.song {
   white-space: nowrap;
 }
 
-/* On the smallest phones the count goes below, so the title keeps its size. */
-@media (max-width: 374px) {
+/* On small phones the count goes below, so the title keeps its size. */
+@media (max-width: 385px) {
   .list-head {
     display: grid;
     grid-template-columns: 1fr auto;
