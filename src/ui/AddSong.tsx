@@ -255,20 +255,34 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
   const [problem, setProblem] = useState('')
   const [scratch, setScratch] = useState(Boolean(draft.built))
   const [typing, setTyping] = useState('')
+  // What is above the choice comes and goes with it, and must not move it away
+  // from the finger.
+  const choice = useRef<HTMLDivElement>(null)
+  const wasAt = useRef<number>(undefined)
+  useLayoutEffect(() => {
+    if (wasAt.current !== undefined) scrollBy(0, choice.current!.getBoundingClientRect().top - wasAt.current)
+    wasAt.current = undefined
+  }, [scratch])
   const ways = (
-    <div className="segments" role="radiogroup" aria-label="How to add it">
+    <div key="ways" ref={choice} className="segments" role="radiogroup" aria-label="How to add it">
       {([[false, 'Paste a song'], [true, 'Start from scratch']] as const).map(([value, name]) => (
         <label key={name} className="segment-option label">
-          <input type="radio" name="way" checked={scratch === value} onChange={() => setScratch(value)} />
+          <input type="radio" name="way" checked={scratch === value} onChange={() => {
+              wasAt.current = choice.current!.getBoundingClientRect().top
+              setScratch(value)
+            }} />
           {name}
         </label>
       ))}
     </div>
   )
-  const page = (children: ReactNode) => (
+  const page = (children: ReactNode, above?: ReactNode) => (
     <StepPage title="Add a song" intro="Paste songs from the web or add your original composition." back={() => goTo({ screen: 'home' })}>
-      {ways}
-      {children}
+      <div className="step">
+        {above}
+        {ways}
+        {children}
+      </div>
     </StepPage>
   )
   if (scratch) {
@@ -319,31 +333,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
           onNext()
         }}
       >
-        <fieldset className="theme-switch">
-          <legend className="label">How will you play it?</legend>
-          {([['chords', 'Chords'], ['tabs', 'Tabs']] as const).map(([playWith, name]) => (
-            <label key={playWith} className="theme-option label">
-              <input
-                type="radio"
-                name="play-with"
-                checked={draft.playWith === playWith}
-                onChange={() => {
-                  setProblem('')
-                  onDraft({ ...draft, playWith })
-                }}
-              />
-              {name}
-            </label>
-          ))}
-        </fieldset>
-        <p className="body muted">
-          {draft.playWith === 'tabs'
-            ? 'Paste the guitar tab, with a line for each string. Chords above it and words below it come along.'
-            : 'Paste the words with the chords above them. You need each verse and chorus only once, as you can repeat them in the next step.'}
-        </p>
-        <Example of={draft.playWith} />
         <div className="paste-links">
-          <GuideLink onOpen={onGuide} />
           <AddByLink
             onText={(text) => {
               setProblem('')
@@ -370,6 +360,34 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
         <Problem>{problem}</Problem>
         <button className="button main label">Next</button>
       </form>,
+      <div key="above" className="step">
+        <fieldset className="theme-switch">
+          <legend className="label">How will you play it?</legend>
+          {([['chords', 'Chords'], ['tabs', 'Tabs']] as const).map(([playWith, name]) => (
+            <label key={playWith} className="theme-option label">
+              <input
+                type="radio"
+                name="play-with"
+                checked={draft.playWith === playWith}
+                onChange={() => {
+                  setProblem('')
+                  onDraft({ ...draft, playWith })
+                }}
+              />
+              {name}
+            </label>
+          ))}
+        </fieldset>
+        <p className="body muted">
+          {draft.playWith === 'tabs'
+            ? 'Paste the guitar tab, with a line for each string. Chords above it and words below it come along.'
+            : 'Paste the words with the chords above them. You need each verse and chorus only once, as you can repeat them in the next step.'}
+        </p>
+        <Example of={draft.playWith} />
+        <div className="paste-links">
+          <GuideLink onOpen={onGuide} />
+        </div>
+      </div>,
   )
 }
 

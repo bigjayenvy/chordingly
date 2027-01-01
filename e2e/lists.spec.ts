@@ -203,8 +203,21 @@ test('a song can be made from nothing, one part after the other', async ({ page 
   const axe = async () => expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
   await page.goto('/#/add')
   await expect(page.getByRole('radio', { name: 'Paste a song' })).toBeChecked()
+  // Right above the link and the box, which they change.
+  const ways = page.getByRole('radiogroup', { name: 'How to add it' })
+  const y = async (it: ReturnType<Page['locator']>) => (await it.boundingBox())!.y
+  const [guide, choice, link] = [await y(button(page, 'How to make a line slower or faster')), await y(ways), await y(button(page, 'Add from a link'))]
+  expect(guide).toBeLessThan(choice)
+  expect(choice).toBeLessThan(link)
   await page.getByRole('radio', { name: 'Start from scratch' }).check()
   await expect(page.locator('textarea')).toHaveCount(0)
+  await expect(ways).toBeInViewport()
+  // Back again, it stays in sight, with the box below it.
+  await page.getByRole('radio', { name: 'Paste a song' }).check()
+  await expect(page.locator('textarea')).toBeVisible()
+  await expect(ways).toBeInViewport()
+  await expect(page.locator('textarea')).toBeInViewport()
+  await page.getByRole('radio', { name: 'Start from scratch' }).check()
   const names = page.getByRole('group', { name: 'A new part' }).getByRole('button')
   await expect(names).toHaveText(['Intro', 'Verse 1', 'Refrain', 'Chorus', 'Interlude', 'Bridge', 'Adlib', 'Outro'])
   await axe()
