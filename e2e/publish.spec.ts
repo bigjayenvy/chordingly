@@ -38,7 +38,10 @@ async function send(page: Page) {
   await expect(page.getByText('Tick the box first.')).toBeVisible()
   await box.check()
   await page.getByRole('button', { name: /^Send/ }).click()
-  await expect(page.getByText('Waiting for approval')).toBeVisible()
+  // It comes into view by itself, as the button is far below.
+  await expect(page.getByText('Waiting for approval')).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(box).not.toBeChecked()
 }
 /** How the song stands, in one line on its own page. */
 const state = (page: Page) => page.getByRole('region', { name: 'Publishing' }).getByRole('status')

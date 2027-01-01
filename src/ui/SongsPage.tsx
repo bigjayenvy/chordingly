@@ -110,11 +110,6 @@ export function SongsPage({ list, songs, played, stars, onPlay, isOwn, onDelete,
           {songs.length ? 'None of these songs match. Search all songs on Home.' : LISTS[list].none}
         </p>
       )}
-      {list === 'own' && (
-        <a className="button label" href={address({ screen: 'import' })}>
-          <Icon name="download" /> Import many songs
-        </a>
-      )}
       {/* Here too, as it needs no account. */}
       {list === 'own' && <SongFile onRestored={onRestored} />}
       <NavBar at="songs" sets={sets} />
