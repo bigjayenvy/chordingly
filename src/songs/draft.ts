@@ -16,9 +16,17 @@ export type Details = {
   barsPerLine: number
 }
 
+/** A part while it is typed: one from nothing, or the chords of another with new words. */
+export type Typing = {
+  /** The part of the song it comes after, or -1 for the end. */
+  card: number
+} & ({ name: string; lyrics: string; chords: string[] } | { chordsOf: string; name: string; text: string })
+
 export type Draft = {
   /** Made part by part, and not read from a text. */
   built?: boolean
+  /** A new part that isn't added yet. */
+  typing?: Typing
   /** As in the song. */
   picture?: string
   text: string
@@ -55,6 +63,16 @@ export const EMPTY_DRAFT: Draft = {
   skippedTabs: false,
   details: { title: '', originalArtist: '', composer: '', key: '', capo: 0, beatsPerBar: 4, barsPerLine: 4 },
 }
+
+/** Whether there is anything in it that would be a pity to lose. */
+export const hasContent = ({ text, rows, typing }: Draft) =>
+  Boolean(text.trim() || rows.length || (typing && ('text' in typing ? typing.text : typing.lyrics + typing.chords.join('')).trim()))
+
+/** The text was changed since it was read. */
+export const isNewText = ({ built, readFrom, text }: Draft) => !built && readFrom !== text
+
+/** What to call it, if it has a title already. */
+export const draftTitle = (draft: Draft) => (isNewText(draft) ? (readPasted(draft.text).details.title ?? '') : draft.details.title).trim()
 
 export function readDraft(draft: Draft): Draft {
   const { playWith } = draft

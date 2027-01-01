@@ -39,6 +39,8 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 4. **Tempo:** tap along, four taps or more, with `Slower` and `Faster`. Show the BPM. `Check the tempo online` asks the song databases, and changes the tempo only when they are sure: it is listed, or at least three measurements and more than half agree. Otherwise it offers what it found, and a web search. A song has one tempo. Only the bars of a line make it slower or faster.
 5. Save on the device and open Song ready.
 
+**An unfinished song** is kept on the device as it changes, with the step it was at and a part that is half typed, so closing the app loses nothing. Home has `Continue writing` and its title below `Add a Song`, which opens that step. The first step says that it isn't finished yet, with `Continue writing`, and `Delete draft`, which asks first. There is one at a time. It doesn't sync and isn't in the copy of the player's songs.
+
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
 
 ### 3. Song ready

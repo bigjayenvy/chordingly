@@ -14,13 +14,15 @@ import { SearchSongs } from './SearchSongs'
 import { peopleFollowing } from './Together'
 import { ChargeNotice, MoreForYou, PlanReminder } from './Subscribe'
 import { NavBar, ThemeButton } from './NavBar'
-import { address } from './useRoute'
+import { address, type AddStep } from './useRoute'
 import { useScreen } from './useScreen'
 
 type Props = {
   songs: Song[]
   /** How many set-lists there are. */
   sets: number
+  /** A song that was being added. */
+  unfinished?: { title: string; step: AddStep }
   demo: Song
   /** Songs by other players, newest first. */
   published: Listed[]
@@ -32,7 +34,7 @@ type Props = {
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, demo, published, query, onQuery, onPlay, sets, theme, onTheme }: Props) {
+export function Home({ songs, demo, published, query, onQuery, onPlay, sets, unfinished, theme, onTheme }: Props) {
   useScreen()
   const [searching, setSearching] = useState(false)
   return (
@@ -57,7 +59,12 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
         <a className="button main label" href={address({ screen: 'add', step: 'paste' })}>
           <Icon name="plus" /> Add a Song
         </a>
-        <p className="small muted">
+        {unfinished && (
+          <a className="button label go-on" href={address({ screen: 'add', step: unfinished.step })}>
+            <Icon name="edit" /> <span>Continue writing {unfinished.title || 'your song'}</span>
+          </a>
+        )}
+        <p className="small muted" hidden={Boolean(unfinished)}>
           <i>*Paste songs from the web or add your original composition</i>
         </p>
         <a className="link label demo" href={address({ screen: 'play', id: demo.id })} onClick={() => onPlay(demo.id)}>

@@ -1,11 +1,13 @@
 import { useId, useState } from 'react'
 import { typedPart } from '../songs/parts'
 import { isClear, readChords, toSections, type Row } from '../songs/paste'
+import type { Typed } from './AddPart'
 import { Icon } from './Icon'
 import { StackedLine } from './StackedLine'
 
 type Props = {
-  name: string
+  value: Typed
+  onChange: (value: Typed) => void
   /** Chords to tap, as some are hard to type on a phone. */
   likely: string[]
   onBack: () => void
@@ -13,9 +15,8 @@ type Props = {
 }
 
 /** A part from nothing: first its words, then the chords of each line. */
-export function TypePart({ name, likely, onBack, onAdd }: Props) {
-  const [lyrics, setLyrics] = useState('')
-  const [chords, setChords] = useState<string[]>([''])
+export function TypePart({ value, onChange, likely, onBack, onAdd }: Props) {
+  const { name, lyrics, chords } = value
   const [problem, setProblem] = useState('')
   /** Where a chord that is tapped goes. */
   const [line, setLine] = useState(0)
@@ -26,7 +27,7 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
   const unclear = chords.slice(0, words.length || undefined).flatMap((text) => readChords(text)).filter((chord) => !isClear(chord.name))
   const change = (i: number, text: string) => {
     setProblem('')
-    setChords((all) => Array.from({ length: Math.max(all.length, i + 1) }, (_, n) => (n === i ? text : (all[n] ?? ''))))
+    onChange({ ...value, chords: Array.from({ length: Math.max(chords.length, i + 1) }, (_, n) => (n === i ? text : (chords[n] ?? ''))) })
   }
   const field = (i: number, label: string) => (
     <input
@@ -71,7 +72,7 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
           value={lyrics}
           onChange={(event) => {
             setProblem('')
-            setLyrics(event.target.value)
+            onChange({ ...value, lyrics: event.target.value })
           }}
         />
       </div>

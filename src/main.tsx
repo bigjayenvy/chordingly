@@ -12,6 +12,7 @@ import { Moved } from './ui/Moved'
 import { GroupProvider } from './ui/GroupProvider'
 import { loadSets } from './storage/sets'
 import { loadPublished } from './storage/published'
+import { loadUnfinished } from './storage/unfinished'
 import { loadOwnSongs } from './storage/songs'
 import { applyTheme, loadTheme } from './theme/theme'
 
@@ -20,7 +21,7 @@ const proof = takeAnswer()
 takePayPalReturn()
 
 // Read the saved theme before the first paint of the app, so it never flashes.
-const [theme, ownSongs, sets, published] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets(), loadPublished()])
+const [theme, ownSongs, sets, published, unfinished] = await Promise.all([loadTheme(), loadOwnSongs(), loadSets(), loadPublished(), loadUnfinished()])
 applyTheme(theme)
 
 fitTitles()
@@ -35,7 +36,7 @@ else {
         <Moved songs={ownSongs.length} sets={sets.length} />
       ) : (
         <GroupProvider>
-          <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} initialPublished={published} proof={proof} />
+          <App initialTheme={theme} initialSongs={ownSongs} initialSets={sets} initialPublished={published} initialUnfinished={unfinished} proof={proof} />
         </GroupProvider>
       )}
     </StrictMode>,

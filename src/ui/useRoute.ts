@@ -134,6 +134,11 @@ export function replaceWith(route: Route) {
 
 /** Leaves a set of steps for good, so the back button doesn't return to them. */
 export function finishSteps(count: number, route: Route, done: () => void) {
+  // Going back no steps would load the page again.
+  if (count <= 0) {
+    replaceWith(route)
+    return done()
+  }
   // If there was nothing to go back to, leave from here instead.
   const wait = window.setTimeout(() => {
     window.removeEventListener('popstate', leave)

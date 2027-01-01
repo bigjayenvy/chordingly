@@ -42,11 +42,15 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   const [playing, setPlaying] = useState<number>()
   /** What is open below a part of the song, or what was just done there. */
   const [tool, setTool] = useState<{ card: number; kind?: Tool; done?: string } | undefined>(() =>
-    // A song from nothing goes on with its next part.
-    draft.built && !onDone ? { card: END, kind: 'add' } : undefined,
+    // What was being typed is open again. A song from nothing goes on with its next part.
+    draft.typing ? { card: draft.typing.card, kind: 'add' } : draft.built && !onDone ? { card: END, kind: 'add' } : undefined,
   )
   /** A new part is being typed. Nothing may lead away from it by mistake. */
-  const [typing, setTyping] = useState(false)
+  const typing = draft.typing !== undefined
+  const closedPart = typing && !(tool?.kind === 'add' && tool.card === draft.typing!.card)
+  useEffect(() => {
+    if (closedPart) onDraft({ ...draft, typing: undefined })
+  }, [closedPart])
   /** The part to bring into view, once it is there. */
   const [jump, setJump] = useState<number>()
   useEffect(() => {
@@ -426,11 +430,14 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     <AddPart
       parts={parts}
       names={names.map(({ name }) => name)}
-      onTyping={setTyping}
+      typing={draft.typing}
+      onTyping={(part) => onDraft({ ...draft, typing: part && { ...part, card } })}
       onAdd={(part, name) => {
         const at = card === END ? rows.length : startOf(card + 1)
         const index = card === END ? cards.length : card + 1
-        setRows(addPart(rows, at, part))
+        setProblem('')
+        setSelected(undefined)
+        onDraft({ ...draft, rows: addPart(rows, at, part), typing: undefined })
         if (card === END) {
           // It was added out of sight, so show what was done and ask for the next.
           setTool({ card: END, kind: 'add', done: `Added ${name}. What comes next?` })

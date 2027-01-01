@@ -27,13 +27,15 @@ import { ReviewSong, ReviewSongs, type Reviewed } from './ui/Review'
 import { AccountContext, hasAccounts, useAccountState } from './account/useAccount'
 import type { Proof } from './account/signIn'
 import { deleteOwnSong, loadOwnSongs, saveOwnSong } from './storage/songs'
-import { draftOf, EMPTY_DRAFT, type Draft } from './songs/draft'
+import { draftOf, draftTitle, type Draft } from './songs/draft'
 import { demoSong, librarySongs } from './songs/library'
 import { canPlayTogether, canShare, songRef, useGroup } from './group/useGroup'
 import { describe, readySong, type SetList } from './songs/sets'
 import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
+import type { Unfinished } from './storage/unfinished'
 import { AddSong } from './ui/AddSong'
+import { useUnfinished } from './ui/useUnfinished'
 import { Home } from './ui/Home'
 import { Player } from './ui/Player'
 import { AddToSet, NewSet } from './ui/SetList'
@@ -61,6 +63,8 @@ type AppProps = {
   initialSongs: Song[]
   initialSets: SetList[]
   initialPublished: Song[]
+  /** A song that was being added when the app was closed. */
+  initialUnfinished: Unfinished
   /** What Google said, just after signing in. */
   proof: Proof | false | undefined
 }
@@ -86,7 +90,7 @@ function AskedToUnlock() {
   return hasAccounts && !playing && <UnlockRequest />
 }
 
-function Screens({ initialTheme, initialSongs, initialSets, initialPublished, synced, onRestored }: Omit<AppProps, 'proof'> & {
+function Screens({ initialTheme, initialSongs, initialSets, initialPublished, initialUnfinished, synced, onRestored }: Omit<AppProps, 'proof'> & {
   synced: number
   onRestored: () => void
 }) {
@@ -101,8 +105,6 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   useEffect(() => {
     if (synced) showSynced()
   }, [synced])
-  // The song being added. Kept here so leaving to look something up loses nothing.
-  const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [edit, setEdit] = useState<{ id: string; draft: Draft }>()
   // A song someone sent in, with what the approver changed. Nothing is sent until it is approved.
   const [reviewed, setReviewed] = useState<Reviewed>()
@@ -112,6 +114,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   // player may start by itself. After a reload it waits for Play.
   const [started, setStarted] = useState<string>()
   const asked = useRoute()
+  const unfinished = useUnfinished(initialUnfinished, asked)
   const songs = [...ownSongs, ...librarySongs, demoSong, ...published.songs]
   // Songs go by a name in their addresses, and by their ids everywhere else.
   const named = useMemo(() => {
@@ -140,7 +143,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
   const { session } = useGroup()
-  useNewVersion(atHome && !query && !draft.text && !session)
+  useNewVersion(atHome && !query && !session)
 
   // An older link, or one from before the title changed, moves to the right address.
   const right = route.screen === 'song' && song ? address(route) : undefined
@@ -379,7 +382,17 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
   if (route.screen === 'add') {
     return (
       <NeedsAccount why="It's free, and you need it to add songs.">
-        <AddSong step={route.step} draft={draft} onDraft={setDraft} onSave={saveSong} onSaved={() => setDraft(EMPTY_DRAFT)} />
+        <AddSong
+          step={route.step}
+          draft={unfinished.draft}
+          onDraft={unfinished.setDraft}
+          onSave={async (song) => {
+            await saveSong(song)
+            void unfinished.done()
+          }}
+          onSaved={unfinished.clear}
+          onStartOver={unfinished.clear}
+        />
       </NeedsAccount>
     )
   }
@@ -389,6 +402,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, sy
       songs={songs.filter((s) => !twice.has(s.id))}
       sets={sets.all.length}
       demo={demoSong}
+      unfinished={unfinished.step && { title: draftTitle(unfinished.draft), step: unfinished.step }}
       published={published.list.filter((s) => !twice.has(s.id))}
       query={query}
       onQuery={setQuery}
