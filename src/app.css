@@ -140,8 +140,8 @@ h1:focus-visible {
   width: min(40vw, calc(4 * var(--space-16)));
   height: var(--space-3);
   overflow: hidden;
-  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--line) 45%, var(--surface));
 }
 
 .line-timer > span {
@@ -1919,23 +1919,21 @@ ul.check-card > .editing {
 .switch::after {
   content: '';
   position: absolute;
-  inset-block: var(--space-1);
-  left: var(--space-1);
+  inset-block: 2px;
+  left: 2px;
   aspect-ratio: 1;
-  border: 2px solid var(--ink-muted);
   border-radius: var(--radius-pill);
+  background: var(--ink-muted);
 }
 
 .switch:checked {
-  border-color: var(--ink);
-  background: var(--surface-raised);
+  background: var(--pine);
 }
 
 .switch:checked::after {
-  right: var(--space-1);
+  right: 2px;
   left: auto;
-  border-color: var(--ink);
-  background: var(--ink);
+  background: var(--on-pine);
 }
 
 /* At body size, because iPhones zoom the page in on smaller fields. */
@@ -2114,8 +2112,10 @@ button.song {
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) 0
-    max(var(--space-4), env(safe-area-inset-left));
+  --top: max(var(--space-3), env(safe-area-inset-top));
+  --right: max(var(--space-4), env(safe-area-inset-right));
+  --left: max(var(--space-4), env(safe-area-inset-left));
+  padding: var(--top) var(--right) 0 var(--left);
   overflow: hidden;
   touch-action: manipulation;
   user-select: none;
@@ -2131,62 +2131,135 @@ button.song {
   min-height: 0;
 }
 
+/* Two bands: the song, and where it is now. They reach the edges. */
 .player-header {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+  margin: calc(-1 * var(--top)) calc(-1 * var(--right)) 0 calc(-1 * var(--left));
+  padding: var(--top) 0 0;
+  background: var(--surface);
+}
+
+.player-top,
+.player-now {
+  display: flex;
   align-items: center;
-  column-gap: var(--space-3);
+  gap: var(--space-3);
+  padding-inline: var(--left) var(--right);
+  border-bottom: 1px solid var(--edge);
+}
+
+.player-top {
+  min-height: calc(var(--space-12) + var(--space-3));
   padding-bottom: var(--space-3);
 }
 
-.player-header h1,
-.player-details {
-  grid-column: 1 / span 2;
+.player-now {
+  min-height: var(--space-12);
+}
+
+.player-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.player-song {
+  flex: 1;
+  min-width: 0;
 }
 
 .player-header h1,
-.player-header p {
+.player-details > .muted,
+.player-header [data-testid='section'] > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player-header .line-timer {
-  grid-row: 4;
-  grid-column: 2;
+.player-details {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
 }
 
-/* Right above the bar with the time left, where the eyes are. */
+/* The name gives way first, then the rest goes on below. */
+.player-details > .muted {
+  flex: 1 1 0;
+  min-width: var(--space-8);
+  max-width: max-content;
+}
+
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  white-space: nowrap;
+}
+
+.tag .icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.tag.key {
+  border-color: var(--chord);
+  background: none;
+  color: var(--chord);
+}
+
+.tempo-tag {
+  color: var(--good);
+}
+
+.player-header [data-testid='section'] {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  padding-block: var(--space-1);
+}
+
+.player-header .line-timer {
+  flex: 1;
+  width: auto;
+  min-width: var(--space-8);
+}
+
 .player-header .highlight-row {
-  grid-row: 3;
-  grid-column: 2;
-  justify-content: space-between;
-  /* Easy to hit, without taking all that room. */
-  margin-block: calc(-1 * var(--space-1)) calc(-1 * var(--space-1));
+  flex: none;
+  gap: var(--space-2);
 }
 
 .player-header .highlight-row .icon {
   display: none;
 }
 
-.player-header [data-testid='section'] {
-  grid-row: 3 / span 2;
-  grid-column: 1;
-}
-
 .menu-button {
-  grid-row: 1 / span 4;
-  grid-column: 3;
-  align-self: start;
   display: grid;
+  flex: none;
   place-items: center;
   width: var(--space-12);
   height: var(--space-12);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-pill);
-  background: var(--ground);
+  background: var(--surface-raised);
   color: var(--ink);
   cursor: pointer;
 }
@@ -2328,6 +2401,7 @@ button.song {
 }
 
 .campfire-now {
+  margin-top: var(--space-2);
   font-size: var(--now-size);
 }
 
@@ -2370,24 +2444,61 @@ button.song {
 }
 
 .sheet-view section {
-  margin-bottom: var(--space-6);
+  padding-block: var(--space-4);
+}
+
+.sheet-view section + section {
+  border-top: 1px solid var(--edge);
 }
 
 .sheet-view h2 {
-  padding: var(--space-2);
+  margin: 0 var(--space-2) var(--space-3);
+  padding-left: var(--space-3);
+  border-left: var(--space-1) solid var(--part);
 }
 
-/* Stands on top of the lit line, over the one that was just played. */
-.bars-stepper {
-  position: absolute;
-  right: -2px;
-  bottom: 100%;
-  z-index: 1;
+/* Below the line, in its box. */
+.line-bars {
   display: flex;
   align-items: center;
-  border: 2px solid var(--chord);
-  border-bottom: 0;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--edge);
+  color: var(--chord);
+  font-family: var(--font-text);
+  letter-spacing: 0;
+}
+
+.bar-marks {
+  display: flex;
+  gap: 3px;
+  padding-inline: 2px;
+}
+
+.bar-marks i {
+  width: var(--space-3);
+  height: var(--space-2);
+  border-radius: 2px;
+  background: var(--chord);
+  transform: skewX(-20deg);
+}
+
+.bars-stepper {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+/* Lower than what a finger can hit. */
+.bars-stepper::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
   background: var(--surface-raised);
 }
 
@@ -2409,25 +2520,13 @@ button.song {
 
 .bars-stepper span {
   min-width: 1ch;
+  color: var(--ink);
   text-align: center;
 }
 
 .sheet-line.line-box,
 .campfire-now {
   position: relative;
-}
-
-.line-box:has(.bars-stepper) {
-  border-top-right-radius: 0;
-}
-
-/* Room for it above the first line. */
-.sheet-view:has(.bars-stepper) {
-  padding-top: var(--space-4);
-}
-
-.campfire.with-stepper .campfire-now {
-  margin-top: var(--space-12);
 }
 
 .sheet-line {
@@ -2663,7 +2762,7 @@ button.song {
 .line-box {
   border: 2px solid var(--chord);
   border-radius: var(--radius-sm);
-  background: var(--surface-raised);
+  background: var(--surface);
 }
 
 .lyric-now.line-box {
@@ -2676,39 +2775,61 @@ button.song {
   background: none;
 }
 
-.plain .bars-stepper {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-
 /* A phone on its side has little height to spare: one row for the header, and
    the menu button in a column of its own. */
 @media (max-height: 500px) {
   .player-header {
     display: flex;
-    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--edge);
   }
 
-  .player-header [data-testid='section'] {
+  .player-top,
+  .player-now {
+    min-height: var(--space-12);
+    padding-block: 0;
+    border: 0;
+  }
+
+  .player-top {
+    flex: 1;
+    min-width: 0;
+    padding-right: 0;
+  }
+
+  .player-now {
     flex: none;
-    margin-inline-start: auto;
-    white-space: nowrap;
   }
 
-  /* The name of the song and the section come first. */
+  .player-song {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
   .player-header h1 {
     flex: 0 1 auto;
-    max-width: 40%;
+  }
+
+  .player-details {
+    flex: 1 1 0;
+    min-width: 0;
+    /* One row. What doesn't fit whole isn't shown. */
+    height: calc(var(--space-6) - 2px);
+    margin-top: 0;
+    overflow: hidden;
+  }
+
+  /* Little height, and a chord's shape needs its share of it. */
+  .sheet-view section {
+    padding-block: var(--space-1);
+  }
+
+  .sheet-view h2 {
+    margin-bottom: var(--space-1);
+    font-size: 15px;
   }
 
   /* Its picture says it here. The word is still read out. */
-  .player-header .highlight-row {
-    flex: none;
-    gap: var(--space-2);
-    margin-block: calc(-1 * var(--space-3));
-  }
-
   .player-header .highlight-row .icon {
     display: block;
   }
@@ -2718,6 +2839,7 @@ button.song {
   }
 
   .player-header .line-timer {
+    flex: none;
     width: calc(2 * var(--space-16));
   }
 
@@ -2735,15 +2857,18 @@ button.song {
 }
 
 @media (max-height: 500px) and (not ((hover: hover) and (pointer: fine))) {
-  .player-header,
+  .player-now {
+    padding-right: calc(var(--right) + var(--space-16));
+  }
+
   .stage {
     margin-inline-end: calc(var(--space-16) + var(--space-8));
   }
 
   .menu-button {
     position: absolute;
-    top: max(var(--space-4), env(safe-area-inset-top));
-    right: max(var(--space-4), env(safe-area-inset-right));
+    top: var(--top);
+    right: var(--right);
   }
 }
 
@@ -2963,7 +3088,9 @@ button.song {
    sides than above and below. */
 @media (min-width: 768px) and (min-height: 501px) {
   .player {
-    padding: var(--space-8) max(var(--space-16), calc((100vw - 60rem) / 2)) 0;
+    --top: var(--space-4);
+    --right: max(var(--space-16), calc((100vw - 60rem) / 2));
+    --left: var(--right);
   }
 
   .controls {
@@ -4109,6 +4236,14 @@ button.song {
   margin-bottom: calc(-1 * var(--space-2));
 }
 
+/* On a short phone everything down to Play still shows at once. */
+@media (max-height: 600px) {
+  .song-page.page {
+    gap: var(--space-3);
+    padding-top: max(var(--space-3), env(safe-area-inset-top));
+  }
+}
+
 .song-head {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -4169,6 +4304,7 @@ button.song {
 .tiles > div {
   min-width: 0;
   padding: var(--space-3);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
@@ -4183,7 +4319,7 @@ button.song {
 .tiles .icon {
   width: calc(var(--space-4) + 2px);
   height: calc(var(--space-4) + 2px);
-  color: var(--ink-muted);
+  color: var(--good);
 }
 
 .tiles > :first-child .icon {
@@ -4197,19 +4333,6 @@ button.song {
   border: 1px solid var(--edge);
   border-radius: var(--radius-md);
   background: var(--surface);
-}
-
-.view-head h2 {
-  white-space: nowrap;
-}
-
-.view-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  /* The switch is taller than the words, and the card needn't be. */
-  margin-block: calc(-1 * (var(--space-3) + 2px));
 }
 
 .highlight-row {
@@ -4230,8 +4353,8 @@ button.song {
 }
 
 .view-card .segment-option:has(:checked) {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--pine);
+  color: var(--on-pine);
 }
 
 /* The filled half says it already. */
@@ -4258,6 +4381,53 @@ button.song {
 
 .listen-row .icon {
   color: var(--ink-muted);
+}
+
+.view-card .segment-option {
+  flex-basis: 0;
+}
+
+.listen-row.lit .icon {
+  color: var(--chord);
+}
+
+.view-card .listen-row {
+  border-top: 1px solid var(--edge);
+}
+
+/* What else can be done with the song: calmer than Play, two by two. */
+.song-ways {
+  gap: var(--space-3);
+}
+
+/* Below this, the longer name needs more than half. */
+@media (min-width: 375px) {
+  .song-ways {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+.song-ways .button {
+  border-color: var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.song-page .more-menu > button {
+  isolation: isolate;
+  background: none;
+}
+
+/* Smaller than what a finger can hit. */
+.song-page .more-menu > button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
 }
 
 .controls-main > .share {

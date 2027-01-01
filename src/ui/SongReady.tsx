@@ -114,27 +114,9 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         <Tile name="Tempo" icon="metronome" value={`${Math.round(bpm)} BPM`} />
       </dl>
       <section className="view-card" aria-labelledby="view-row">
-        <div className="view-head">
-          <h2 className="label" id="view-row">
-            View mode
-          </h2>
-          {/* Tabs have no line to put a box around. */}
-          {shown !== 'tabs' && (
-            <label className="highlight-row label">
-              Highlights on play
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={highlight}
-                onChange={(e) => {
-                  setHighlight(e.target.checked)
-                  void saveHighlight(e.target.checked)
-                }}
-              />
-            </label>
-          )}
-        </div>
+        <h2 className="label muted" id="view-row">
+          View mode
+        </h2>
         <div className="segments" role="radiogroup" aria-labelledby="view-row">
           {views.map(([value, name, icon]) => (
             <label key={value} className="segment-option label">
@@ -143,6 +125,23 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
             </label>
           ))}
         </div>
+        {/* Tabs have no line to put a box around. */}
+        {shown !== 'tabs' && (
+          <label className="listen-row lit label">
+            <Icon name="highlight" />
+            <span>Highlights on play</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={highlight}
+              onChange={(e) => {
+                setHighlight(e.target.checked)
+                void saveHighlight(e.target.checked)
+              }}
+            />
+          </label>
+        )}
         {canListen() && (
           <label className="listen-row label">
             <Icon name="mic" />
@@ -173,7 +172,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
       <button className="button main label" onClick={onPlay}>
         <Icon name="play" /> Play
       </button>
-      <div className="controls-main">
+      <div className="controls-main song-ways">
         <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
           <Icon name="set" /> Add to set
         </a>
@@ -185,7 +184,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         )}
       </div>
       {(song.rights !== 'private' || everyones) && (
-        <div className="controls-main">
+        <div className="controls-main song-ways">
           <ShareSong song={song} id={song.rights !== 'private' ? song.id : everyones!} />
           <a className="button label" aria-label="Make a story picture" href={address({ screen: 'story', id: song.rights !== 'private' ? song.id : everyones! })}>
             <Icon name="picture" /> Story picture

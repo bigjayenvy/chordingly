@@ -47,13 +47,13 @@ test.describe('touch', () => {
 
     await chord(page, 'D').tap()
     await expect(popup(page)).toBeVisible()
-    await page.touchscreen.tap(page.viewportSize()!.width - 5, 120)
+    await page.touchscreen.tap(page.viewportSize()!.width - 5, 400)
     await expect(popup(page)).toBeHidden()
     await page.clock.runFor(50)
     await expect(player(page)).toHaveAttribute('data-status', 'playing')
 
     // With nothing open, the same tap pauses.
-    await page.touchscreen.tap(page.viewportSize()!.width - 5, 120)
+    await page.touchscreen.tap(page.viewportSize()!.width - 5, 400)
     await page.clock.runFor(50)
     await expect(player(page)).toHaveAttribute('data-status', 'paused')
   })

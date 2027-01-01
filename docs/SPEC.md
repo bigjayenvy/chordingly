@@ -44,7 +44,7 @@ Someone at a campfire can open the site, choose or add a song, and play it from 
 **Editing a saved song** uses steps 2 to 4. Every change is saved at once, so there is no `Next` or `Use this tempo`, only `Done editing`. `Undo all changes` goes back to how the song was when editing began. Without a title or any lines it isn't saved, and says so.
 
 ### 3. Song ready
-The song's picture stands beside its title, `Originally played by` and `Composed by`. Below it: Key, Capo and Tempo side by side, then `View mode` with `Pause when I stop` (a switch), then one large `Play`, with `Add to set` and `Share and Play` below it. All of it, down to `Play`, fits on a phone without scrolling. A song of the player's own keeps `Edit`, `Publish` and `Delete` in reach at the bottom. A public one has `Report this song` on top.
+The song's picture stands beside its title, `Originally played by` and `Composed by`. Below it: Key, Capo and Tempo side by side, then a card with `View mode`, and a row each for `Highlights on play` and `Pause when I stop` (switches), then one large `Play`. Below it, two by two: `Add to set`, `Share and Play`, `Share song` and `Story picture`. All of it, down to `Play`, fits on a phone without scrolling. A song of the player's own keeps `Edit`, `Publish` and `Delete` in reach at the bottom. A public one has `Report this song` on top.
 
 A song can have a picture, added under `Song details` and kept square and small with the song. It syncs, goes into the copy, and is published with it, where the approver sees it first. A song without one gets artwork that the app draws. A check beside the artist means that they have an approved page here, and nothing else.
 - Hide a credit row when it is empty.
@@ -58,8 +58,8 @@ A song can have a picture, added under `Song details` and kept square and small 
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name, and a bar with the time left on the current line. It is full when the line starts and empty when the next one begins. It stays full during the count-in. With less motion it takes a step on each beat.
 - **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
-- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line. `Highlights on play`, beside `View mode` on Song ready, turns it off and on. So does `Highlights` in the player, always in sight right above the bar with the time left. Nothing else moves, and the choice is kept on the device for every song. Tabs have no box.
-- **Header:** the title, original artist, key, capo and BPM, then the section and the beat.
+- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line. `Highlights on play` on Song ready turns it off and on. So does `Highlights` in the player, always in sight beside the bar with the time left. Nothing else moves, and the choice is kept on the device for every song. Tabs have no box.
+- **Header:** two bands. The first has a way back, the title, and below it the original artist, key, capo and BPM. The second has the section, the bar with the time left, and `Highlights`. In Sheet View each section has its name beside its colour, and a line between it and the next.
 - **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a menu button, three lines that turn into an X, that shows them without pausing.
 
 | Action | Result |
@@ -69,7 +69,7 @@ A song can have a picture, added under `Song details` and kept square and small 
 | Tap a section | Jump to that section |
 | Slower / Faster, only in the player's own song | One bar more or less for the line that is lit, from 1 to 8. The song keeps its tempo and its place |
 | The small row at the bottom | `Start Again`, the other view, `Stop` and `Home`, each an icon above a word. Also `Tabs`, `Stop listening` and `Next song` when they apply |
-| − and + on top of the lit line, only in the player's own song | The same, without opening the controls. In Campfire and Sheet |
+| − and + below the lit line, in its box, beside how many bars it has, only in the player's own song | The same, without opening the controls. In Campfire and Sheet |
 | Type over the bars, only in the player's own song | The same for the line that was lit when typing began |
 | Either of these | Saved in the song at once, also from a set. In any other song the bars only show, and there is no `Slower` or `Faster` |
 | Space, or a page-turn pedal | Pause or resume |
@@ -209,7 +209,7 @@ Built in four steps: accounts with sync, publishing, premium, and payments.
 - **Playing now:** when an artist with a page leads `Share and Play`, a switch shows the group on their page, with `Join`. It is off until they turn it on, and then stays as they left it. The page shows it only while the leader is connected, and looks again once a minute. The server checks that the group is theirs.
 - Both pictures are drawn on the device.
 - **Your numbers:** under `Your account`, an artist sees how often each published song was opened, played and listened to elsewhere, and their page opened, in the last 30 days or in all. An opening counts after 3 seconds, and playing along with a group counts as playing. Each device counts once a day, remembers that by itself, and says nothing about who it is. The writer's own visits don't count, and neither do those from a browser with Global Privacy Control. The server keeps one number for each day. Anyone could send false counts, so they are for the artist's interest and nothing is paid or ranked by them.
-- **How a song stands** is on top of the writer's own copy, above its title: `Not published` with `Did you write it?` and `Publish it` before it is sent, `Waiting for approval`, why it was declined, and in `chord` colour `You've changed this song` with `Publish changes`. It is low enough that `Play` still shows at once. Once it is published and the same, it only says `Published` below everything else.
+- **How a song stands** is on top of the writer's own copy, above its title: `Not published` with `Did you write it?` and `Publish it` before it is sent, `Waiting for approval`, why it was declined, and in `chord` colour `You've changed this song` with `Publish changes`. On most phones `Play` still shows at once. Once it is published and the same, it only says `Published` below everything else.
 - **Taking it back:** the writer can at any time. Deleting the account takes their songs down too.
 - **Finding:** search finds them. To its writer a published song is one song: the search shows only their own copy, and `Share and Play` there plays the copy everyone has. They can be played, put in a set and played together. An opened one also works offline.
 - **Reports:** anyone can report a published song. A reviewer keeps it up or takes it down, and it then goes from every phone that had it, the next time that phone opens Home.

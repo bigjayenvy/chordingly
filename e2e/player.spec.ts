@@ -102,7 +102,7 @@ test('the countdown shows the first line to play', async ({ page }) => {
 test('shows the song details while playing', async ({ page }) => {
   await open(page, 'amazing-grace')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Amazing Grace')
-  await expect(page.locator('.player-details')).toHaveText('Traditional · Key G · 80 BPM')
+  await expect(page.locator('.player-details')).toHaveText('Traditional Key: G 80 BPM')
 })
 
 test('one box stays around the whole line until the next one', async ({ page }) => {
@@ -140,10 +140,10 @@ test('the box around the line can be turned off, before and while playing', asyn
   await pass(page, 4_000)
   expect(await box()).toBe('off')
   const place = await page.getByTestId('line-now').boundingBox()
-  // On again right above the bar with the time, while it plays. Nothing moves.
+  // On again beside the bar with the time, while it plays. Nothing moves.
   const highlights = page.getByRole('switch', { name: 'Highlights' })
-  const [above, timer] = [(await highlights.boundingBox())!, (await page.getByTestId('line-timer').boundingBox())!]
-  expect(above.y).toBeLessThan(timer.y)
+  const [beside, timer] = [(await highlights.boundingBox())!, (await page.getByTestId('line-timer').boundingBox())!]
+  expect(Math.abs(beside.y + beside.height / 2 - timer.y - timer.height / 2)).toBeLessThan(3)
   await expect(highlights).not.toBeChecked()
   await highlights.click()
   await expect(highlights).toBeChecked()

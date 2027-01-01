@@ -1,4 +1,5 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { kindOf } from '../songs/parts'
 import type { Timeline } from '../player/timeline'
 import { StackedLine } from './StackedLine'
 
@@ -6,7 +7,7 @@ type Props = {
   timeline: Timeline
   current: number
   running: boolean
-  /** Stands above the current line. */
+  /** Stands below the current line, in its box. */
   stepper?: ReactNode
   onLine: (index: number, event: MouseEvent) => void
 }
@@ -29,8 +30,8 @@ export function SheetView({ timeline, current, running, stepper, onLine }: Props
   return (
     <div className="sheet-view sheet" ref={sheet}>
       {timeline.sections.map((section, s) => (
-        <section key={s}>
-          <h2 className="label">{section.name}</h2>
+        <section key={s} data-part={kindOf(section.name)}>
+          <h2 className="heading">{section.name}</h2>
           {timeline.lines.map(
             ({ line, section: of }, i) =>
               of === s && (
@@ -43,8 +44,8 @@ export function SheetView({ timeline, current, running, stepper, onLine }: Props
                   data-testid={i === current ? 'line-now' : undefined}
                   onClick={(event) => onLine(i, event)}
                 >
-                  {i === current && stepper}
                   <StackedLine line={line} index={i} />
+                  {i === current && stepper}
                 </div>
               ),
           )}
