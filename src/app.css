@@ -3644,9 +3644,11 @@ button.song {
   position: relative;
 }
 
-/* It never reaches the button beside it. */
+/* Well apart from the button beside it, which is no part of it. */
 .home .logo img {
-  max-width: calc(100% - 2 * var(--space-16));
+  height: calc(var(--space-8) + var(--space-2));
+  max-width: calc(100% - 2 * (var(--space-12) + var(--space-8)));
+  object-fit: contain;
 }
 
 .home > .round {
@@ -3702,6 +3704,24 @@ button.song {
   border-radius: var(--radius-sm);
   background: var(--surface);
   white-space: nowrap;
+}
+
+/* On the smallest phones the count goes below, so the title keeps its size. */
+@media (max-width: 374px) {
+  .list-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 var(--space-2);
+  }
+
+  .list-head .small {
+    grid-row: 2;
+  }
+
+  .list-head .button {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
 }
 
 /* It stays on top while the list moves. */
