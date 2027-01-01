@@ -35,6 +35,7 @@ import type { Song } from './songs/types'
 import { applyTheme, saveTheme, type Theme } from './theme/theme'
 import type { Unfinished } from './storage/unfinished'
 import { AddSong } from './ui/AddSong'
+import { ImportSongs } from './ui/ImportSongs'
 import { useUnfinished } from './ui/useUnfinished'
 import { Home } from './ui/Home'
 import { Player } from './ui/Player'
@@ -138,7 +139,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, in
   // A song by a player that isn't on this device yet.
   const opening = songId && !song && reviewed?.id !== songId && hasAccounts && isPublished(songId) ? songId : undefined
   // An address for something that is gone also shows Home.
-  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'artist', 'my-artist', 'story', 'poster', 'numbers', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
+  const atHome = !song && !set && !opening && !['add', 'new-set', 'join', 'account', 'sets', 'songs', 'review', 'premium', 'artist', 'my-artist', 'story', 'poster', 'numbers', 'import', ...(showLegal ? ['terms', 'privacy'] : []), 'unlock'].includes(route.screen)
   const played = useRecent(atHome || route.screen === 'account' || route.screen === 'songs')
   const stars = useStars(synced)
   const { profile, save } = useProfile(synced)
@@ -196,9 +197,9 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, in
   }
 
   async function saveChanges(song: Song) {
-    // The steps of editing know nothing of these two.
-    const { addedAt, listen } = ownSongs.find((s) => s.id === song.id) ?? {}
-    const changed: Song = { ...song, slug: undefined, addedAt, listen: song.listen ?? listen }
+    // The steps of editing know nothing of these.
+    const { addedAt, listen, noTempo, bpm } = ownSongs.find((s) => s.id === song.id) ?? {}
+    const changed: Song = { ...song, slug: undefined, addedAt, listen: song.listen ?? listen, ...(noTempo && bpm === song.bpm && { noTempo }) }
     await saveOwnSong(changed)
     // The tempo just chosen wins over one set while playing.
     await clearTempo(changed.id)
@@ -212,7 +213,7 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, in
     await saveOwnSong(checked)
     setOwnSongs((own) => own.map((s) => (s.id === checked.id ? checked : s)))
   }
-  const busyWithSong = ['play', 'add', 'edit', 'set', 'together', 'publish'].includes(route.screen) || session !== undefined
+  const busyWithSong = ['play', 'add', 'import', 'edit', 'set', 'together', 'publish'].includes(route.screen) || session !== undefined
   useCheckSongs(ownSongs, !busyWithSong, saveChecked)
 
   /** From the player: how long one line of the player's own song lasts. */
@@ -373,10 +374,25 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, in
               const names = { ...rest, ...(use && typed) }
               void saveChecked({ ...names, composer: names.composer || undefined, lookedUp: lookupKey(names.title, names.originalArtist ?? '') })
             },
+            onTempo: () => void saveChecked({ ...song, noTempo: undefined }),
             onDelete: () => deleteSong(song.id),
           }
         }
       />
+    )
+  }
+  if (route.screen === 'import') {
+    return (
+      <NeedsAccount why="It's free, and you need it to add songs.">
+        <ImportSongs
+          here={ownSongs}
+          onAdd={async (song) => {
+            const added: Song = { ...song, addedAt: Date.now() }
+            await saveOwnSong(added)
+            setOwnSongs((own) => [...own, added])
+          }}
+        />
+      </NeedsAccount>
     )
   }
   if (route.screen === 'add') {

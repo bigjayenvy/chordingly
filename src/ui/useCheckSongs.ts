@@ -29,6 +29,8 @@ export function useCheckSongs(songs: Song[], active: boolean, onChecked: (song: 
       if (found.busy) throw new Error('Busy')
       const { names, typed } = corrected({ originalArtist: next.originalArtist ?? '', composer: next.composer ?? '' }, found)
       const song: Song = { ...next, originalArtist: names.originalArtist, composer: names.composer || undefined, ...(typed && { typed }) }
+      // It came without a tempo, and the databases know one.
+      if (song.noTempo && found.bpm) Object.assign(song, { bpm: Math.round(found.bpm), noTempo: undefined })
       await onChecked({ ...song, lookedUp: keyOf(song) })
     } catch {
       if (signal.aborted) return
