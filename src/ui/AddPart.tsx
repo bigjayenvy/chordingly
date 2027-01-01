@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react'
-import { copyOf, isIntro, kindOf, namesToAdd, nextName, withWords } from '../songs/parts'
-import { likelyChords } from '../songs/editRows'
-import { toSections, type Row } from '../songs/paste'
+import { copyOf, isIntro, keepPlaced, kindOf, linesOf, namesToAdd, nextName, withWords, type Placed } from '../songs/parts'
+import { likelyChords, movedTo } from '../songs/editRows'
+import { isClear, toSections, type Row } from '../songs/paste'
 import { TextField } from './AddSong'
 import { Icon } from './Icon'
+import { Paper } from './Paper'
 import { TypePart } from './TypePart'
 import { StackedLine } from './StackedLine'
 
@@ -111,11 +112,19 @@ export function PartNames({ about, names, onName }: { about: string; names: stri
 function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; onBack: () => void; onAdd: (rows: Row[], name: string) => void }) {
   const [name, setName] = useState(first)
   const [text, setText] = useState('')
+  const [placed, setPlaced] = useState<Placed>([])
   const [problem, setProblem] = useState('')
   const id = useId()
   const old = wordsOf(part)
-  const made = withWords(part.rows, text)
+  const made = withWords(part.rows, text, placed)
   const lines = text.trim() ? toSections(made.rows).flatMap((section) => section.lines) : []
+  /** Which line of words each one is, as lines without words are there too. */
+  const nth = (i: number) => lines.slice(0, i).filter((line) => line.lyric).length
+  const type = (next: string) => {
+    setProblem('')
+    setPlaced(keepPlaced(placed, linesOf(text), linesOf(next)))
+    setText(next)
+  }
   const count = (n: number) => (n === 1 ? 'one line' : `${n} lines`)
   return (
     <form
@@ -143,13 +152,10 @@ function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; o
           spellCheck={false}
           autoComplete="off"
           value={text}
-          onChange={(event) => {
-            setProblem('')
-            setText(event.target.value)
-          }}
+          onChange={(event) => type(event.target.value)}
         />
         <p className="small">
-          <button type="button" className="text-button" onClick={() => setText(old.map((line) => line.lyric).join('\n'))}>
+          <button type="button" className="text-button" onClick={() => type(old.map((line) => line.lyric).join('\n'))}>
             Start with the words of {part.name}
           </button>
         </p>
@@ -161,11 +167,23 @@ function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; o
       )}
       {lines.length > 0 && (
         <div role="region" aria-label="How it looks">
-          <p className="small muted">How it looks. You can move a chord after adding it.</p>
+          <p className="small muted">How it looks. Drag a chord to move it.</p>
           <ul className="check-card sheet words-preview">
             {lines.map((line, i) => (
               <li key={i}>
-                <StackedLine line={line} index={i} still />
+                {line.lyric && line.chords.length && !line.tab ? (
+                  <Paper
+                    words={line.lyric}
+                    chords={line.chords}
+                    isClear={isClear}
+                    onPlace={(chord, at) => {
+                      const next = movedTo(line.chords, chord, at)
+                      setPlaced((all) => Array.from({ length: Math.max(all.length, nth(i) + 1) }, (_, n) => (n === nth(i) ? next : all[n])))
+                    }}
+                  />
+                ) : (
+                  <StackedLine line={line} index={i} still />
+                )}
               </li>
             ))}
           </ul>

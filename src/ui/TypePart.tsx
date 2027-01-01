@@ -1,7 +1,9 @@
 import { useId, useState } from 'react'
-import { typedPart } from '../songs/parts'
+import { movedTo } from '../songs/editRows'
+import { keepPlaced, linesOf, renamed, typedPart, type Placed } from '../songs/parts'
 import { isClear, readChords, toSections, type Row } from '../songs/paste'
 import { Icon } from './Icon'
+import { Paper } from './Paper'
 import { StackedLine } from './StackedLine'
 
 type Props = {
@@ -16,17 +18,28 @@ type Props = {
 export function TypePart({ name, likely, onBack, onAdd }: Props) {
   const [lyrics, setLyrics] = useState('')
   const [chords, setChords] = useState<string[]>([''])
+  const [placed, setPlaced] = useState<Placed>([])
   const [problem, setProblem] = useState('')
   /** Where a chord that is tapped goes. */
   const [line, setLine] = useState(0)
   const id = useId()
-  const words = lyrics.split('\n').filter((text) => text.trim())
-  const rows = typedPart(name, lyrics, chords)
+  const words = linesOf(lyrics)
+  const rows = typedPart(name, lyrics, chords, placed)
   const lines = toSections(rows).flatMap((section) => section.lines)
   const unclear = chords.slice(0, words.length || undefined).flatMap((text) => readChords(text)).filter((chord) => !isClear(chord.name))
   const change = (i: number, text: string) => {
     setProblem('')
+    const names = readChords(text).map((chord) => chord.name)
+    // With no chords left, the next ones are shared over the words again.
+    setPlaced((all) => all.map((old, n) => (n !== i || !old ? old : names.length ? renamed(old, names, words[i] ?? '') : undefined)))
     setChords((all) => Array.from({ length: Math.max(all.length, i + 1) }, (_, n) => (n === i ? text : (all[n] ?? ''))))
+  }
+  const place = (i: number, chord: number, at: number) => {
+    const old = lines[i]!.chords
+    const next = movedTo(old, chord, at)
+    setPlaced((all) => Array.from({ length: Math.max(all.length, i + 1) }, (_, n) => (n === i ? next : all[n])))
+    // Past another chord, the field has them in their new order.
+    if (next.some(({ name }, n) => name !== old[n]!.name)) setChords((all) => all.map((text, n) => (n === i ? next.map(({ name }) => name).join(' ') : text)))
   }
   const field = (i: number, label: string) => (
     <input
@@ -38,7 +51,6 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
       autoCorrect="off"
       autoCapitalize="words"
       spellCheck={false}
-      onFocus={() => setLine(i)}
       onChange={(event) => change(i, event.target.value)}
     />
   )
@@ -71,6 +83,7 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
           value={lyrics}
           onChange={(event) => {
             setProblem('')
+            setPlaced(keepPlaced(placed, words, linesOf(event.target.value)))
             setLyrics(event.target.value)
           }}
         />
@@ -78,18 +91,26 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
       <div role="group" aria-label="Chords">
         <p className="label">Chords</p>
         <p className="small muted">
-          {words.length ? 'Type the chords of each line, in order. They are shared over its words, and you can move each one later.' : 'Type a row of chords for each line you play.'}
+          {words.length ? 'Type the chords of each line, in order. They are shared over its words. Drag a chord to move it.' : 'Type a row of chords for each line you play.'}
         </p>
       </div>
       <ol className="typed-lines sheet">
         {words.length
           ? words.map((text, i) => (
-              <li key={i}>
-                <div>{lines[i] && <StackedLine line={lines[i]} index={i} still />}</div>
-                {field(i, `Chords for: ${text.trim()}`)}
+              <li key={i} onFocus={() => setLine(i)}>
+                {lines[i]?.chords.length ? (
+                  <Paper words={text} chords={lines[i].chords} isClear={isClear} onPlace={(chord, at) => place(i, chord, at)} />
+                ) : (
+                  <div>{lines[i] && <StackedLine line={lines[i]} index={i} still />}</div>
+                )}
+                {field(i, `Chords for: ${text}`)}
               </li>
             ))
-          : Array.from({ length: filled + 1 }, (_, i) => <li key={i}>{field(i, `Chords of row ${i + 1}`)}</li>)}
+          : Array.from({ length: filled + 1 }, (_, i) => (
+              <li key={i} onFocus={() => setLine(i)}>
+                {field(i, `Chords of row ${i + 1}`)}
+              </li>
+            ))}
       </ol>
       {likely.length > 0 && (
         <div className="likely" role="group" aria-label={`Add to ${words.length ? 'line' : 'row'} ${line + 1}`}>

@@ -1,4 +1,5 @@
 import { chordText, toBlocks, type Row } from './paste'
+import type { Chord } from './types'
 
 // Changes to the rows of a song while it is being checked or edited.
 
@@ -38,19 +39,23 @@ export function addLine(rows: Row[], index: number): { rows: Row[]; row: number 
 
 export const removeRows = (rows: Row[], from: number, to: number): Row[] => [...rows.slice(0, from), ...apart(rows.slice(to), 0)]
 
-/** Changes the words, and keeps each chord above the letters it was above. */
-export function setWords(rows: Row[], index: number, text: string): Row[] {
-  const old = rows[index]!.text
-  const { from } = rowsOfLine(rows, index)
+/** Where each place in a line goes when its words change, so that a chord stays above its letters. */
+export function shift(old: string, text: string): (at: number) => number {
   let start = 0
   while (start < Math.min(old.length, text.length) && old[start] === text[start]) start++
   let end = 0
   while (end < Math.min(old.length, text.length) - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++
-  const move = (at: number) => {
+  return (at) => {
     if (end && at >= old.length - end) return at + text.length - old.length
     if (at <= start || at >= old.length) return at
     return Math.min(at, Math.max(start, text.length - end))
   }
+}
+
+/** Changes the words, and keeps each chord above the letters it was above. */
+export function setWords(rows: Row[], index: number, text: string): Row[] {
+  const { from } = rowsOfLine(rows, index)
+  const move = shift(rows[index]!.text, text)
   return rows.map((row, i) => {
     if (i === index) return { ...row, text }
     if (i !== from || row.kind !== 'chords') return row
@@ -98,12 +103,17 @@ export function nextPlace(words: string, chords: { name: string; at: number }[])
   return next?.index ?? Math.max(words.trimEnd().length, last.at + last.name.length) + 1
 }
 
+/** The chords of a line with one above another letter, in order of position again. */
+export function movedTo(chords: Chord[], chord: number, at: number): Chord[] {
+  return chords.map((c, i) => (i === chord ? { ...c, at: Math.max(0, at) } : c)).sort((a, b) => a.at - b.at)
+}
+
 /** Puts a chord above another letter, by dragging it there. */
 export function placeChord(rows: Row[], row: number, chord: number, at: number): { rows: Row[]; chord: number } {
-  const chords = rows[row]!.chords.map((c, i) => (i === chord ? { ...c, at: Math.max(0, at) } : { ...c }))
-  const moved = chords[chord]!
-  chords.sort((a, b) => a.at - b.at)
-  return { rows: rows.map((r, i) => (i === row ? { ...r, chords, text: chordText(chords) } : r)), chord: chords.indexOf(moved) }
+  const old = rows[row]!.chords
+  const chords = movedTo(old, chord, at)
+  // The others are still the same ones.
+  return { rows: rows.map((r, i) => (i === row ? { ...r, chords, text: chordText(chords) } : r)), chord: chords.findIndex((c) => !old.includes(c)) }
 }
 
 /** A chord in a row that has no words. */

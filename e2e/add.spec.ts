@@ -793,3 +793,54 @@ test('a song that could not be looked up gets another try a minute later', async
     await expect(page.locator('.song-head')).toContainText('Kit Coal', { timeout: 200 })
   }).toPass()
 })
+
+test('chords are dragged while a part is typed from nothing', async ({ page }) => {
+  await page.goto('/#/add')
+  await page.getByRole('radio', { name: 'Start from scratch' }).check()
+  await button(page, 'Verse 1').click()
+  await page.getByLabel('Lyrics').fill('Lanterns on the water')
+  const field = page.getByLabel('Chords for: Lanterns on the water')
+  await field.fill('G D')
+  const chord = (name: string) => page.getByRole('button', { name, exact: true })
+  /** To another letter, by the width of this one. */
+  const drag = async (name: string, letters: number) => {
+    const box = (await chord(name).boundingBox())!
+    const step = await chord(name).evaluate((it) => it.closest('.paper')!.querySelector('.ruler')!.getBoundingClientRect().width / 10)
+    await page.mouse.move(box.x + 5, box.y + 20)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 5 + (step * letters) / 2, box.y + 20)
+    await page.mouse.move(box.x + 5 + step * letters, box.y + 20, { steps: 3 })
+    await page.mouse.up()
+  }
+  await drag('D, above on', 7)
+  await expect(chord('D, above water')).toBeVisible()
+  // It stays there when a chord is added, and when the words change.
+  await field.fill('G D C')
+  await expect(chord('D, above water')).toBeVisible()
+  await field.fill('G D')
+  await page.getByLabel('Lyrics').fill('Lanterns on the dark water')
+  await expect(chord('D, above water')).toBeVisible()
+  // Past the other one they change places, and the arrow keys stay with it.
+  const changed = page.getByLabel('Chords for: Lanterns on the dark water')
+  await drag('G, above Lanterns', 22)
+  await expect(changed).toHaveValue('D G')
+  await chord('G, above water').focus()
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft')
+  await expect(chord('G, above dark')).toBeFocused()
+  await expect(changed).toHaveValue('G D')
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await button(page, 'Add Verse 1').click()
+  const lines = page.locator('.check-line')
+  await expect(lines.locator('.word', { hasText: 'dark' })).toContainText('G')
+  await expect(lines.locator('.word', { hasText: 'water' })).toContainText('D')
+
+  // The same for the next verse, on its own words.
+  await button(page, 'New words').click()
+  await page.getByLabel('New words').fill('Letters in a bottle')
+  const first = page.getByRole('region', { name: 'How it looks' }).getByRole('button').first()
+  await first.focus()
+  for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowLeft')
+  await expect(chord('G, above Letters')).toBeVisible()
+  await button(page, 'Add Verse 2').click()
+  await expect(lines.locator('.word', { hasText: 'Letters' })).toContainText('G')
+})

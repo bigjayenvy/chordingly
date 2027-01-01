@@ -1,4 +1,4 @@
-import { insert } from './editRows'
+import { insert, nextPlace, shift } from './editRows'
 import { chordText, readChords, spread, toBlocks, type Row } from './paste'
 import type { Chord } from './types'
 
@@ -43,9 +43,40 @@ export function kindOf(name: string): 'intro' | 'verse' | 'refrain' | 'chorus' |
   return /^bridge/.test(plain) ? 'bridge' : 'other'
 }
 
+/** The chords of each line of words that were dragged. The others are placed by themselves. */
+export type Placed = (Chord[] | undefined)[]
+
+/** The lines of words in what was typed. */
+export const linesOf = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)
+
+/** Chords that were dragged stay above their letters while the words change. */
+export function keepPlaced(placed: Placed, old: string[], next: string[]): Placed {
+  return placed.map((chords, i) => {
+    if (!chords || old[i] === undefined || next[i] === undefined) return chords
+    const move = shift(old[i], next[i])
+    return chords.map((chord) => ({ ...chord, at: move(chord.at) }))
+  })
+}
+
+/** Other chords for a line where some were dragged: those that are still there stay where they are. */
+export function renamed(old: Chord[], names: string[], words: string): Chord[] {
+  let start = 0
+  while (start < Math.min(old.length, names.length) && old[start]!.name === names[start]) start++
+  let end = 0
+  while (end < Math.min(old.length, names.length) - start && old.at(-1 - end)!.name === names.at(-1 - end)) end++
+  const after = old.slice(old.length - end)
+  const chords = old.slice(0, start)
+  for (const name of names.slice(start, names.length - end)) {
+    const same = chords.length < old.length - end ? old[chords.length]!.at : nextPlace(words, chords)
+    // Before what comes after it, where there is room.
+    chords.push({ name, at: after[0] ? Math.max(chords.at(-1)?.at ?? 0, Math.min(same, after[0].at - 1)) : same })
+  }
+  return [...chords, ...after]
+}
+
 /** A part that was typed: its lines of words with the chords of each, or only rows of chords. */
-export function typedPart(name: string, lyrics: string, chords: string[]): Row[] {
-  const words = lyrics.split('\n').map((line) => line.trim()).filter(Boolean)
+export function typedPart(name: string, lyrics: string, chords: string[], placed: Placed = []): Row[] {
+  const words = linesOf(lyrics)
   const rows: Row[] = [heading(name)]
   if (!words.length) {
     for (const line of chords) {
@@ -55,7 +86,7 @@ export function typedPart(name: string, lyrics: string, chords: string[]): Row[]
     return rows
   }
   words.forEach((text, i) => {
-    const read = spread(readChords(chords[i] ?? ''), text)
+    const read = placed[i] ?? spread(readChords(chords[i] ?? ''), text)
     if (read.length) rows.push({ kind: 'chords', text: chordText(read), chords: read, gap: true })
     rows.push({ kind: 'lyrics', text, chords: [], gap: !read.length })
   })
@@ -114,10 +145,11 @@ export type NewWords = {
 }
 
 /** A part with other words under its chords, one line for each. Lines without words, such as a riff, stay. */
-export function withWords(part: Row[], text: string): NewWords {
-  const words = text.split('\n').map((line) => line.trim()).filter(Boolean)
+export function withWords(part: Row[], text: string, placed: Placed = []): NewWords {
+  const words = linesOf(text)
   const rows: Row[] = []
   let left = 0
+  let count = 0
   for (const block of toBlocks(part)) {
     if (block.kind === 'section') {
       rows.push(part[block.row]!)
@@ -134,6 +166,7 @@ export function withWords(part: Row[], text: string): NewWords {
       left++
       continue
     }
+    const dragged = placed[count++]
     const old = part[lyrics]!.text
     const indent = old.length - old.trimStart().length
     rows.push(
@@ -141,7 +174,7 @@ export function withWords(part: Row[], text: string): NewWords {
         if (row === part[lyrics]) return { ...row, text: next }
         // Beside tab, the columns hold the timing.
         if (row.kind !== 'chords' || tab !== undefined) return row
-        const moved = chordsOver(row.chords.map((chord) => ({ ...chord, at: Math.max(0, chord.at - indent) })), old.trimStart(), next)
+        const moved = dragged ?? chordsOver(row.chords.map((chord) => ({ ...chord, at: Math.max(0, chord.at - indent) })), old.trimStart(), next)
         return { ...row, chords: moved, text: chordText(moved) }
       }),
     )

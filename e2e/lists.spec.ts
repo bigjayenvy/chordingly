@@ -170,7 +170,7 @@ test('a song is built part by part, as songs go', async ({ page }) => {
   await expect(page.getByText('Verse 1 has one line more. Without words, it is left out.')).toBeVisible()
   await page.getByLabel('New words').fill('Letters in a bottle\nGoing home')
   const look = page.getByRole('region', { name: 'How it looks' })
-  await expect(look.locator('.segment-chord.named')).toHaveText(['G', 'D', 'Em', 'C'])
+  await expect(look.locator('.chord-chip')).toHaveText(['G', 'D', 'Em', 'C'])
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
   await button(page, 'Add Verse 2').click()
   // It asks for the next one at once.
