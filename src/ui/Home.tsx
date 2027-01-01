@@ -41,7 +41,7 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, the
         <h1 className="logo">
           <img src={theme === 'dark' ? logoOnDark : logoOnLight} alt="Chordingly" />
         </h1>
-        <p className="body muted">Play chords accordingly</p>
+        <p className="body muted">You play, we scroll accordingly</p>
       </header>
 
       <SearchSongs

@@ -119,6 +119,8 @@ test.describe('mouse and keyboard', () => {
   test('focus opens and Escape closes', async ({ page }) => {
     await open(page)
     await page.keyboard.press('Tab')
+    await expect(page.getByRole('switch', { name: 'Highlights' })).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(popup(page)).toContainText('G')
     await page.keyboard.press('Tab')
     await expect(popup(page)).toContainText('GM7')

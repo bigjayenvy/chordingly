@@ -2,7 +2,7 @@ Chordingly turns a chord sheet into something you can play from start to finish 
 
 ## The idea
 
-The name joins **chord** and **accordingly**. The app keeps time with the song and moves accordingly, so the line under the logo is **Play accordingly.**
+The name joins **chord** and **accordingly**. The app keeps time with the song and moves accordingly, so the line under the logo is **You play, we scroll accordingly**, or **Play accordingly.** for short.
 
 Everything in the brand comes from one image: a chord sitting above a line of a song, lit, with the next line waiting below it.
 

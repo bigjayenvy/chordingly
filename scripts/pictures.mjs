@@ -17,7 +17,7 @@ const drawn = await page.evaluate(async () => {
   const out = []
   for (const song of [...librarySongs, demoSong]) out.push([`share/${songSlug(song, 'pub')}.png`, await pictureText(song)])
   const chords = ['G', 'C', 'D', 'Em'].map((name) => ({ name, at: 0 }))
-  const ours = { title: 'Play chords accordingly', originalArtist: 'Chords and lyrics that scroll at your speed', sections: [{ name: '', lines: [{ lyric: '', chords }] }] }
+  const ours = { title: 'You play, we scroll accordingly', originalArtist: 'Hands-free guitar chords and lyrics', sections: [{ name: '', lines: [{ lyric: '', chords }] }] }
   const artists = { ...ours, title: 'Let your fans play your songs', originalArtist: 'Publish your first 10 songs free' }
   return [...out, ['share.png', await pictureText(ours)], ['share-artists.png', await pictureText(artists)]]
 })
