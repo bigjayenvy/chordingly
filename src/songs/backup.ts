@@ -23,10 +23,10 @@ const isId = (id: unknown): id is string => typeof id === 'string' && /^[\w-]{1,
 
 /** Any song of the player's own, with nothing in it but a song. */
 function readSong(raw: unknown, id: string): Song | undefined {
-  const { composer, lookedUp } = (raw ?? {}) as Record<string, unknown>
+  const { composer, lookedUp, noTempo } = (raw ?? {}) as Record<string, unknown>
   // A published song needs someone who wrote it. The player's own doesn't.
   const song = cleanSong({ ...(raw as object), composer: composer || '-' }, id)
-  return song && { ...song, ...(typeof lookedUp === 'string' && { lookedUp: lookedUp.slice(0, 300) }), composer: composer ? song.composer : undefined, rights: 'private' }
+  return song && { ...song, ...(typeof lookedUp === 'string' && { lookedUp: lookedUp.slice(0, 300) }), ...(noTempo === true && { noTempo }), composer: composer ? song.composer : undefined, rights: 'private' }
 }
 
 function readSet(raw: unknown, id: string): SetList | undefined {

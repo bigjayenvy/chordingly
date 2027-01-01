@@ -56,6 +56,8 @@ export type Song = {
   addedAt?: number
   /** Only on this player's own songs: the title and artist that were looked up, so it happens once. */
   lookedUp?: string
+  /** Only on this player's own songs: it came without a tempo, so it has the usual one until it is set. */
+  noTempo?: true
   /** What the player typed, when the lookup knew better. */
   typed?: Typed
 }

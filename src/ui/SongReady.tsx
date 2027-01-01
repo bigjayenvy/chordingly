@@ -25,7 +25,7 @@ import { useSongHead } from './useSongHead'
 export type OwnSongActions = {
   /** Whether to go back to what was typed, or to keep what the lookup made of it. */
   onTyped: (use: boolean) => void
-  onBars: (line: number, bars: number) => void; onEdit: (bpm: number, key?: string) => void; onDelete: () => Promise<void> }
+  onBars: (line: number, bars: number) => void; onEdit: (bpm: number, key?: string) => void; /** The usual tempo is right for it. */ onTempo: () => void; onDelete: () => Promise<void> }
 
 type Props = {
   song: Song
@@ -95,7 +95,25 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         )}
       </PageTop>
       {/* On top, as it may ask for something. Once all is well it moves below. */}
-      {hasAccounts && own && publishing}
+      {own && song.noTempo ? (
+        <section className="publish-note" data-look="act" aria-label="Tempo">
+          <Icon name="metronome" />
+          <div className="body">
+            This song has no tempo yet
+            <p className="small muted">It plays at {song.bpm} BPM until you set it.</p>
+          </div>
+          <div className="publish-do">
+            <button type="button" className="button label" onClick={own.onTempo}>
+              {song.bpm} is right
+            </button>
+            <a className="button label" href={address({ screen: 'edit', id: song.id, step: 'tempo' })}>
+              Set the tempo
+            </a>
+          </div>
+        </section>
+      ) : (
+        hasAccounts && own && publishing
+      )}
       {reporting && <ReportSong id={song.id} />}
       <header className="song-head">
         <Cover song={song} />
