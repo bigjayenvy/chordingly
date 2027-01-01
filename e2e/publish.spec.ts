@@ -226,7 +226,7 @@ test('an approver can put a song right, and the writer can take that over', asyn
   // The writer's own is left alone until they say so.
   await writer.goto('/#/songs/own')
   await writer.getByRole('link', { name: title }).first().click()
-  await expect(state(writer)).toHaveText('We corrected something before publishing')
+  await expect(state(writer)).toContainText('We corrected something before publishing')
   await button(writer, 'Use it here too').click()
   await expect(state(writer)).toHaveText('Published')
   await button(writer, 'Play').click()
@@ -282,7 +282,7 @@ test('a published song says where to hear it, can be shared, and has a picture f
   await button(writer, 'Longer').click()
   await button(writer, 'Done').click()
   await button(writer, 'Done editing').click()
-  await expect(state(writer)).toHaveText("You've changed this song")
+  await expect(state(writer)).toContainText("You've changed this song")
   await expect(writer.getByRole('link', { name: 'Spotify' })).toBeVisible()
   for (const p of [writer, owner]) await p.context().close()
 })
@@ -497,7 +497,7 @@ test('a song goes out with its own picture, which the approver sees first', asyn
   await button(writer, 'Remove picture').click()
   await expect(writer.getByText('All changes saved.')).toBeVisible()
   await button(writer, 'Done editing').click()
-  await expect(state(writer)).toHaveText("You've changed this song")
+  await expect(state(writer)).toContainText("You've changed this song")
   for (const p of [writer, owner]) await p.context().close()
 })
 
@@ -603,6 +603,50 @@ test('a public song has a picture for a story', async ({ page }) => {
   await expect(heading(page)).toHaveText('Bahay Kubo')
   await page.goto('/#/story/my-song')
   await expect(heading(page)).toHaveText('Nothing here to draw')
+})
+
+test('how a song stands is on top of its page, while there is something to know or do', async ({ browser }) => {
+  test.slow()
+  const title = newTitle()
+  const writer = await signedIn(browser, randomUUID())
+  await writer.setViewportSize({ width: 390, height: 664 })
+  await addSong(writer, title)
+  const note = writer.getByRole('region', { name: 'Publishing' })
+  const onTop = async () => expect((await note.boundingBox())!.y).toBeLessThan((await heading(writer).boundingBox())!.y)
+  await expect(state(writer)).toContainText('Not published')
+  await onTop()
+  // Play still shows at once, above the bar at the bottom.
+  const playShows = async () => {
+    const [play, bar] = [(await button(writer, 'Play').boundingBox())!, (await writer.locator('.bottom-bar').boundingBox())!]
+    expect(play.y + play.height).toBeLessThanOrEqual(bar.y)
+  }
+  await playShows()
+  expect((await new AxeBuilder({ page: writer }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await link(writer, 'Publish it').click()
+  await writer.getByRole('checkbox').check()
+  await button(writer, 'Send for approval').click()
+  await button(writer, 'Back').click()
+  await expect(state(writer)).toHaveText('Waiting for approval')
+  await onTop()
+  const owner = await signedIn(browser, REVIEWER)
+  await (await review(owner, title)).getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect(card(owner, title)).toHaveCount(0)
+  // All is well, so it steps back.
+  await writer.reload()
+  await expect(state(writer)).toHaveText('Published')
+  expect((await note.boundingBox())!.y).toBeGreaterThan((await button(writer, 'Play').boundingBox())!.y)
+  await button(writer, 'Edit song').click()
+  await writer.locator('.check-line').first().click({ position: { x: 150, y: 48 } })
+  await button(writer, 'Longer').click()
+  await button(writer, 'Done').click()
+  await button(writer, 'Done editing').click()
+  await expect(state(writer)).toContainText("You've changed this song")
+  await onTop()
+  await playShows()
+  expect((await new AxeBuilder({ page: writer }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await button(writer, 'Publish changes').click()
+  await expect(state(writer)).toHaveText('Waiting for approval')
+  for (const p of [writer, owner]) await p.context().close()
 })
 
 test('a song without a composer asks for one before it can be sent', async ({ browser }) => {
