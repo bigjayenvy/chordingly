@@ -43,6 +43,16 @@ test('songs played last have a page, newest at the top', async ({ page }) => {
   await expect((await recentSongs(page)).locator('.label')).toHaveText(['Amazing Grace', 'Red River Valley'])
 })
 
+test('the button for the theme stands apart from the logo', async ({ page }) => {
+  await page.goto('/')
+  for (const [width, apart] of [[320, 32], [375, 32], [393, 32], [430, 32]] as const) {
+    await page.setViewportSize({ width, height: 700 })
+    const logo = (await page.getByRole('img', { name: 'Chordingly' }).boundingBox())!
+    const button = (await page.getByRole('button', { name: 'Daylight' }).boundingBox())!
+    expect(button.x - logo.x - logo.width, `at ${width}`).toBeGreaterThanOrEqual(apart)
+  }
+})
+
 test('the demo starts Tiny Sun in one tap, and Stop returns Home', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Try the demo' }).click()
