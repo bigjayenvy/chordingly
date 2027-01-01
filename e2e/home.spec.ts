@@ -10,7 +10,7 @@ test.beforeEach(({ page }) =>
 
 test('a first visit is short, and Amazing Grace starts from the search box', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText('Play chords accordingly')).toBeVisible()
+  await expect(page.getByText('You play, we scroll accordingly')).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
   // Everything fits without scrolling.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)

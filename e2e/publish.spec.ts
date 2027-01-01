@@ -609,7 +609,7 @@ test('how a song stands is on top of its page, while there is something to know 
   test.slow()
   const title = newTitle()
   const writer = await signedIn(browser, randomUUID())
-  await writer.setViewportSize({ width: 390, height: 664 })
+  await writer.setViewportSize({ width: 390, height: 760 })
   await addSong(writer, title)
   const note = writer.getByRole('region', { name: 'Publishing' })
   const onTop = async () => expect((await note.boundingBox())!.y).toBeLessThan((await heading(writer).boundingBox())!.y)

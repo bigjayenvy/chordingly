@@ -1,13 +1,15 @@
 import { useId, useState } from 'react'
 import { movedTo } from '../songs/editRows'
-import { keepPlaced, linesOf, renamed, typedPart, type Placed } from '../songs/parts'
+import { keepPlaced, linesOf, renamed, typedPart, withPlaced } from '../songs/parts'
 import { isClear, readChords, toSections, type Row } from '../songs/paste'
+import type { Typed } from './AddPart'
 import { Icon } from './Icon'
 import { Paper } from './Paper'
 import { StackedLine } from './StackedLine'
 
 type Props = {
-  name: string
+  value: Typed
+  onChange: (value: Typed) => void
   /** Chords to tap, as some are hard to type on a phone. */
   likely: string[]
   onBack: () => void
@@ -15,10 +17,8 @@ type Props = {
 }
 
 /** A part from nothing: first its words, then the chords of each line. */
-export function TypePart({ name, likely, onBack, onAdd }: Props) {
-  const [lyrics, setLyrics] = useState('')
-  const [chords, setChords] = useState<string[]>([''])
-  const [placed, setPlaced] = useState<Placed>([])
+export function TypePart({ value, onChange, likely, onBack, onAdd }: Props) {
+  const { name, lyrics, chords, placed = [] } = value
   const [problem, setProblem] = useState('')
   /** Where a chord that is tapped goes. */
   const [line, setLine] = useState(0)
@@ -30,16 +30,23 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
   const change = (i: number, text: string) => {
     setProblem('')
     const names = readChords(text).map((chord) => chord.name)
-    // With no chords left, the next ones are shared over the words again.
-    setPlaced((all) => all.map((old, n) => (n !== i || !old ? old : names.length ? renamed(old, names, words[i] ?? '') : undefined)))
-    setChords((all) => Array.from({ length: Math.max(all.length, i + 1) }, (_, n) => (n === i ? text : (all[n] ?? ''))))
+    onChange({
+      ...value,
+      chords: Array.from({ length: Math.max(chords.length, i + 1) }, (_, n) => (n === i ? text : (chords[n] ?? ''))),
+      // With no chords left, the next ones are shared over the words again.
+      placed: placed[i] ? withPlaced(placed, i, names.length ? renamed(placed[i], names, words[i] ?? '') : null) : placed,
+    })
   }
   const place = (i: number, chord: number, at: number) => {
     const old = lines[i]!.chords
     const next = movedTo(old, chord, at)
-    setPlaced((all) => Array.from({ length: Math.max(all.length, i + 1) }, (_, n) => (n === i ? next : all[n])))
     // Past another chord, the field has them in their new order.
-    if (next.some(({ name }, n) => name !== old[n]!.name)) setChords((all) => all.map((text, n) => (n === i ? next.map(({ name }) => name).join(' ') : text)))
+    const swapped = next.some(({ name }, n) => name !== old[n]!.name)
+    onChange({
+      ...value,
+      chords: swapped ? chords.map((text, n) => (n === i ? next.map(({ name }) => name).join(' ') : text)) : chords,
+      placed: withPlaced(placed, i, next),
+    })
   }
   const field = (i: number, label: string) => (
     <input
@@ -83,8 +90,7 @@ export function TypePart({ name, likely, onBack, onAdd }: Props) {
           value={lyrics}
           onChange={(event) => {
             setProblem('')
-            setPlaced(keepPlaced(placed, words, linesOf(event.target.value)))
-            setLyrics(event.target.value)
+            onChange({ ...value, lyrics: event.target.value, placed: keepPlaced(placed, words, linesOf(event.target.value)) })
           }}
         />
       </div>

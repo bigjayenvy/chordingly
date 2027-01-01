@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react'
-import { copyOf, isIntro, keepPlaced, kindOf, linesOf, namesToAdd, nextName, withWords, type Placed } from '../songs/parts'
+import { useId, useState } from 'react'
+import type { Typing } from '../songs/draft'
+import { copyOf, isIntro, keepPlaced, kindOf, linesOf, namesToAdd, nextName, withPlaced, withWords, type Placed } from '../songs/parts'
 import { likelyChords, movedTo } from '../songs/editRows'
 import { isClear, toSections, type Row } from '../songs/paste'
 import { TextField } from './AddSong'
@@ -12,51 +13,50 @@ export type Part = { name: string; label: string; rows: Row[] }
 
 const wordsOf = (part: Part) => toSections(part.rows).flatMap((section) => section.lines).filter((line) => line.lyric)
 
+/** As `Typing`, without where it goes. */
+export type NewPart = Typed | Words
+export type Typed = { name: string; lyrics: string; chords: string[]; placed?: Placed }
+type Words = { chordsOf: string; name: string; text: string; placed?: Placed }
+
 type Props = {
   /** Every part that has lines. */
   parts: Part[]
   /** The names of all parts there are. */
   names: string[]
   onAdd: (rows: Row[], name: string) => void
-  /** Something is being typed, which leaving the page would lose. */
-  onTyping: (typing: boolean) => void
+  /** What is typed so far. Kept with the song, so that closing the app loses nothing. */
+  typing?: Typing
+  onTyping: (typing?: NewPart) => void
 }
 
 /** What comes next in the song: a part again, its chords with other words, or one typed from nothing. */
-export function AddPart({ parts, names, onAdd, onTyping }: Props) {
-  const [wordsFor, setWordsFor] = useState<Part>()
-  const [typing, setTyping] = useState('')
-  const busy = Boolean(wordsFor || typing)
-  useEffect(() => {
-    onTyping(busy)
-    return () => onTyping(false)
-  }, [busy, onTyping])
+export function AddPart({ parts, names, onAdd, typing, onTyping }: Props) {
+  const words = typing && 'chordsOf' in typing ? typing : undefined
+  const wordsFor = words && parts.find((part) => part.label === words.chordsOf)
+  const typed = typing && 'lyrics' in typing ? typing : undefined
   // A refrain that is there three times is one choice.
   const choices = parts.filter((part, i) => !isIntro(part.name) && parts.findIndex((other) => other.name === part.name && JSON.stringify(other.rows.slice(1)) === JSON.stringify(part.rows.slice(1))) === i)
 
   return (
     <div className="add-part">
-      {wordsFor ? (
+      {words && wordsFor ? (
         <NewWords
           key={wordsFor.label}
           part={wordsFor}
           first={nextName(wordsFor.name, names)}
-          onBack={() => setWordsFor(undefined)}
-          onAdd={(rows, name) => {
-            setWordsFor(undefined)
-            onAdd(rows, name)
-          }}
+          value={words}
+          onChange={onTyping}
+          onBack={() => onTyping()}
+          onAdd={onAdd}
         />
-      ) : typing ? (
+      ) : typed ? (
         <TypePart
-          key={typing}
-          name={typing}
+          key={typed.name}
+          value={typed}
+          onChange={onTyping}
           likely={likelyChords(parts.flatMap((part) => part.rows), 8)}
-          onBack={() => setTyping('')}
-          onAdd={(rows) => {
-            setTyping('')
-            onAdd(rows, typing)
-          }}
+          onBack={() => onTyping()}
+          onAdd={(rows) => onAdd(rows, typed.name)}
         />
       ) : (
         <>
@@ -77,7 +77,7 @@ export function AddPart({ parts, names, onAdd, onTyping }: Props) {
                     <Icon name="repeat" /> Repeat
                   </button>
                   {words.length > 0 && (
-                    <button type="button" className="button label" onClick={() => setWordsFor(part)}>
+                    <button type="button" className="button label" onClick={() => onTyping({ chordsOf: part.label, name: nextName(part.name, names), text: '' })}>
                       <Icon name="edit" /> New words
                     </button>
                   )}
@@ -85,7 +85,7 @@ export function AddPart({ parts, names, onAdd, onTyping }: Props) {
               </div>
             )
           })}
-          <PartNames about={choices.length ? 'Or type a new part:' : 'Type a new part:'} names={names} onName={setTyping} />
+          <PartNames about={choices.length ? 'Or type a new part:' : 'Type a new part:'} names={names} onName={(name) => onTyping({ name, lyrics: '', chords: [''] })} />
         </>
       )}
     </div>
@@ -109,10 +109,8 @@ export function PartNames({ about, names, onName }: { about: string; names: stri
 }
 
 /** The chords of a part with other words, seen while they are typed. */
-function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; onBack: () => void; onAdd: (rows: Row[], name: string) => void }) {
-  const [name, setName] = useState(first)
-  const [text, setText] = useState('')
-  const [placed, setPlaced] = useState<Placed>([])
+function NewWords({ part, first, value, onChange, onBack, onAdd }: { part: Part; first: string; value: Words; onChange: (value: Words) => void; onBack: () => void; onAdd: (rows: Row[], name: string) => void }) {
+  const { name, text, placed = [] } = value
   const [problem, setProblem] = useState('')
   const id = useId()
   const old = wordsOf(part)
@@ -122,8 +120,7 @@ function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; o
   const nth = (i: number) => lines.slice(0, i).filter((line) => line.lyric).length
   const type = (next: string) => {
     setProblem('')
-    setPlaced(keepPlaced(placed, linesOf(text), linesOf(next)))
-    setText(next)
+    onChange({ ...value, text: next, placed: keepPlaced(placed, linesOf(text), linesOf(next)) })
   }
   const count = (n: number) => (n === 1 ? 'one line' : `${n} lines`)
   return (
@@ -139,7 +136,7 @@ function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; o
       <p className="body muted">
         The chords of {part.name}, with other words. Type one line for each of its {count(old.length)}.
       </p>
-      <TextField name="Name of the new part" placeholder={first} value={name} onChange={setName} />
+      <TextField name="Name of the new part" placeholder={first} value={name} onChange={(name) => onChange({ ...value, name })} />
       <div>
         <label className="label" htmlFor={id}>
           New words
@@ -178,7 +175,7 @@ function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; o
                     isClear={isClear}
                     onPlace={(chord, at) => {
                       const next = movedTo(line.chords, chord, at)
-                      setPlaced((all) => Array.from({ length: Math.max(all.length, nth(i) + 1) }, (_, n) => (n === nth(i) ? next : all[n])))
+                      onChange({ ...value, placed: withPlaced(placed, nth(i), next) })
                     }}
                   />
                 ) : (

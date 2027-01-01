@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addRecent, loadListening, loadPreferences, loadTabs, loadView, type SongPreferences, type View } from '../player/preferences'
+import { addRecent, loadHighlight, loadListening, loadPreferences, loadTabs, loadView, type SongPreferences, type View } from '../player/preferences'
 import { canPlayTogether, canShare, songRef } from '../group/useGroup'
 import { readySong, setLength, type ReadySong, type SetList } from '../songs/sets'
 import { countSong } from '../published/count'
@@ -79,6 +79,7 @@ export function SetScreens({ route, sets, set, songs, isOwn, onBars }: Props) {
         view={own.view}
         listen={own.listen}
         tabs={own.tabs}
+        highlight={own.highlight}
         playNow={started === route.songId}
         // A line is as long in every set, as it belongs to the song.
         onBars={isOwn(route.songId) ? (line, bars) => onBars(route.songId, line, bars) : undefined}
@@ -101,11 +102,12 @@ export function SetScreens({ route, sets, set, songs, isOwn, onBars }: Props) {
   )
 }
 
-function SetPlayer({ item, view, listen, tabs, ...rest }: {
+function SetPlayer({ item, view, listen, tabs, highlight, ...rest }: {
   item: ReadySong
   view: View
   listen: boolean
   tabs: boolean
+  highlight: boolean
   playNow: boolean
   onBars?: (line: number, bars: number) => void
   onNext: () => void
@@ -113,7 +115,7 @@ function SetPlayer({ item, view, listen, tabs, ...rest }: {
 }) {
   // Held as it was at the start: a longer line must not begin the song again.
   const [{ song, key, bpm }] = useState(item)
-  const [saved] = useState({ view, key, bpm, listen, tabs })
+  const [saved] = useState({ view, key, bpm, listen, tabs, highlight })
   return <Player song={song} saved={saved} onPlayed={() => {
     countSong(song.id, 'play')
     void addRecent(song.id)
@@ -122,14 +124,14 @@ function SetPlayer({ item, view, listen, tabs, ...rest }: {
 
 /** The key and tempo each song has outside this set, and the chosen view. */
 function useOwnPreferences(set: SetList, step: SetRoute['step']) {
-  const [own, setOwn] = useState<{ view: View; listen: boolean; tabs: boolean; preferences: Record<string, SongPreferences> }>()
+  const [own, setOwn] = useState<{ view: View; listen: boolean; tabs: boolean; highlight: boolean; preferences: Record<string, SongPreferences> }>()
   const ids = set.songs.map((s) => s.songId).join(' ')
   useEffect(() => {
     let current = true
     const songIds = ids ? ids.split(' ') : []
-    void Promise.all([loadView(), loadListening(), loadTabs(), Promise.all(songIds.map(loadPreferences))]).then(([view, listen, tabs, all]) => {
+    void Promise.all([loadView(), loadListening(), loadTabs(), loadHighlight(), Promise.all(songIds.map(loadPreferences))]).then(([view, listen, tabs, highlight, all]) => {
       const preferences = Object.fromEntries(songIds.map((id, i) => [id, all[i]!]))
-      if (current) setOwn({ view, listen, tabs, preferences })
+      if (current) setOwn({ view, listen, tabs, highlight, preferences })
     })
     return () => {
       current = false

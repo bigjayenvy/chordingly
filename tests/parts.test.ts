@@ -88,7 +88,7 @@ it('keeps chords where they were dragged', () => {
   const words = 'Lanterns on the water'
   expect(show(typedPart('Verse 1', `${words}\nDrifting slow`, ['G D', 'Em C'], [at(['G', 0], ['D', 16])]))).toEqual([['Verse 1', '[G]Lanterns on the [D]water', '[Em]Drifting [C]slow']])
   // Above the same letters when the words change, and only on that line.
-  expect(keepPlaced([undefined, at(['G', 0], ['D', 16])], ['Oh', words], ['Oh no', 'Lanterns on the dark water'])).toEqual([undefined, at(['G', 0], ['D', 21])])
+  expect(keepPlaced([null, at(['G', 0], ['D', 16])], ['Oh', words], ['Oh no', 'Lanterns on the dark water'])).toEqual([null, at(['G', 0], ['D', 21])])
   // Another name stays there. A new chord goes above the next word, and one less moves nothing.
   expect(renamed(at(['G', 0], ['D', 9]), ['G', 'Dm'], words)).toEqual(at(['G', 0], ['Dm', 9]))
   expect(renamed(at(['G', 0], ['D', 9]), ['G', 'D', 'C'], words)).toEqual(at(['G', 0], ['D', 9], ['C', 12]))

@@ -47,13 +47,13 @@ test.describe('touch', () => {
 
     await chord(page, 'D').tap()
     await expect(popup(page)).toBeVisible()
-    await page.touchscreen.tap(page.viewportSize()!.width - 5, 120)
+    await page.touchscreen.tap(page.viewportSize()!.width - 5, 400)
     await expect(popup(page)).toBeHidden()
     await page.clock.runFor(50)
     await expect(player(page)).toHaveAttribute('data-status', 'playing')
 
     // With nothing open, the same tap pauses.
-    await page.touchscreen.tap(page.viewportSize()!.width - 5, 120)
+    await page.touchscreen.tap(page.viewportSize()!.width - 5, 400)
     await page.clock.runFor(50)
     await expect(player(page)).toHaveAttribute('data-status', 'paused')
   })
@@ -118,6 +118,8 @@ test.describe('mouse and keyboard', () => {
 
   test('focus opens and Escape closes', async ({ page }) => {
     await open(page)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('switch', { name: 'Highlights' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(popup(page)).toContainText('G')
     await page.keyboard.press('Tab')

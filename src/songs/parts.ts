@@ -44,7 +44,10 @@ export function kindOf(name: string): 'intro' | 'verse' | 'refrain' | 'chorus' |
 }
 
 /** The chords of each line of words that were dragged. The others are placed by themselves. */
-export type Placed = (Chord[] | undefined)[]
+export type Placed = (Chord[] | null)[]
+
+export const withPlaced = (placed: Placed, line: number, chords: Chord[] | null): Placed =>
+  Array.from({ length: Math.max(placed.length, line + 1) }, (_, i) => (i === line ? chords : (placed[i] ?? null)))
 
 /** The lines of words in what was typed. */
 export const linesOf = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean)

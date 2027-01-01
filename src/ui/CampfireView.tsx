@@ -16,13 +16,13 @@ type Props = {
   popupHeight: number
   /** How long a line takes to slide in, in seconds. */
   slide: number
-  /** Stands above the current line. */
-  stepper?: ReactNode
+  /** The time left on the current line, at the bottom of its box. */
+  timer?: ReactNode
   onLine: (index: number, event: MouseEvent) => void
 }
 
 /** Now and next. The current line is as large as fits. */
-export function CampfireView({ timeline, current, running, controlsHeight, popupHeight, slide, stepper, onLine }: Props) {
+export function CampfireView({ timeline, current, running, controlsHeight, popupHeight, slide, timer, onLine }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const now = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLDivElement>(null)
@@ -62,16 +62,16 @@ export function CampfireView({ timeline, current, running, controlsHeight, popup
     const allFits = fits(low)
     // Better no next line than one cut in half by the controls.
     if (next.current) next.current.style.visibility = allFits || running ? '' : 'hidden'
-  }, [timeline, current, running, controlsHeight, popupHeight, resized, Boolean(stepper)])
+  }, [timeline, current, running, controlsHeight, popupHeight, resized, Boolean(timer)])
 
   const following = timeline.lines[current + 1]
   return (
-    <div className={stepper ? 'campfire with-stepper' : 'campfire'} ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
+    <div className="campfire" ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
       <div className="campfire-now lyric-now line-box" ref={now} data-current data-testid="line-now" onClick={(event) => onLine(current, event)}>
-        {stepper}
         <div className="slide" key={current}>
           <StackedLine line={timeline.lines[current]!.line} index={current} />
         </div>
+        {timer}
       </div>
       {following && (
         <div className="campfire-next lyric-next" ref={next} data-testid="line-next" onClick={(event) => onLine(current + 1, event)}>

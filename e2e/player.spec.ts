@@ -102,23 +102,70 @@ test('the countdown shows the first line to play', async ({ page }) => {
 test('shows the song details while playing', async ({ page }) => {
   await open(page, 'amazing-grace')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Amazing Grace')
-  await expect(page.locator('.player-details')).toHaveText('Traditional · Key G · 80 BPM')
+  await expect(page.locator('.player-details')).toHaveText('Traditional Key: G 80 BPM')
 })
 
 test('one box stays around the whole line until the next one', async ({ page }) => {
   await open(page)
   const box = page.locator('.line-box:visible')
+  // Only the bar at its bottom moves.
+  const words = () => box.evaluate((el) => [...el.querySelectorAll('.word')].map((word) => word.outerHTML).join())
   await expect(page.getByTestId('first-line')).toHaveClass(/line-box/)
   await pass(page, 4_000)
-  for (const words of [FIRST, SECOND]) {
+  for (const sung of [FIRST, SECOND]) {
     await expect(box).toHaveCount(1)
-    expect(await lyric(page)).toBe(words)
+    expect(await lyric(page)).toBe(sung)
     // Halfway through a 10.4 second line nothing in it has changed.
-    const before = await box.innerHTML()
+    const before = await words()
     await pass(page, 5_200)
-    expect(await box.innerHTML()).toBe(before)
+    expect(await words()).toBe(before)
     await pass(page, 5_250)
   }
+})
+
+test('the box around the line can be turned off, before and while playing', async ({ page }) => {
+  const box = (id = 'line-now') => page.getByTestId(id).evaluate((el) => {
+    const { borderTopColor, backgroundColor } = getComputedStyle(el)
+    return [borderTopColor, backgroundColor].every((c) => c === 'rgba(0, 0, 0, 0)') ? 'off' : 'on'
+  })
+  await page.clock.install({ time: 0 })
+  await page.goto('/#/song/amazing-grace')
+  const before = page.getByRole('switch', { name: 'Highlights on play' })
+  await expect(before).toBeChecked()
+  await before.click()
+  await page.clock.pauseAt(10_000)
+  await button(page, 'Play').click()
+  await expect(status(page)).toBeVisible()
+  await page.clock.runFor(50)
+  await expect(page.getByTestId('first-line')).toBeVisible()
+  expect(await box('first-line')).toBe('off')
+  await pass(page, 4_000)
+  expect(await box()).toBe('off')
+  const place = await page.getByTestId('line-now').boundingBox()
+  // On again while it plays. Nothing moves, and the time left goes back to the line.
+  const highlights = page.getByRole('switch', { name: 'Highlights' })
+  const timer = page.getByTestId('line-timer')
+  await expect(page.locator('.player-header').getByTestId('line-timer')).toBeVisible()
+  await expect(highlights).not.toBeChecked()
+  await highlights.click()
+  await expect(highlights).toBeChecked()
+  expect(await box()).toBe('on')
+  expect(await page.getByTestId('line-now').boundingBox()).toEqual(place)
+  await expect(timer).toHaveCount(1)
+  await expect(page.getByTestId('line-now').getByTestId('line-timer')).toBeVisible()
+  await expect(status(page)).toHaveAttribute('data-status', 'playing')
+  await highlights.click()
+  expect(await box()).toBe('off')
+  // A pedal still pauses it.
+  await page.keyboard.press('PageDown')
+  await page.clock.runFor(50)
+  await expect(status(page)).toHaveAttribute('data-status', 'paused')
+  // It is off in Campfire View too, and remembered for the next song.
+  await button(page, 'Campfire View').click()
+  expect(await box()).toBe('off')
+  await page.goto('/#/song/tiny-sun')
+  await page.clock.runFor(50)
+  await expect(before).not.toBeChecked()
 })
 
 test('the bar runs empty over each line, and starts full on the next', async ({ page }) => {
