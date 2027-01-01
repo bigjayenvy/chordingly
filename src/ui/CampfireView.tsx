@@ -16,7 +16,7 @@ type Props = {
   popupHeight: number
   /** How long a line takes to slide in, in seconds. */
   slide: number
-  /** Stands above the current line. */
+  /** Stands below the current line, in its box. */
   stepper?: ReactNode
   onLine: (index: number, event: MouseEvent) => void
 }
@@ -66,12 +66,12 @@ export function CampfireView({ timeline, current, running, controlsHeight, popup
 
   const following = timeline.lines[current + 1]
   return (
-    <div className={stepper ? 'campfire with-stepper' : 'campfire'} ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
+    <div className="campfire" ref={stage} style={{ '--slide': `${slide}s` } as CSSProperties}>
       <div className="campfire-now lyric-now line-box" ref={now} data-current data-testid="line-now" onClick={(event) => onLine(current, event)}>
-        {stepper}
         <div className="slide" key={current}>
           <StackedLine line={timeline.lines[current]!.line} index={current} />
         </div>
+        {stepper}
       </div>
       {following && (
         <div className="campfire-next lyric-next" ref={next} data-testid="line-next" onClick={(event) => onLine(current + 1, event)}>

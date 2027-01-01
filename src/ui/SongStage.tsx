@@ -18,7 +18,7 @@ type Playing = { timeline: Timeline; now: Snapshot }
 const isRunning = ({ status }: Snapshot) => status === 'playing' || status === 'count-in'
 
 /** The song's details, the section and the time left on the line. */
-export function PlayerHeader({ song, timeline, transport, now, note, highlight, onHighlight, children }: Playing & {
+export function PlayerHeader({ song, timeline, transport, now, note, highlight, onHighlight, onBack, children }: Playing & {
   song: Song
   transport: Transport
   /** Such as that the microphone is on. */
@@ -26,41 +26,63 @@ export function PlayerHeader({ song, timeline, transport, now, note, highlight, 
   /** Whether the line has its box. Missing where that can't be changed. */
   highlight?: boolean
   onHighlight?: (on: boolean) => void
+  /** Leaves the song. Missing where something else does. */
+  onBack?: () => void
   children?: ReactNode
 }) {
   const name = timeline.sections[timeline.lines[now.line]!.section]!.name
   const paused = now.status === 'paused'
-  const details = [
-    song.originalArtist,
-    song.key && `Key ${song.key}`,
-    song.capo > 0 && `Capo ${song.capo}`,
-    `${now.bpm} BPM`,
-    note,
-  ].filter(Boolean)
   return (
     <>
       <header className="player-header">
-        <h1 className="heading">{song.title}</h1>
-        {children}
-        <p className="player-details small muted">{details.join(' · ')}</p>
-        <p className="label" data-testid="section">
-          {paused ? `Paused at ${name}` : name}
-        </p>
-        {highlight !== undefined && (
-          <label className="highlight-row label">
-            <Icon name="highlight" />
-            <span>Highlights</span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="switch"
-              aria-label="Highlights"
-              checked={highlight}
-              onChange={(event) => onHighlight!(event.target.checked)}
-            />
-          </label>
-        )}
-        <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />
+        <div className="player-top">
+          {onBack && (
+            <button type="button" className="player-back" aria-label="Back" onClick={onBack}>
+              <Icon name="back" />
+            </button>
+          )}
+          <div className="player-song">
+            <h1 className="heading">{song.title}</h1>
+            <p className="player-details small">
+              {song.originalArtist && <span className="muted">{song.originalArtist} </span>}
+              {song.key && (
+                <span className="tag key">
+                  <Icon name="note" /> Key: {song.key}{' '}
+                </span>
+              )}
+              {song.capo > 0 && <span className="tag">Capo {song.capo} </span>}
+              <span className="tag tempo-tag">{now.bpm} BPM</span>
+              {note && <span className="tag"> {note}</span>}
+            </p>
+          </div>
+          {children}
+        </div>
+        <div className="player-now">
+          <p className="tag label" data-testid="section">
+            {paused && (
+              <>
+                <Icon name="pause" />
+                <span className="visually-hidden">Paused at </span>
+              </>
+            )}
+            <span>{name}</span>
+          </p>
+          <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />
+          {highlight !== undefined && (
+            <label className="highlight-row label">
+              <Icon name="highlight" />
+              <span>Highlights</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                aria-label="Highlights"
+                checked={highlight}
+                onChange={(event) => onHighlight!(event.target.checked)}
+              />
+            </label>
+          )}
+        </div>
       </header>
       {/* Only when it stops: speaking over the song would get in the way. */}
       <p role="status" className="visually-hidden">

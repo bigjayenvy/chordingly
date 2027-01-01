@@ -88,7 +88,7 @@ test('an account without songs is never locked, and one with a song is', async (
   await second.context().close()
 })
 
-test('the bars stand on top of the lit line, for whoever made the song', async ({ page }) => {
+test('the bars stand in the box of the lit line, for whoever made the song', async ({ page }) => {
   test.slow()
   await toTempo(page)
   await button(page, 'Use this tempo').click()
@@ -105,8 +105,12 @@ test('the bars stand on top of the lit line, for whoever made the song', async (
   await expect(page.getByTestId('controls')).toHaveAttribute('inert')
   const [box, lit] = [(await bars.boundingBox())!, (await line.boundingBox())!]
   expect(box.y).toBeGreaterThan(60)
-  expect(Math.abs(box.y + box.height - lit.y)).toBeLessThan(4)
-  expect(Math.abs(box.x + box.width - lit.x - lit.width)).toBeLessThan(4)
+  // Below the words, at the end of the box.
+  const words = (await line.locator('.segment-text').last().boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(words.y + words.height)
+  expect(box.y + box.height).toBeLessThanOrEqual(lit.y + lit.height)
+  expect(lit.x + lit.width - box.x - box.width).toBeLessThan(16)
+  await expect(line).toContainText('5 bars')
   await check(page)
   // Tapping on until the line is over leaves the next one alone.
   const less = bars.getByRole('button', { name: 'One bar less' })
