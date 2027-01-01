@@ -3068,6 +3068,65 @@ button.song {
   color: inherit;
 }
 
+/* On top of a song: what its writer should know, or do */
+.publish-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.publish-note > .icon {
+  color: var(--ink-muted);
+}
+
+.publish-note > [role='status'] {
+  flex: 1 1 calc(2 * var(--space-16));
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.publish-note .button {
+  flex: none;
+  padding-inline: var(--space-4);
+}
+
+.publish-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.publish-note[data-look='act'] {
+  border-color: var(--chord);
+  background: color-mix(in srgb, var(--chord) 14%, var(--surface));
+}
+
+.publish-note[data-look='act'] > .icon {
+  color: var(--chord);
+}
+
+.publish-note[data-look='act'] .button:last-child {
+  border-color: var(--chord);
+}
+
+.publish-note[data-look='problem'] {
+  border-color: var(--alert);
+}
+
+.publish-note[data-look='problem'] > .icon {
+  color: var(--alert);
+}
+
+/* All is well: below everything else on the page. It has nothing to tap. */
+.song-page > .publish-line {
+  order: 1;
+}
+
 /* One line for how a song stands, so the buttons below stay in reach. */
 .publish-line {
   display: flex;

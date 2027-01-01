@@ -98,7 +98,22 @@ export function PublishState({ song, onDevice, onEditHere, onTake }: {
     }
   }, [id])
 
-  if (!mine) return null
+  if (!mine) {
+    // Until the server has answered, nobody knows.
+    if (!answer || theirCopy || answer.stopped !== undefined) return null
+    return (
+      <section className="publish-note" aria-label="Publishing">
+        <Icon name="lock" />
+        <div role="status" className="body">
+          Not published
+          <p className="small muted">Did you write it?</p>
+        </div>
+        <a className="button label" href={address({ screen: 'publish', id: song.id })}>
+          Publish it
+        </a>
+      </section>
+    )
+  }
   if (theirCopy) {
     return (
       <section className="publish-card" aria-label="Your song">
@@ -139,6 +154,8 @@ export function PublishState({ song, onDevice, onEditHere, onTake }: {
     )
   }
   const changed = !mine.waiting && published && isChanged(song, published)
+  // Nothing to do about it, so it stands below. The rest is on top of the page.
+  const settled = Boolean(mine.id) && !mine.waiting && !changed && !mine.refused
   const send = () => {
     if (busy || !published) return
     setBusy(true)
@@ -150,8 +167,8 @@ export function PublishState({ song, onDevice, onEditHere, onTake }: {
       .finally(() => setBusy(false))
   }
   return (
-    // Small, as `Publish` below leads to the credits, a new version and taking it back.
-    <section className="publish-line" aria-label="Publishing">
+    <section className={settled ? 'publish-line' : 'publish-note'} data-look={settled || mine.waiting ? undefined : mine.refused && !changed ? 'problem' : 'act'} aria-label="Publishing">
+      {!settled && <Icon name={mine.waiting ? 'clock' : mine.refused && !changed ? 'info' : 'edit'} />}
       <div role="status" className="body">
         {mine.waiting ? (
           'Waiting for approval'
@@ -168,15 +185,17 @@ export function PublishState({ song, onDevice, onEditHere, onTake }: {
         )}
         {mine.refused && <p className="small muted">{mine.refused}</p>}
       </div>
-      {changed && mine.edited && (
-        <button type="button" className="link label" onClick={() => void onTake(published, song.id).catch(() => setProblem(CANT_KEEP))}>
-          Use it here too
-        </button>
-      )}
       {changed && (
-        <button type="button" className="link label" aria-disabled={busy} onClick={send}>
-          {mine.edited ? 'Publish mine' : 'Publish changes'}
-        </button>
+        <div className="publish-do">
+          {mine.edited && (
+            <button type="button" className="button label" onClick={() => void onTake(published, song.id).catch(() => setProblem(CANT_KEEP))}>
+              Use it here too
+            </button>
+          )}
+          <button type="button" className="button label" aria-disabled={busy} onClick={send}>
+            {mine.edited ? 'Publish mine' : 'Publish changes'}
+          </button>
+        </div>
       )}
       <Problem>{problem}</Problem>
     </section>

@@ -74,6 +74,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
     void saveListening(on)
   }
 
+  const publishing = <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />
   return (
     <main className={own ? 'page ready song-page with-bar' : 'page ready song-page'}>
       <PageTop onBack={onBack}>
@@ -92,6 +93,8 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
           </MoreMenu>
         )}
       </PageTop>
+      {/* On top, as it may ask for something. Once all is well it moves below. */}
+      {hasAccounts && own && publishing}
       {reporting && <ReportSong id={song.id} />}
       <header className="song-head">
         <Cover song={song} />
@@ -171,7 +174,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         </div>
       )}
       <ListenOn song={song} />
-      {hasAccounts && (own || isPublished(song.id)) && <PublishState song={song} onDevice={onDevice} onEditHere={onEditHere} onTake={onTake} />}
+      {hasAccounts && !own && isPublished(song.id) && publishing}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
       {/* Only for songs that everyone can open. Search engines read them here too. */}
       {song.rights !== 'private' && (
