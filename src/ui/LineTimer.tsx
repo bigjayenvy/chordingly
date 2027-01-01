@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Transport } from '../player/transport'
 
 /**
@@ -8,7 +8,8 @@ import type { Transport } from '../player/transport'
  */
 export function LineTimer({ transport, beats }: { transport: Transport; beats: number }) {
   const left = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
+  // As it moves between the line and the header, it has to stop as soon as it goes.
+  useLayoutEffect(() => {
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let last = ''

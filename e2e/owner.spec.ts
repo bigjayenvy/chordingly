@@ -88,7 +88,7 @@ test('an account without songs is never locked, and one with a song is', async (
   await second.context().close()
 })
 
-test('the bars stand in the box of the lit line, for whoever made the song', async ({ page }) => {
+test('the bars of the lit line stand at the top, for whoever made the song', async ({ page }) => {
   test.slow()
   await toTempo(page)
   await button(page, 'Use this tempo').click()
@@ -98,24 +98,23 @@ test('the bars stand in the box of the lit line, for whoever made the song', asy
   await expect(bars).toContainText('4')
   const line = page.getByTestId('line-now')
   await expect(line).toContainText('Sparks')
+  // While it counts in, they wait too.
+  await expect(page.locator('main.player')).toHaveAttribute('data-status', 'playing')
   await bars.getByRole('button', { name: 'One bar more' }).click()
   await expect(bars).toContainText('5')
   // It goes on playing, and the controls stay out of the way.
   await expect(page.locator('main.player')).toHaveAttribute('data-status', 'playing')
   await expect(page.getByTestId('controls')).toHaveAttribute('inert')
-  const [box, lit] = [(await bars.boundingBox())!, (await line.boundingBox())!]
-  expect(box.y).toBeGreaterThan(60)
-  // Below the words, at the end of the box.
-  const words = (await line.locator('.segment-text').last().boundingBox())!
-  expect(box.y).toBeGreaterThanOrEqual(words.y + words.height)
-  expect(box.y + box.height).toBeLessThanOrEqual(lit.y + lit.height)
-  expect(lit.x + lit.width - box.x - box.width).toBeLessThan(16)
-  await expect(line).toContainText('5 bars')
+  const place = await bars.boundingBox()
+  expect(place!.y + place!.height).toBeLessThan((await line.boundingBox())!.y)
+  await expect(bars).toContainText('5 bars')
   await check(page)
   // Tapping on until the line is over leaves the next one alone.
   const less = bars.getByRole('button', { name: 'One bar less' })
   for (let i = 0; i < 30 && (await line.textContent())!.includes('Sparks'); i++) await less.click()
   await expect(line).toContainText('Nobody')
+  // In the same place for every line.
+  expect((await bars.boundingBox())!.y).toBe(place!.y)
   for (let i = 0; i < 2; i++) await less.click()
   await expect(bars).toContainText('4')
   // Kept in the song.

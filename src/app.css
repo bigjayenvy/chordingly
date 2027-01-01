@@ -2153,7 +2153,8 @@ button.song {
 }
 
 .player-now {
-  min-height: var(--space-12);
+  position: relative;
+  min-height: calc(var(--space-12) + var(--space-1));
 }
 
 .player-back {
@@ -2231,18 +2232,39 @@ button.song {
 .player-header [data-testid='section'] {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 45%;
   padding-block: var(--space-1);
 }
 
+/* Without a box around the line, along the edge, out of the words. */
 .player-header .line-timer {
-  flex: 1;
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
   width: auto;
-  min-width: var(--space-8);
+  height: var(--space-1);
+  border-radius: 0;
+}
+
+/* On the lower edge of the box. It takes no room, so no line moves. */
+.line-box > .line-timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  height: calc(var(--space-2) - 2px);
+  border-radius: 0 0 calc(var(--radius-sm) - 2px) calc(var(--radius-sm) - 2px);
+}
+
+.bars-only {
+  flex: none;
+  white-space: nowrap;
 }
 
 .player-header .highlight-row {
   flex: none;
+  margin-inline-start: auto;
   gap: var(--space-2);
 }
 
@@ -2262,6 +2284,42 @@ button.song {
   background: var(--surface-raised);
   color: var(--ink);
   cursor: pointer;
+}
+
+/* The section and the bars come first. The picture then says it. */
+@media (max-width: 430px) {
+  .player-header .highlight-row span {
+    font-size: 13px;
+  }
+
+  .player-now.long .tag .icon,
+  .player-now.long .highlight-row span {
+    display: none;
+  }
+
+  .player-now.long .highlight-row .icon {
+    display: block;
+  }
+}
+
+@media (max-width: 380px) {
+  .player-now {
+    gap: var(--space-2);
+  }
+
+  .player-header .highlight-row span {
+    display: none;
+  }
+
+  .player-header .highlight-row .icon {
+    display: block;
+  }
+}
+
+@media (max-width: 340px) {
+  .player-header .highlight-row .icon.icon {
+    display: none;
+  }
 }
 
 /* With a mouse, moving it brings the controls back. */
@@ -2457,38 +2515,12 @@ button.song {
   border-left: var(--space-1) solid var(--part);
 }
 
-/* Below the line, in its box. */
-.line-bars {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  border-top: 1px solid var(--edge);
-  color: var(--chord);
-  font-family: var(--font-text);
-  letter-spacing: 0;
-}
-
-.bar-marks {
-  display: flex;
-  gap: 3px;
-  padding-inline: 2px;
-}
-
-.bar-marks i {
-  width: var(--space-3);
-  height: var(--space-2);
-  border-radius: 2px;
-  background: var(--chord);
-  transform: skewX(-20deg);
-}
-
 .bars-stepper {
   position: relative;
   z-index: 0;
   display: flex;
+  flex: none;
   align-items: center;
-  margin-inline-start: auto;
 }
 
 /* Lower than what a finger can hit. */
@@ -2505,7 +2537,7 @@ button.song {
 .bars-stepper button {
   display: grid;
   place-items: center;
-  width: var(--space-12);
+  width: calc(var(--space-8) + var(--space-2));
   height: var(--space-12);
   padding: 0;
   border: 0;
@@ -2519,7 +2551,8 @@ button.song {
 }
 
 .bars-stepper span {
-  min-width: 1ch;
+  min-width: 6ch;
+  white-space: nowrap;
   color: var(--ink);
   text-align: center;
 }
@@ -2530,7 +2563,8 @@ button.song {
 }
 
 .sheet-line {
-  padding: var(--space-1) var(--space-2);
+  /* Below it there is room for the time left. */
+  padding: var(--space-1) var(--space-2) calc(var(--space-2) - 1px);
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
 }
@@ -2836,11 +2870,6 @@ button.song {
 
   .player-header .highlight-row span {
     display: none;
-  }
-
-  .player-header .line-timer {
-    flex: none;
-    width: calc(2 * var(--space-16));
   }
 
   .countdown {

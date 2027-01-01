@@ -58,8 +58,8 @@ A song can have a picture, added under `Song details` and kept square and small 
 - **Sheet View:** the whole song in a monospaced font, a highlight on the current line, and automatic scrolling that keeps it in the upper half of the screen.
 - **Always visible:** section name, and a bar with the time left on the current line. It is full when the line starts and empty when the next one begins. It stays full during the count-in. With less motion it takes a step on each beat.
 - **Count-in:** always four seconds, whatever the tempo, with a big 4, 3, 2, 1 below the first line to play. Also use it on every resume.
-- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line. `Highlights on play` on Song ready turns it off and on. So does `Highlights` in the player, always in sight beside the bar with the time left. Nothing else moves, and the choice is kept on the device for every song. Tabs have no box.
-- **Header:** two bands. The first has a way back, the title, and below it the original artist, key, capo and BPM. The second has the section, the bar with the time left, and `Highlights`. In Sheet View each section has its name beside its colour, and a line between it and the next.
+- **Highlight:** one box around the whole current line, chords and words. It doesn't move within the line. `Highlights on play` on Song ready turns it off and on. So does `Highlights` in the player, always in sight at the top. Nothing else moves, and the choice is kept on the device for every song. Tabs have no box.
+- **Header:** two bands. The first has a way back, the title, and below it the original artist, key, capo and BPM. The second has the section, how many bars the line has, and `Highlights`. The time left runs along the lower edge of the line's box. With the highlights off, and in Tabs, it runs along the lower edge of the header. In Sheet View each section has its name beside its colour, and a line between it and the next.
 - **Controls:** hidden while playing. Moving a mouse shows them for 3 seconds. Phones have a menu button, three lines that turn into an X, that shows them without pausing.
 
 | Action | Result |
@@ -69,7 +69,7 @@ A song can have a picture, added under `Song details` and kept square and small 
 | Tap a section | Jump to that section |
 | Slower / Faster, only in the player's own song | One bar more or less for the line that is lit, from 1 to 8. The song keeps its tempo and its place |
 | The small row at the bottom | `Start Again`, the other view, `Stop` and `Home`, each an icon above a word. Also `Tabs`, `Stop listening` and `Next song` when they apply |
-| − and + below the lit line, in its box, beside how many bars it has, only in the player's own song | The same, without opening the controls. In Campfire and Sheet |
+| − and + around the bars at the top, only in the player's own song | The same, without opening the controls |
 | Type over the bars, only in the player's own song | The same for the line that was lit when typing began |
 | Either of these | Saved in the song at once, also from a set. In any other song the bars only show, and there is no `Slower` or `Faster` |
 | Space, or a page-turn pedal | Pause or resume |

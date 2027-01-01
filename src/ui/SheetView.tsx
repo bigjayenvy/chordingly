@@ -7,13 +7,13 @@ type Props = {
   timeline: Timeline
   current: number
   running: boolean
-  /** Stands below the current line, in its box. */
-  stepper?: ReactNode
+  /** The time left on the current line, at the bottom of its box. */
+  timer?: ReactNode
   onLine: (index: number, event: MouseEvent) => void
 }
 
 /** The whole song, scrolled so the current line stays in the upper half. */
-export function SheetView({ timeline, current, running, stepper, onLine }: Props) {
+export function SheetView({ timeline, current, running, timer, onLine }: Props) {
   const sheet = useRef<HTMLDivElement>(null)
   const currentLine = useRef<HTMLDivElement>(null)
 
@@ -45,7 +45,7 @@ export function SheetView({ timeline, current, running, stepper, onLine }: Props
                   onClick={(event) => onLine(i, event)}
                 >
                   <StackedLine line={line} index={i} />
-                  {i === current && stepper}
+                  {i === current && timer}
                 </div>
               ),
           )}
