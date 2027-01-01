@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { type MouseEvent, type ReactNode } from 'react'
 import type { Shown } from '../player/preferences'
 import type { Timeline } from '../player/timeline'
 import type { Snapshot, Transport } from '../player/transport'
@@ -18,7 +18,7 @@ type Playing = { timeline: Timeline; now: Snapshot }
 const isRunning = ({ status }: Snapshot) => status === 'playing' || status === 'count-in'
 
 /** The song's details, the section and the time left on the line. */
-export function PlayerHeader({ song, timeline, transport, now, note, highlight, onHighlight, onBack, children }: Playing & {
+export function PlayerHeader({ song, timeline, transport, now, note, highlight, onHighlight, timer, onBars, onBack, children }: Playing & {
   song: Song
   transport: Transport
   /** Such as that the microphone is on. */
@@ -26,6 +26,10 @@ export function PlayerHeader({ song, timeline, transport, now, note, highlight, 
   /** Whether the line has its box. Missing where that can't be changed. */
   highlight?: boolean
   onHighlight?: (on: boolean) => void
+  /** Shows the time left here, as no line has a box. */
+  timer?: boolean
+  /** Only for whoever made the song. */
+  onBars?: (line: number, bars: number) => void
   /** Leaves the song. Missing where something else does. */
   onBack?: () => void
   children?: ReactNode
@@ -57,7 +61,7 @@ export function PlayerHeader({ song, timeline, transport, now, note, highlight, 
           </div>
           {children}
         </div>
-        <div className="player-now">
+        <div className={name.length > 9 ? 'player-now long' : 'player-now'}>
           <p className="tag label" data-testid="section">
             {paused && (
               <>
@@ -67,7 +71,7 @@ export function PlayerHeader({ song, timeline, transport, now, note, highlight, 
             )}
             <span>{name}</span>
           </p>
-          <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />
+          <BarsStepper line={now.line} bars={timeline.lines[now.line]!.beats / timeline.beatsPerBar} waiting={now.status === 'count-in'} onChange={onBars} />
           {highlight !== undefined && (
             <label className="highlight-row label">
               <Icon name="highlight" />
@@ -82,6 +86,7 @@ export function PlayerHeader({ song, timeline, transport, now, note, highlight, 
               />
             </label>
           )}
+          {timer && <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />}
         </div>
       </header>
       {/* Only when it stops: speaking over the song would get in the way. */}
@@ -100,28 +105,13 @@ type StageProps = Playing & {
   controlsHeight: number
   popupHeight: number
   onLine: (index: number, event: MouseEvent) => void
-  /** Only for whoever made the song. */
-  onBars?: (line: number, bars: number) => void
 }
 
-/** Taps on the bars this soon after the song moved on were meant for the line before. */
-const TOO_SOON = 400
-
 /** The song itself, under a countdown while it counts in. */
-export function SongStage({ timeline, now, view, highlight = true, transport, controlsHeight, popupHeight, onLine, onBars }: StageProps) {
+export function SongStage({ timeline, now, view, highlight = true, transport, controlsHeight, popupHeight, onLine }: StageProps) {
   const running = isRunning(now)
-  const movedOn = useRef(-TOO_SOON)
-  const last = useRef(now.line)
-  useEffect(() => {
-    if (last.current !== now.line) movedOn.current = performance.now()
-    last.current = now.line
-  }, [now.line])
-  const stepper = onBars && now.status !== 'count-in' && now.status !== 'ended' && (
-    <BarsStepper
-      bars={timeline.lines[now.line]!.beats / timeline.beatsPerBar}
-      onChange={(bars) => performance.now() - movedOn.current > TOO_SOON && onBars(now.line, bars)}
-    />
-  )
+  // At the bottom of the line's box, where the eyes are.
+  const timer = highlight && <LineTimer transport={transport} beats={timeline.lines[now.line]!.beats} />
   return (
     <div className={highlight ? 'stage' : 'stage plain'}>
       {view === 'tabs' ? (
@@ -134,11 +124,11 @@ export function SongStage({ timeline, now, view, highlight = true, transport, co
           controlsHeight={controlsHeight}
           popupHeight={popupHeight}
           slide={30 / now.bpm}
-          stepper={stepper}
+          timer={timer}
           onLine={onLine}
         />
       ) : (
-        <SheetView timeline={timeline} current={now.line} running={running} stepper={stepper} onLine={onLine} />
+        <SheetView timeline={timeline} current={now.line} running={running} timer={timer} onLine={onLine} />
       )}
       {/* In Tabs the first notes slide in while it counts, so nothing covers them. */}
       {now.status === 'count-in' && view !== 'tabs' && (

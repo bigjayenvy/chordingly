@@ -322,7 +322,7 @@ function FollowSong({ following, song: original, shared }: {
   return (
     // Chord shapes still open here, as they are only for this player.
     <main className="player following" ref={player} {...listeners} data-status={now.status} onClick={handleClick}>
-      <PlayerHeader song={song} transport={transport} timeline={timeline} now={now} />
+      <PlayerHeader song={song} transport={transport} timeline={timeline} now={now} timer={shared.view === 'tabs'} />
       <SongStage
         timeline={timeline}
         now={now}

@@ -108,15 +108,17 @@ test('shows the song details while playing', async ({ page }) => {
 test('one box stays around the whole line until the next one', async ({ page }) => {
   await open(page)
   const box = page.locator('.line-box:visible')
+  // Only the bar at its bottom moves.
+  const words = () => box.evaluate((el) => [...el.querySelectorAll('.word')].map((word) => word.outerHTML).join())
   await expect(page.getByTestId('first-line')).toHaveClass(/line-box/)
   await pass(page, 4_000)
-  for (const words of [FIRST, SECOND]) {
+  for (const sung of [FIRST, SECOND]) {
     await expect(box).toHaveCount(1)
-    expect(await lyric(page)).toBe(words)
+    expect(await lyric(page)).toBe(sung)
     // Halfway through a 10.4 second line nothing in it has changed.
-    const before = await box.innerHTML()
+    const before = await words()
     await pass(page, 5_200)
-    expect(await box.innerHTML()).toBe(before)
+    expect(await words()).toBe(before)
     await pass(page, 5_250)
   }
 })
@@ -140,15 +142,17 @@ test('the box around the line can be turned off, before and while playing', asyn
   await pass(page, 4_000)
   expect(await box()).toBe('off')
   const place = await page.getByTestId('line-now').boundingBox()
-  // On again beside the bar with the time, while it plays. Nothing moves.
+  // On again while it plays. Nothing moves, and the time left goes back to the line.
   const highlights = page.getByRole('switch', { name: 'Highlights' })
-  const [beside, timer] = [(await highlights.boundingBox())!, (await page.getByTestId('line-timer').boundingBox())!]
-  expect(Math.abs(beside.y + beside.height / 2 - timer.y - timer.height / 2)).toBeLessThan(3)
+  const timer = page.getByTestId('line-timer')
+  await expect(page.locator('.player-header').getByTestId('line-timer')).toBeVisible()
   await expect(highlights).not.toBeChecked()
   await highlights.click()
   await expect(highlights).toBeChecked()
   expect(await box()).toBe('on')
   expect(await page.getByTestId('line-now').boundingBox()).toEqual(place)
+  await expect(timer).toHaveCount(1)
+  await expect(page.getByTestId('line-now').getByTestId('line-timer')).toBeVisible()
   await expect(status(page)).toHaveAttribute('data-status', 'playing')
   await highlights.click()
   expect(await box()).toBe('off')

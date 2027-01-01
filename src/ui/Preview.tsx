@@ -38,7 +38,7 @@ export function Preview({ song: given, onBars, onClose }: Props) {
   return (
     <dialog ref={dialog} className="preview" aria-label={`Preview of ${song.title}`} onClose={onClose}>
       <div className="player" data-status={now.status}>
-        <PlayerHeader song={song} timeline={timeline} transport={transport} now={now} />
+        <PlayerHeader song={song} timeline={timeline} transport={transport} now={now} onBars={onBars && changeBars} />
         <SongStage
           timeline={timeline}
           now={now}
@@ -47,7 +47,6 @@ export function Preview({ song: given, onBars, onClose }: Props) {
           controlsHeight={0}
           popupHeight={0}
           onLine={(line) => !running && transport.goToLine(line)}
-          onBars={onBars && changeBars}
         />
         <div className="controls-main">
           <button type="button" className="button label" onClick={() => dialog.current!.close()}>

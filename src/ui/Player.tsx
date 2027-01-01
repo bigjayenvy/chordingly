@@ -160,14 +160,14 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
   function onTap(event: MouseEvent) {
     if (handleClick(event)) return
     // Changing these is no reason to cover the song with the controls.
-    if ((event.target as Element).closest('.line-bars, .highlight-row')) return
+    if ((event.target as Element).closest('.bars-stepper, .highlight-row')) return
     if ((event.target as Element).closest('button, label')) show()
     else if (running) transport.pause()
   }
 
   function onLine(index: number, event: MouseEvent) {
     // A tap that opens or closes a chord does nothing else.
-    if (running || openChord || (event.target as Element).closest('[data-chord], .line-bars')) return
+    if (running || openChord || (event.target as Element).closest('[data-chord]')) return
     transport.goToLine(index)
   }
 
@@ -205,6 +205,8 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
         timeline={timeline}
         now={now}
         onBack={onStop}
+        timer={shown === 'tabs' || !highlight}
+        onBars={onBars && changeBars}
         // Tabs have no line to put a box around.
         highlight={shown === 'tabs' ? undefined : highlight}
         onHighlight={(on) => {
@@ -237,7 +239,6 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
         controlsHeight={controlsHeight}
         popupHeight={popupHeight}
         onLine={onLine}
-        onBars={onBars && changeBars}
       />
       <PlayerControls
         ref={controls}
