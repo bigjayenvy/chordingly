@@ -1587,7 +1587,7 @@ ul.check-card > .editing {
 .steps {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: env(safe-area-inset-top);
   margin-block: calc(-1 * var(--space-4));
   padding-block: var(--space-2);
   background: var(--ground);
@@ -3215,6 +3215,19 @@ button.song {
   background: var(--surface);
 }
 
+/* In an installed app the page goes on behind the clock of the phone. What
+   scrolls there would mix with it. */
+.page:not(.lists, .home)::before {
+  content: '';
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: env(safe-area-inset-top);
+  background: var(--ground);
+}
+
 /* ---- The first row of a page ---- */
 
 .page-top {
@@ -4228,6 +4241,46 @@ button.song {
   white-space: nowrap;
 }
 
+/* Each kind of part has its colour. Its name says the same. */
+[data-part='intro'] {
+  --part: var(--good);
+}
+
+[data-part='verse'] {
+  --part: var(--accent-amber);
+}
+
+[data-part='refrain'] {
+  --part: var(--accent-violet);
+}
+
+[data-part='chorus'] {
+  --part: var(--accent-coral);
+}
+
+[data-part='bridge'] {
+  --part: var(--accent-blue);
+}
+
+[data-part='other'] {
+  --part: var(--line);
+}
+
+.part-choice[data-part],
+.check-section[data-part] > .check-card:not(.editing) {
+  /* Outside, so that what is in it keeps its room. */
+  margin-left: calc(1px - var(--space-1));
+  border-left: var(--space-1) solid var(--part);
+}
+
+.part-names .list-chip::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--part);
+}
+
 /* What comes next in a song */
 .add-at-end,
 .add-part {
@@ -4251,6 +4304,25 @@ button.song {
 .part-choice p {
   display: grid;
   min-width: 0;
+}
+
+.part-choice p:has(.chip) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.part-choice .chip {
+  border-radius: var(--radius-sm);
+}
+
+.part-choice .button {
+  border-radius: var(--radius-sm);
+}
+
+.button.filled {
+  border-color: var(--surface-raised);
+  background: var(--surface-raised);
 }
 
 .part-choice .small {
@@ -4282,7 +4354,6 @@ button.song {
   margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
   padding: var(--space-1) var(--space-4);
   overflow-x: auto;
-  counter-reset: part;
   list-style: none;
   scrollbar-width: none;
 }
@@ -4301,10 +4372,43 @@ button.song {
   cursor: pointer;
 }
 
-.song-order button::before {
-  counter-increment: part;
-  content: counter(part);
-  color: var(--ink-muted);
+/* A part that is typed: each line of words, and a field for its chords */
+.typed-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.typed-lines li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.typed-lines .field {
+  color: var(--chord);
+}
+
+.likely {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.likely button {
+  min-width: var(--space-12);
+  min-height: var(--space-12);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--chord);
+  cursor: pointer;
 }
 
 .pass-free {

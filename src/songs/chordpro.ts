@@ -40,7 +40,7 @@ const RIGHTS: readonly string[] = ['public-domain', 'original', 'licensed', 'pri
 const NOT_LYRICS = new Set(['tab', 'grid', 'abc', 'ly', 'svg', 'textblock'])
 
 export const SECTION_WORDS =
-  /^(?:intro|verse|pre-?\s?chorus|chorus|refrain|bridge|solo|instrumental|interlude|break|outro|ending|coda|tag)(?:\s+(?:\d+|[ivx]+))?$/i
+  /^(?:intro|verse|pre-?\s?chorus|chorus|refrain|bridge|solo|instrumental|interlude|ad[-\s]?libs?|break|outro|ending|coda|tag)(?:\s+(?:\d+|[ivx]+))?$/i
 
 /** Reads a heading such as [Verse 1], [Intro] or Chorus: and returns its name. */
 export function sectionHeading(line: string): string | undefined {

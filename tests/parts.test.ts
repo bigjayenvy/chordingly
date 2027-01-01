@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { addPart, chordsOver, copyOf, nextName, swapParts, syllables, withWords } from '../src/songs/parts'
+import { addPart, chordsOver, copyOf, kindOf, namesToAdd, typedPart, nextName, swapParts, syllables, withWords } from '../src/songs/parts'
 import { readPasted, toSections } from '../src/songs/paste'
 
 const rowsOf = (text: string) => readPasted(text).rows
@@ -11,6 +11,9 @@ it('names the next verse', () => {
   expect(nextName('Verse', ['Verse', 'Chorus'])).toBe('Verse 2')
   expect(nextName('Verse 1', ['Intro', 'Verse 1', 'Chorus 4'])).toBe('Verse 2')
   expect(nextName('Verse 1', ['Verse 1', 'verse 2', 'Verse 3'])).toBe('Verse 4')
+  expect(nextName('Verse I', ['Intro', 'Verse I', 'Verse II'])).toBe('Verse III')
+  // Not every name that ends in such letters is a number.
+  expect(nextName('Mix', ['Mix'])).toBe('Mix 2')
 })
 
 it('counts syllables well enough', () => {
@@ -64,4 +67,23 @@ it('builds a whole song from its parts', () => {
   expect(names(swapped)).toEqual(['Intro', 'Refrain', 'Verse 1', 'Chorus'])
   const sorted = (r: typeof rows) => show(r).map(String).sort()
   expect(sorted(swapped)).toEqual(sorted(rows))
+})
+
+it('offers one intro, and the next verse', () => {
+  expect(namesToAdd([])).toEqual(['Intro', 'Verse 1', 'Refrain', 'Chorus', 'Interlude', 'Bridge', 'Adlib', 'Outro'])
+  expect(namesToAdd(['INTRO', 'Verse 1'])).toEqual(['Verse 2', 'Refrain', 'Chorus', 'Interlude', 'Bridge', 'Adlib', 'Outro'])
+  expect(['Intro', 'Verse II', 'Pre-Chorus', 'CHORUS x2', 'Bridge', 'Adlib'].map(kindOf)).toEqual(['intro', 'verse', 'refrain', 'chorus', 'bridge', 'other'])
+})
+
+it('makes a part of what is typed: words, then the chords of each line', () => {
+  expect(show(typedPart('Verse 1', ' Lanterns on the water \n\nDrifting slow\nOn and on', ['G D', 'Em  C']))).toEqual([['Verse 1', '[G]Lanterns [D]on the water', '[Em]Drifting [C]slow', 'On and on']])
+  // More chords than words still keep their order.
+  const [line] = toSections(typedPart('Outro', 'Oh', ['G D C G']))[0]!.lines
+  expect(line!.chords.map(({ name }) => name)).toEqual(['G', 'D', 'C', 'G'])
+  expect(toSections(typedPart('Intro', '', ['G D', '', 'Em C']))[0]!.lines.map(({ lyric, chords }) => [lyric, ...chords.map(({ name }) => name)])).toEqual([['', 'G', 'D'], ['', 'Em', 'C']])
+})
+
+it('knows an adlib when it is pasted', () => {
+  const names = (text: string) => toSections(rowsOf(text)).map(({ name }) => name)
+  expect(names('[Verse]\nG\nla la\n\nAdlib:\nG D\n\n[Ad lib]\nC')).toEqual(['Verse', 'Adlib', 'Ad lib'])
 })

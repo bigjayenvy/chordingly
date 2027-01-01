@@ -1,13 +1,14 @@
-import { useId, useState } from 'react'
-import { copyOf, emptyPart, nextName, withWords } from '../songs/parts'
+import { useEffect, useId, useState } from 'react'
+import { copyOf, isIntro, kindOf, namesToAdd, nextName, withWords } from '../songs/parts'
+import { likelyChords } from '../songs/editRows'
 import { toSections, type Row } from '../songs/paste'
 import { TextField } from './AddSong'
 import { Icon } from './Icon'
+import { TypePart } from './TypePart'
 import { StackedLine } from './StackedLine'
 
 export type Part = { name: string; label: string; rows: Row[] }
 
-const EMPTY = ['Verse', 'Refrain', 'Chorus', 'Bridge', 'Solo', 'Outro']
 const wordsOf = (part: Part) => toSections(part.rows).flatMap((section) => section.lines).filter((line) => line.lyric)
 
 type Props = {
@@ -15,15 +16,22 @@ type Props = {
   parts: Part[]
   /** The names of all parts there are. */
   names: string[]
-  /** `open` is for an empty one, which is filled in next. */
-  onAdd: (rows: Row[], name: string, open?: boolean) => void
+  onAdd: (rows: Row[], name: string) => void
+  /** Something is being typed, which leaving the page would lose. */
+  onTyping: (typing: boolean) => void
 }
 
-/** What comes next in the song: a part again, its chords with other words, or an empty one. */
-export function AddPart({ parts, names, onAdd }: Props) {
+/** What comes next in the song: a part again, its chords with other words, or one typed from nothing. */
+export function AddPart({ parts, names, onAdd, onTyping }: Props) {
   const [wordsFor, setWordsFor] = useState<Part>()
+  const [typing, setTyping] = useState('')
+  const busy = Boolean(wordsFor || typing)
+  useEffect(() => {
+    onTyping(busy)
+    return () => onTyping(false)
+  }, [busy, onTyping])
   // A refrain that is there three times is one choice.
-  const choices = parts.filter((part, i) => parts.findIndex((other) => other.name === part.name && JSON.stringify(other.rows.slice(1)) === JSON.stringify(part.rows.slice(1))) === i)
+  const choices = parts.filter((part, i) => !isIntro(part.name) && parts.findIndex((other) => other.name === part.name && JSON.stringify(other.rows.slice(1)) === JSON.stringify(part.rows.slice(1))) === i)
 
   return (
     <div className="add-part">
@@ -38,48 +46,63 @@ export function AddPart({ parts, names, onAdd }: Props) {
             onAdd(rows, name)
           }}
         />
+      ) : typing ? (
+        <TypePart
+          key={typing}
+          name={typing}
+          likely={likelyChords(parts.flatMap((part) => part.rows), 8)}
+          onBack={() => setTyping('')}
+          onAdd={(rows) => {
+            setTyping('')
+            onAdd(rows, typing)
+          }}
+        />
       ) : (
         <>
           {choices.map((part) => {
             const words = wordsOf(part)
             return (
-              <div key={part.label} className="part-choice" role="group" aria-label={part.name}>
+              <div key={part.label} className="part-choice" data-part={kindOf(part.name)} role="group" aria-label={part.name}>
                 <p>
                   <span className="label">{part.name}</span>
-                  <span className="small muted">{words[0]?.lyric ?? 'Only chords'}</span>
+                  <span className={words.length ? 'small muted' : 'chip small muted'}>{words[0]?.lyric ?? 'Only chords'}</span>
                 </p>
                 <div className="controls-main">
                   <button
                     type="button"
-                    className="button label"
+                    className="button label filled"
                     onClick={() => onAdd(copyOf(part.rows, part.name), part.name)}
                   >
-                    Repeat
+                    <Icon name="repeat" /> Repeat
                   </button>
                   {words.length > 0 && (
                     <button type="button" className="button label" onClick={() => setWordsFor(part)}>
-                      New words
+                      <Icon name="edit" /> New words
                     </button>
                   )}
                 </div>
               </div>
             )
           })}
-          <div role="group" aria-label="An empty part">
-            <p className="small muted">Or start an empty part:</p>
-            <div className="part-names">
-              {EMPTY.map((name) => {
-                const next = names.some((other) => other.toLowerCase().startsWith(name.toLowerCase())) && name === 'Verse' ? nextName(name, names) : name
-                return (
-                  <button key={name} type="button" className="list-chip label" onClick={() => onAdd(emptyPart(next), next, true)}>
-                    {next}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <PartNames about={choices.length ? 'Or type a new part:' : 'Type a new part:'} names={names} onName={setTyping} />
         </>
       )}
+    </div>
+  )
+}
+
+/** What the next part is, to type it from nothing. */
+export function PartNames({ about, names, onName }: { about: string; names: string[]; onName: (name: string) => void }) {
+  return (
+    <div role="group" aria-label="A new part">
+      <p className="body muted">{about}</p>
+      <div className="part-names">
+        {namesToAdd(names).map((name) => (
+          <button key={name} type="button" className="list-chip label" data-part={kindOf(name)} onClick={() => onName(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -154,9 +177,9 @@ function NewWords({ part, first, onBack, onAdd }: { part: Part; first: string; o
       )}
       <div className="controls-main">
         <button type="button" className="button label" onClick={onBack}>
-          Cancel
+          Go back
         </button>
-        <button className="button label">
+        <button className="button main label">
           <Icon name="plus" /> Add {name.trim() || first}
         </button>
       </div>

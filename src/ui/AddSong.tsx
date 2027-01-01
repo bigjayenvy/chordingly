@@ -3,10 +3,15 @@ import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
-import { readDraft, rowsInNewKey, settled, toSong, type Details, type Draft } from '../songs/draft'
+import { readDraft, rowsInNewKey, settled, startedWith, toSong, withKey, type Details, type Draft } from '../songs/draft'
 import { lookupKey } from '../songs/lookup'
 import { composerSearchUrl } from '../songs/search'
 import type { Song } from '../songs/types'
+import { likelyChords } from '../songs/editRows'
+import { addPart } from '../songs/parts'
+import type { Row } from '../songs/paste'
+import { PartNames } from './AddPart'
+import { TypePart } from './TypePart'
 import { BarsGuide, guideIsOff, GuideLink } from './BarsGuide'
 import { CheckSong } from './CheckSong'
 import { fileAddress, readLink } from '../songs/fromLink'
@@ -58,8 +63,13 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved, after 
     const now = settled(draft)
     if (now !== draft) onDraft(now)
   })
+  const nameKey = useEffectEvent(() => {
+    const now = withKey(draft)
+    if (now !== draft) onDraft(now)
+  })
   useEffect(() => {
     if (step !== 'details') settle()
+    else nameKey()
   }, [step])
   // This stays while the player goes from step to step, so it opens once a visit.
   const [guide, setGuide] = useState(() => !guideIsOff())
@@ -243,8 +253,49 @@ function Example({ of }: { of: keyof typeof EXAMPLES }) {
 
 function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & { onGuide: () => void }) {
   const [problem, setProblem] = useState('')
-  return (
+  const [scratch, setScratch] = useState(Boolean(draft.built))
+  const [typing, setTyping] = useState('')
+  const ways = (
+    <div className="segments" role="radiogroup" aria-label="How to add it">
+      {([[false, 'Paste a song'], [true, 'Start from scratch']] as const).map(([value, name]) => (
+        <label key={name} className="segment-option label">
+          <input type="radio" name="way" checked={scratch === value} onChange={() => setScratch(value)} />
+          {name}
+        </label>
+      ))}
+    </div>
+  )
+  const page = (children: ReactNode) => (
     <StepPage title="Add a song" intro="Paste songs from the web or add your original composition." back={() => goTo({ screen: 'home' })}>
+      {ways}
+      {children}
+    </StepPage>
+  )
+  if (scratch) {
+    const names = draft.built ? draft.rows.filter((row) => row.kind === 'section').map((row) => row.text) : []
+    const start = (rows: Row[]) => {
+      onDraft(startedWith(draft, draft.built ? addPart(draft.rows, draft.rows.length, rows) : rows))
+      onNext()
+    }
+    return page(
+      typing ? (
+        <TypePart key={typing} name={typing} likely={likelyChords(draft.built ? draft.rows : [], 8)} onBack={() => setTyping('')} onAdd={start} />
+      ) : (
+        <div className="step">
+          {names.length > 0 && (
+            <>
+              <p className="body muted">So far: {names.join(' → ')}</p>
+              <button type="button" className="button main label" onClick={onNext}>
+                Go on with your song
+              </button>
+            </>
+          )}
+          <PartNames about={names.length ? 'Or add a part at the end:' : 'Which part do you start with? First its words, then its chords.'} names={names} onName={setTyping} />
+        </div>
+      ),
+    )
+  }
+  return page(
       <form
         className="step"
         onSubmit={(event) => {
@@ -288,7 +339,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
         <p className="body muted">
           {draft.playWith === 'tabs'
             ? 'Paste the guitar tab, with a line for each string. Chords above it and words below it come along.'
-            : 'Paste the words with the chords above them. Each verse and chorus is enough once: you can repeat them in the next step.'}
+            : 'Paste the words with the chords above them. You need each verse and chorus only once, as you can repeat them in the next step.'}
         </p>
         <Example of={draft.playWith} />
         <div className="paste-links">
@@ -318,8 +369,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
         />
         <Problem>{problem}</Problem>
         <button className="button main label">Next</button>
-      </form>
-    </StepPage>
+      </form>,
   )
 }
 
