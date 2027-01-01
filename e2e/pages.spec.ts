@@ -39,6 +39,7 @@ test('an artist goes from the page to a published song without losing the way', 
   await page.getByRole('link', button('Add a song')).click()
   await page.locator('textarea').fill('{title: Paper Boats}\n{composer: Sam Rivera}\n{tempo: 100}\n[G]Lanterns on the [D]water')
   for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await page.getByRole('button', button(name)).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paper Boats')
   // Someone who left here finds the song waiting.
   await page.goto('/#/my-artist-page')
   await page.getByRole('link', { name: /^Paper Boats/ }).click()

@@ -284,6 +284,18 @@ h1:focus-visible {
   text-align: center;
 }
 
+/* A long title goes on below. */
+.actions .go-on {
+  padding-block: var(--space-2);
+  border-color: var(--chord);
+  overflow-wrap: anywhere;
+}
+
+.go-on .icon {
+  flex: none;
+  color: var(--chord);
+}
+
 /* As high as the search box above it. */
 .actions .button.main {
   min-height: var(--space-16);
@@ -3126,7 +3138,7 @@ button.song {
   color: var(--ink-muted);
 }
 
-.publish-note > [role='status'] {
+.publish-note > .body {
   flex: 1 1 calc(2 * var(--space-16));
   min-width: 0;
   line-height: 1.3;

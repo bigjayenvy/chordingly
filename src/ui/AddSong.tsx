@@ -3,14 +3,14 @@ import { MAJOR_KEYS, MINOR_KEYS } from '../chords/names'
 import { addTap, tappedBpm, TAPS_NEEDED } from '../player/tapTempo'
 import { saveTabs } from '../player/preferences'
 import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
-import { readDraft, rowsInNewKey, settled, startedWith, toSong, withKey, type Details, type Draft } from '../songs/draft'
+import { draftTitle, hasContent, isNewText, readDraft, rowsInNewKey, settled, startedWith, toSong, withKey, type Details, type Draft } from '../songs/draft'
 import { lookupKey } from '../songs/lookup'
 import { composerSearchUrl } from '../songs/search'
 import type { Song } from '../songs/types'
 import { likelyChords } from '../songs/editRows'
 import { addPart } from '../songs/parts'
 import type { Row } from '../songs/paste'
-import { PartNames } from './AddPart'
+import { PartNames, type Typed } from './AddPart'
 import { TypePart } from './TypePart'
 import { BarsGuide, guideIsOff, GuideLink } from './BarsGuide'
 import { CheckSong } from './CheckSong'
@@ -33,6 +33,8 @@ type Props = StepProps & {
   editing?: string
   onSave: (song: Song) => Promise<void>
   onSaved: () => void
+  /** Throws away the song that was being added. */
+  onStartOver?: () => void
   /** Where to go at the end, when that isn't the song. */
   after?: Route
 }
@@ -45,7 +47,7 @@ export type SharedProps = {
 }
 
 /** Paste, check, details, tempo. Only the title and artist are ever sent, to look the song up. */
-export function AddSong({ step, editing, draft, onDraft, onSave, onSaved, after }: Props) {
+export function AddSong({ step, editing, draft, onDraft, onSave, onSaved, onStartOver, after }: Props) {
   const to = (step: EditStep): Route => (editing ? { screen: 'edit', id: editing, step } : { screen: 'add', step })
   const depth = useDepth(address(editing ? to(step as EditStep) : { screen: 'add', step }))
   const next = (step: EditStep) => {
@@ -74,7 +76,9 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved, after 
   // This stays while the player goes from step to step, so it opens once a visit.
   const [guide, setGuide] = useState(() => !guideIsOff())
   const openGuide = () => setGuide(true)
-  // A reload loses the draft, so there is nothing to check yet.
+  // From an earlier visit, so say that it is still here.
+  const [kept, setKept] = useState(() => !editing && hasContent(draft))
+  // Without a song there is nothing to check yet.
   const lost = step !== 'paste' && !draft.rows.length && !editing
   useEffect(() => {
     if (lost) replaceWith({ screen: 'add', step: 'paste' })
@@ -98,7 +102,13 @@ export function AddSong({ step, editing, draft, onDraft, onSave, onSaved, after 
       ) : step === 'tempo' ? (
         <TempoStep key={undone} {...shared} onSave={onSave} onSaved={leave} />
       ) : (
-        <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} onGuide={openGuide} />
+        <PasteStep draft={draft} onDraft={onDraft} onNext={() => next('check')} onGuide={openGuide}
+          kept={kept}
+          onStartOver={() => {
+            setKept(false)
+            onStartOver?.()
+          }}
+        />
       )}
       {guide && <BarsGuide onClose={() => setGuide(false)} />}
     </>
@@ -251,10 +261,52 @@ function Example({ of }: { of: keyof typeof EXAMPLES }) {
   )
 }
 
-function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & { onGuide: () => void }) {
+/** Says that a song from an earlier visit is still here. */
+function Kept({ title, onGoOn, onStartOver }: { title: string; onGoOn?: () => void; onStartOver: () => void }) {
+  const [asking, setAsking] = useState(false)
+  return (
+    <section className="publish-note" data-look="act" aria-label="Unfinished song">
+      <Icon name="edit" />
+      <div className="body">
+        {asking ? "Delete this draft? You can't undo this." : title ? `${title} isn't finished yet` : "Your last song isn't finished yet"}
+      </div>
+      <div className="publish-do">
+        {asking ? (
+          <>
+            <button type="button" className="button label" autoFocus onClick={() => setAsking(false)}>
+              Keep it
+            </button>
+            <button type="button" className="button label" onClick={onStartOver}>
+              Delete
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="button label" onClick={() => setAsking(true)}>
+              Delete draft
+            </button>
+            {onGoOn && (
+              <button type="button" className="button label" onClick={onGoOn}>
+                Continue writing
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function PasteStep({ draft, onDraft, onNext, onGuide, kept, onStartOver }: StepProps & NextProps & {
+  onGuide: () => void
+  /** The song is from an earlier visit. */
+  kept: boolean
+  onStartOver: () => void
+}) {
   const [problem, setProblem] = useState('')
-  const [scratch, setScratch] = useState(Boolean(draft.built))
-  const [typing, setTyping] = useState('')
+  const [scratch, setScratch] = useState(Boolean(draft.built || draft.typing))
+  const typing = draft.typing && 'lyrics' in draft.typing && draft.typing.card === -1 ? draft.typing : undefined
+  const type = (part?: Typed) => onDraft({ ...draft, typing: part && { ...part, card: -1 } })
   // What is above the choice comes and goes with it, and must not move it away
   // from the finger.
   const choice = useRef<HTMLDivElement>(null)
@@ -279,6 +331,18 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
   const page = (children: ReactNode, above?: ReactNode) => (
     <StepPage title="Add a song" intro="Paste songs from the web or add your original composition." back={() => goTo({ screen: 'home' })}>
       <div className="step">
+        {kept && (
+          <Kept
+            title={draftTitle(draft)}
+            // What was typed in the box since has to be read first.
+            onGoOn={draft.rows.length && !typing && !isNewText(draft) ? onNext : undefined}
+            onStartOver={() => {
+              setScratch(false)
+              setProblem('')
+              onStartOver()
+            }}
+          />
+        )}
         {above}
         {ways}
         {children}
@@ -293,7 +357,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
     }
     return page(
       typing ? (
-        <TypePart key={typing} name={typing} likely={likelyChords(draft.built ? draft.rows : [], 8)} onBack={() => setTyping('')} onAdd={start} />
+        <TypePart key={typing.name} value={typing} onChange={type} likely={likelyChords(draft.built ? draft.rows : [], 8)} onBack={() => type()} onAdd={start} />
       ) : (
         <div className="step">
           {names.length > 0 && (
@@ -304,7 +368,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
               </button>
             </>
           )}
-          <PartNames about={names.length ? 'Or add a part at the end:' : 'Which part do you start with? First its words, then its chords.'} names={names} onName={setTyping} />
+          <PartNames about={names.length ? 'Or add a part at the end:' : 'Which part do you start with? First its words, then its chords.'} names={names} onName={(name) => type({ name, lyrics: '', chords: [''] })} />
         </div>
       ),
     )
@@ -329,7 +393,7 @@ function PasteStep({ draft, onDraft, onNext, onGuide }: StepProps & NextProps & 
                 : "We couldn't find a song in that. Paste the chords and words.",
             )
           }
-          onDraft(read)
+          onDraft({ ...read, typing: undefined })
           onNext()
         }}
       >
