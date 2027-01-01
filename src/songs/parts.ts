@@ -1,5 +1,5 @@
 import { insert } from './editRows'
-import { chordText, toBlocks, type Row } from './paste'
+import { chordText, readChords, spread, toBlocks, type Row } from './paste'
 import type { Chord } from './types'
 
 // Building a song out of its parts: the refrain again as it is, or a second
@@ -7,15 +7,59 @@ import type { Chord } from './types'
 
 const heading = (text: string): Row => ({ kind: 'section', text, chords: [], gap: true })
 
-/** "Verse 2" after "Verse" or "Verse 1", and after "Verse 2" the first number that is free. */
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+
+/** "Verse 2" after "Verse" or "Verse 1", "Verse III" after "Verse II", and always the first number that is free. */
 export function nextName(name: string, taken: string[]): string {
-  const split = (text: string) => /^(.*?)\s*(\d*)$/.exec(text.trim())!
-  const [, base] = split(name)
-  const numbers = taken.flatMap((other) => {
-    const [, same, number] = split(other)
-    return same!.toLowerCase() === base!.toLowerCase() ? [Number(number || 1)] : []
+  const split = (text: string) => {
+    const [, base = '', number = ''] = /^(.*?)\s*(\d+|(?<=\s)[IVX]+)?$/.exec(text.trim())!
+    return { base, roman: ROMAN.includes(number), number: ROMAN.indexOf(number) + 1 || Number(number || 1) }
+  }
+  const { base } = split(name)
+  const same = taken.map(split).filter((other) => other.base.toLowerCase() === base.toLowerCase())
+  const next = Math.max(1, ...same.map(({ number }) => number)) + 1
+  return `${base} ${(same.some(({ roman }) => roman) && ROMAN[next - 1]) || next}`
+}
+
+/** What a part can be called, in the order they usually come. */
+export const PART_NAMES = ['Intro', 'Verse', 'Refrain', 'Chorus', 'Interlude', 'Bridge', 'Adlib', 'Outro']
+
+/** A song has one intro, which is never repeated. */
+export const isIntro = (name: string) => /^intro\b/i.test(name.trim())
+
+/** The names to choose from for a new part. Only verses are numbered, from the first. */
+export const namesToAdd = (taken: string[]) =>
+  PART_NAMES.filter((name) => name !== 'Intro' || !taken.some(isIntro)).map((name) =>
+    name !== 'Verse' ? name : taken.some((other) => /^verse\b/i.test(other.trim())) ? nextName('Verse', taken) : 'Verse 1',
+  )
+
+/** Which kind of part it is, for its colour. */
+export function kindOf(name: string): 'intro' | 'verse' | 'refrain' | 'chorus' | 'bridge' | 'other' {
+  const plain = name.trim().toLowerCase()
+  if (/^(intro|outro|ending|coda)/.test(plain)) return 'intro'
+  if (/^verse/.test(plain)) return 'verse'
+  if (/^(refrain|pre-?\s?chorus)/.test(plain)) return 'refrain'
+  if (/^chorus/.test(plain)) return 'chorus'
+  return /^bridge/.test(plain) ? 'bridge' : 'other'
+}
+
+/** A part that was typed: its lines of words with the chords of each, or only rows of chords. */
+export function typedPart(name: string, lyrics: string, chords: string[]): Row[] {
+  const words = lyrics.split('\n').map((line) => line.trim()).filter(Boolean)
+  const rows: Row[] = [heading(name)]
+  if (!words.length) {
+    for (const line of chords) {
+      const read = readChords(line)
+      if (read.length) rows.push({ kind: 'chords', text: chordText(read), chords: read, gap: true })
+    }
+    return rows
+  }
+  words.forEach((text, i) => {
+    const read = spread(readChords(chords[i] ?? ''), text)
+    if (read.length) rows.push({ kind: 'chords', text: chordText(read), chords: read, gap: true })
+    rows.push({ kind: 'lyrics', text, chords: [], gap: !read.length })
   })
-  return `${base} ${Math.max(1, ...numbers) + 1}`
+  return rows
 }
 
 /** A copy of a part, under a heading of its own. */
@@ -107,9 +151,6 @@ export function withWords(part: Row[], text: string): NewWords {
 }
 
 export const addPart = (rows: Row[], at: number, part: Row[]): Row[] => insert(rows, at, part)
-
-/** An empty part, with a line to fill in. */
-export const emptyPart = (name: string): Row[] => [heading(name), { kind: 'lyrics', text: '', chords: [], gap: true }]
 
 /** Two parts beside each other change places. They run from `a` to `b`, and from `b` to `end`. */
 export function swapParts(rows: Row[], a: number, b: number, end: number): Row[] {

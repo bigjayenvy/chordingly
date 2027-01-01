@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { addPart, swapParts } from '../songs/parts'
+import { addPart, kindOf, swapParts } from '../songs/parts'
 import { alike } from '../songs/bars'
 import { usualBars } from '../player/timeline'
 import { readDraft, type Draft } from '../songs/draft'
@@ -41,7 +41,12 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
   /** The section that is played, before anything is saved. */
   const [playing, setPlaying] = useState<number>()
   /** What is open below a part of the song, or what was just done there. */
-  const [tool, setTool] = useState<{ card: number; kind?: Tool; done?: string }>()
+  const [tool, setTool] = useState<{ card: number; kind?: Tool; done?: string } | undefined>(() =>
+    // A song from nothing goes on with its next part.
+    draft.built && !onDone ? { card: END, kind: 'add' } : undefined,
+  )
+  /** A new part is being typed. Nothing may lead away from it by mistake. */
+  const [typing, setTyping] = useState(false)
   /** The part to bring into view, once it is there. */
   const [jump, setJump] = useState<number>()
   useEffect(() => {
@@ -421,12 +426,12 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
     <AddPart
       parts={parts}
       names={names.map(({ name }) => name)}
-      onAdd={(part, name, open) => {
+      onTyping={setTyping}
+      onAdd={(part, name) => {
         const at = card === END ? rows.length : startOf(card + 1)
         const index = card === END ? cards.length : card + 1
-        // Its words come next, so that line is open.
-        setRows(addPart(rows, at, part), open ? { row: at + 1, focus: true } : undefined)
-        if (card === END && !open) {
+        setRows(addPart(rows, at, part))
+        if (card === END) {
           // It was added out of sight, so show what was done and ask for the next.
           setTool({ card: END, kind: 'add', done: `Added ${name}. What comes next?` })
           return setJump(END)
@@ -450,8 +455,8 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
               <Icon name="copy" /> Copy bars
             </button>
           )}
-          <button type="button" className="small" aria-label={`Add after ${name}`} aria-expanded={own?.kind === 'add'} onClick={() => openTool(i, 'add')}>
-            <Icon name="plusCircle" /> Add after
+          <button type="button" className="small" aria-label={own?.kind === 'add' ? `Cancel adding after ${name}` : `Add new after ${name}`} aria-expanded={own?.kind === 'add'} onClick={() => openTool(i, 'add')}>
+            <Icon name={own?.kind === 'add' ? 'close' : 'plusCircle'} /> {own?.kind === 'add' ? 'Cancel' : 'Add new'}
           </button>
           {i > firstPart && (
             <button type="button" className="small" aria-label={`Move ${name} up`} onClick={() => movePart(i, -1)}>
@@ -518,10 +523,10 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
 
   return (
     <StepPage
-      title={onDone ? 'Edit song' : 'Does this look right?'}
+      title={onDone ? 'Edit song' : draft.built ? 'Your song so far' : 'Does this look right?'}
       steps={steps}
       // An open line has a Done of its own.
-      top={!selected && <DoneOnTop onDone={onDone} />}
+      top={!selected && !typing && <DoneOnTop onDone={onDone} />}
       className="with-bar"
       intro={
         <>
@@ -563,7 +568,7 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
         </nav>
       )}
       {cards.map(({ section, lines }, i) => (
-        <section key={i} id={`part-${i}`} className="check-section">
+        <section key={i} id={`part-${i}`} className="check-section" data-part={section && kindOf(section.name)}>
           {!section && lines.length > 0 && !notes && (
             <div className="section-head">
               <PreviewButton name="this part" onClick={() => preview(i)} />
@@ -614,7 +619,7 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
       {parts.length > 0 && (
         <section className="add-at-end" id={`part-${END}`} aria-label="Add a part">
           <button type="button" className="button label" aria-expanded={atEnd} onClick={() => openTool(END, 'add')}>
-            <Icon name="plus" /> Add a part
+            <Icon name={atEnd ? 'close' : 'plus'} /> {atEnd ? 'Cancel' : 'Add a part'}
           </button>
           <p role="status" className={atEnd ? 'body muted' : 'visually-hidden'}>
             {atEnd && (tool.done ?? 'What comes next in the song?')}
@@ -638,7 +643,7 @@ export function CheckSong({ draft, onDraft, onNext, onGuide, steps, onDone }: Pr
           onClose={() => setPlaying(undefined)}
         />
       )}
-      <div className="bottom-bar">
+      <div className="bottom-bar" hidden={typing}>
         <button
           type="button"
           className="button main label"

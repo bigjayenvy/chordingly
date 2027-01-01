@@ -76,18 +76,22 @@ function withoutMarks(lines: string[]): string[] {
 function spreadOut(chordLine: string, lyric: string): string {
   const chords = readChords(chordLine)
   if (chords.length < 2 || /\s{2}/.test(chordLine.trim()) || lyric.trimEnd().length < chordLine.trim().length * 1.5) return chordLine
+  return chordText(spread(chords, lyric))
+}
+
+/** Chords shared out over the words below them, each at the start of one. */
+export function spread(chords: Chord[], lyric: string): Chord[] {
   const starts = [...lyric.matchAll(/\S+/g)].map((word) => word.index)
   const [first = 0] = starts
   const length = lyric.trimEnd().length - first
   let last = -1
-  const placed = chords.map((chord, i) => {
+  return chords.map((chord, i) => {
     const wanted = first + (length * i) / chords.length
     const free = starts.filter((at) => at > last)
     const at = free.length ? free.reduce((best, s) => (Math.abs(s - wanted) < Math.abs(best - wanted) ? s : best)) : last + 1
     last = at
     return { ...chord, at }
   })
-  return chordText(placed)
 }
 
 /** Repairs songs saved before marks were understood, when chords became words. */

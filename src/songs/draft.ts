@@ -17,6 +17,8 @@ export type Details = {
 }
 
 export type Draft = {
+  /** Made part by part, and not read from a text. */
+  built?: boolean
   /** As in the song. */
   picture?: string
   text: string
@@ -77,6 +79,23 @@ export function readDraft(draft: Draft): Draft {
     barsKnown: details.barsPerLine !== undefined,
     timeKnown: details.beatsPerBar !== undefined,
   }
+}
+
+/** A song that starts with its first part, in place of a text. What is known about it stays. */
+export const startedWith = (draft: Draft, rows: Row[]): Draft => ({
+  ...EMPTY_DRAFT,
+  text: draft.text,
+  picture: draft.picture,
+  details: draft.built ? draft.details : EMPTY_DRAFT.details,
+  built: true,
+  rows,
+})
+
+/** The key its chords are in, for a song that came without one. */
+export function withKey(draft: Draft): Draft {
+  if (!draft.built || draft.details.key) return draft
+  const key = guessKey(draft.rows.flatMap((row) => row.chords.map((chord) => chord.name)))
+  return key ? { ...draft, details: { ...draft.details, key } } : draft
 }
 
 /** A saved song, ready to change. */

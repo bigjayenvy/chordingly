@@ -34,7 +34,7 @@ Start from `ground`, deep pine at night. Most of the screen stays quiet so two w
 - `ember` is the brand and the one main action on a screen. Put `on-ember` on top of it.
 - `chord` marks chords, the time left on the line and the ring around where you are, which includes the line you are editing and its bars, and nothing else. It is yellow at night and burnt orange in Daylight. Players learn that it means "play this".
 - `ink` is the current line. `ink-next` is the line that is waiting.
-- The `accent` colours are a player's own choice for their account page, mixed into `surface`. They go nowhere else. `good` marks a working connection there.
+- The `accent` colours are a player's own choice for their account page, mixed into `surface`. `good` marks a working connection there. The same colours also mark the parts of a song while it is made: amber for verses, coral for the chorus, violet for the refrain and blue for the bridge, with `good` for the intro and the end. Always beside the name of the part, never alone.
 - `glow` and `pine` are for posters, posts, and the artwork of songs. In the app, `pine` also fills the small play button on a song in a list and the list that is open.
 
 The dark theme is the default. Use Daylight outdoors in the sun. Never show state by colour alone: the current line is also larger, and the time left on it is also a length.
