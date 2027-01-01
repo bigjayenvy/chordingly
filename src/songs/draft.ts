@@ -1,3 +1,4 @@
+import type { Placed } from './parts'
 import { guessKey } from '../chords/guessKey'
 import { keyChoices } from '../chords/names'
 import { lookupKey } from './lookup'
@@ -20,6 +21,8 @@ export type Details = {
 export type Typing = {
   /** The part of the song it comes after, or -1 for the end. */
   card: number
+  /** Chords that were dragged. */
+  placed?: Placed
 } & ({ name: string; lyrics: string; chords: string[] } | { chordsOf: string; name: string; text: string })
 
 export type Draft = {

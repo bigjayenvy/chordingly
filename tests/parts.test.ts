@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { addPart, chordsOver, copyOf, kindOf, namesToAdd, typedPart, nextName, swapParts, syllables, withWords } from '../src/songs/parts'
+import { addPart, chordsOver, copyOf, keepPlaced, kindOf, namesToAdd, renamed, typedPart, nextName, swapParts, syllables, withWords } from '../src/songs/parts'
 import { readPasted, toSections } from '../src/songs/paste'
 
 const rowsOf = (text: string) => readPasted(text).rows
@@ -81,6 +81,21 @@ it('makes a part of what is typed: words, then the chords of each line', () => {
   const [line] = toSections(typedPart('Outro', 'Oh', ['G D C G']))[0]!.lines
   expect(line!.chords.map(({ name }) => name)).toEqual(['G', 'D', 'C', 'G'])
   expect(toSections(typedPart('Intro', '', ['G D', '', 'Em C']))[0]!.lines.map(({ lyric, chords }) => [lyric, ...chords.map(({ name }) => name)])).toEqual([['', 'G', 'D'], ['', 'Em', 'C']])
+})
+
+it('keeps chords where they were dragged', () => {
+  const at = (...places: [string, number][]) => places.map(([name, at]) => ({ name, at }))
+  const words = 'Lanterns on the water'
+  expect(show(typedPart('Verse 1', `${words}\nDrifting slow`, ['G D', 'Em C'], [at(['G', 0], ['D', 16])]))).toEqual([['Verse 1', '[G]Lanterns on the [D]water', '[Em]Drifting [C]slow']])
+  // Above the same letters when the words change, and only on that line.
+  expect(keepPlaced([null, at(['G', 0], ['D', 16])], ['Oh', words], ['Oh no', 'Lanterns on the dark water'])).toEqual([null, at(['G', 0], ['D', 21])])
+  // Another name stays there. A new chord goes above the next word, and one less moves nothing.
+  expect(renamed(at(['G', 0], ['D', 9]), ['G', 'Dm'], words)).toEqual(at(['G', 0], ['Dm', 9]))
+  expect(renamed(at(['G', 0], ['D', 9]), ['G', 'D', 'C'], words)).toEqual(at(['G', 0], ['D', 9], ['C', 12]))
+  expect(renamed(at(['G', 0], ['D', 9], ['C', 16]), ['G', 'C'], words)).toEqual(at(['G', 0], ['C', 16]))
+  expect(renamed(at(['G', 0], ['C', 16]), ['G', 'D', 'C'], words)).toEqual(at(['G', 0], ['D', 9], ['C', 16]))
+  const verse = typedPart('Verse 1', words, ['G D'])
+  expect(show(withWords(verse, 'Letters in a bottle', [at(['G', 0], ['D', 8])]).rows)).toEqual([['Verse 1', '[G]Letters [D]in a bottle']])
 })
 
 it('knows an adlib when it is pasted', () => {

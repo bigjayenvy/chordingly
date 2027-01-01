@@ -1418,6 +1418,9 @@ ul.check-card > .editing {
   position: relative;
   isolation: isolate;
   height: var(--space-12);
+}
+
+.chord-track.can-add {
   cursor: copy;
 }
 
@@ -1485,6 +1488,7 @@ ul.check-card > .editing {
   background: none;
   color: var(--ink);
   font: inherit;
+  white-space: pre;
 }
 
 .paper-words::placeholder {
@@ -4729,6 +4733,7 @@ button.song {
 /* A part that is typed: each line of words, and a field for its chords */
 .typed-lines {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   gap: var(--space-3);
@@ -4737,6 +4742,7 @@ button.song {
 
 .typed-lines li {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--edge);
