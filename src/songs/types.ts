@@ -1,4 +1,5 @@
 import type { Listen } from './listen'
+import type { Tuning } from './tuning'
 
 export type Rights = 'public-domain' | 'original' | 'licensed' | 'private'
 
@@ -37,6 +38,8 @@ export type Song = {
   rights: Rights
   key?: string
   capo: number
+  /** Missing in standard tuning. */
+  tuning?: Tuning
   bpm: number
   beatsPerBar: number
   barsPerLine: number

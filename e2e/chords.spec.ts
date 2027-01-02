@@ -134,7 +134,7 @@ test.describe('mouse and keyboard', () => {
 test('Song ready shows the details, and only who added a song can change its key and tempo', async ({ page }) => {
   await page.goto('/')
   await openIncluded(page, 'Amazing Grace')
-  await expect(page.locator('main dt')).toHaveText(['Originally played by', 'Composed by', 'Key', 'Capo', 'Tempo'])
+  await expect(page.locator('main dt')).toHaveText(['Originally played by', 'Composed by', 'Key', 'Capo', 'Tempo', 'Tuning'])
   await expect(page.getByRole('radiogroup', { name: 'View mode' })).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Pause when I stop' })).toBeVisible()
   await expect(page.getByText('80 BPM')).toBeVisible()

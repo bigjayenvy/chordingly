@@ -41,8 +41,8 @@ export function useAnswer<T>(path: string, ready: boolean) {
 
 /** What everyone gets to see of a song. Credits are the writer's to change. */
 export function toSend(song: Song, writer: string) {
-  const { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture } = song
-  const words = { title, key, capo, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture }
+  const { title, key, capo, tuning, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture } = song
+  const words = { title, key, capo, tuning, bpm, beatsPerBar, barsPerLine, pickupBeats, sections, listen, picture }
   return { ...words, composer: writer.trim(), originalArtist: song.originalArtist?.trim() || writer.trim() }
 }
 

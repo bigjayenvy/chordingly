@@ -3,6 +3,7 @@ import { keyChoices } from '../chords/names'
 import { lookupKey } from './lookup'
 import { movedRows } from './moveKey'
 import { readPasted, toRows, toSections, type Row } from './paste'
+import type { Tuning } from './tuning'
 import type { Song, Typed } from './types'
 
 export type Details = {
@@ -12,6 +13,8 @@ export type Details = {
   /** Empty when the key isn't known. */
   key: string
   capo: number
+  /** Missing in standard tuning. */
+  tuning?: Tuning
   beatsPerBar: number
   barsPerLine: number
 }
@@ -79,7 +82,7 @@ export function readDraft(draft: Draft): Draft {
   if (draft.readFrom === draft.text && draft.readFor === playWith) return draft
   const { rows: all, details, skippedTabs } = readPasted(draft.text)
   const rows = playWith === 'tabs' ? all : all.filter((row) => row.kind !== 'tab')
-  const { title = '', originalArtist = '', composer = '', capo = 0, beatsPerBar = 4, barsPerLine = 4 } = details
+  const { title = '', originalArtist = '', composer = '', capo = 0, tuning, beatsPerBar = 4, barsPerLine = 4 } = details
   const names = rows.flatMap((row) => row.chords.map((chord) => chord.name))
   // A key we can't read would leave the song without a choice of keys.
   const key = details.key && keyChoices(details.key).length ? details.key : (guessKey(names) ?? '')
@@ -92,7 +95,7 @@ export function readDraft(draft: Draft): Draft {
     leftOutTab: rows.length < all.length,
     rows,
     skippedTabs,
-    details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
+    details: { title, originalArtist, composer, key, capo, tuning, beatsPerBar, barsPerLine },
     bpm: details.bpm,
     barsKnown: details.barsPerLine !== undefined,
     timeKnown: details.beatsPerBar !== undefined,
@@ -118,11 +121,11 @@ export function withKey(draft: Draft): Draft {
 
 /** A saved song, ready to change. */
 export function draftOf(song: Song, bpm: number): Draft {
-  const { title, originalArtist = '', composer = '', key = '', capo, beatsPerBar, barsPerLine } = song
+  const { title, originalArtist = '', composer = '', key = '', capo, tuning, beatsPerBar, barsPerLine } = song
   return {
     ...EMPTY_DRAFT,
     rows: toRows(song.sections),
-    details: { title, originalArtist, composer, key, capo, beatsPerBar, barsPerLine },
+    details: { title, originalArtist, composer, key, capo, tuning, beatsPerBar, barsPerLine },
     bpm,
     chordsKey: key || undefined,
     barsKnown: true,
@@ -156,6 +159,7 @@ export function toSong({ rows, details, lookedUp, typed, picture }: Draft, bpm: 
     rights: 'private',
     key: details.key || undefined,
     capo: details.capo,
+    ...(details.tuning && { tuning: details.tuning }),
     bpm,
     beatsPerBar: details.beatsPerBar,
     barsPerLine: details.barsPerLine,

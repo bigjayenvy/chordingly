@@ -1,3 +1,4 @@
+import { tuningName } from './tuning'
 import { songKeys } from '../chords/names'
 import { buildTimeline, lengthInSeconds } from '../player/timeline'
 import type { Song } from './types'
@@ -35,7 +36,7 @@ export function moveSong(songs: SetSong[], from: number, to: number): SetSong[] 
 
 /** "Key of D, capo 2, 104 BPM" */
 export function describe({ song, key, bpm }: ReadySong) {
-  const parts = [key && `key of ${key}`, song.capo > 0 && `capo ${song.capo}`, `${Math.round(bpm)} BPM`]
+  const parts = [key && `key of ${key}`, song.capo > 0 && `capo ${song.capo}`, song.tuning && tuningName(song.tuning), `${Math.round(bpm)} BPM`]
   const text = parts.filter(Boolean).join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
