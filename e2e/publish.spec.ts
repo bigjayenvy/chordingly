@@ -620,6 +620,45 @@ test('a public song has a picture for a story', async ({ page }) => {
   await expect(heading(page)).toHaveText('Nothing here to draw')
 })
 
+test('the songs of a writer can be shown by how they stand', async ({ browser }) => {
+  test.slow()
+  const writer = await signedIn(browser, randomUUID())
+  const choice = (name: RegExp) => writer.getByRole('radiogroup', { name: 'Which songs' }).getByRole('radio', { name })
+  const cards = writer.locator('.song-card')
+  const sources: string[] = []
+  for (const title of ['Out There', 'In Line', 'Sent Back', 'Kept']) {
+    await addSong(writer, title)
+    sources.push((await link(writer, 'Publish song').getAttribute('href'))!.split('/').pop()!)
+  }
+  await writer.goto('/#/songs/own')
+  await expect(cards).toHaveCount(4)
+  // Nothing was sent in yet.
+  await expect(writer.getByRole('radiogroup', { name: 'Which songs' })).toHaveCount(0)
+  const [out, line, back] = sources
+  await writer.route('**/account/published', (route) => route.fulfill({
+    json: { songs: [
+      { source: out, title: 'Out There', id: `pub-${randomUUID()}`, waiting: false },
+      { source: line, title: 'In Line', waiting: true },
+      { source: back, title: 'Sent Back', waiting: false, refused: 'This was written by someone else.' },
+      { source: 'my-on-another-phone', title: 'Elsewhere', waiting: true },
+    ] },
+    headers: { 'access-control-allow-origin': '*' },
+  }))
+  await writer.reload()
+  for (const [name, title] of [[/^Published 1$/, 'Out There'], [/^Waiting 1$/, 'In Line'], [/^Rejected 1$/, 'Sent Back']] as const) {
+    await choice(name).check()
+    await expect(cards).toHaveCount(1)
+    await expect(cards).toContainText(title)
+  }
+  await expect(writer.getByText('It stays on your own devices.')).toBeVisible()
+  expect((await new AxeBuilder({ page: writer }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await choice(/^All 4$/).check()
+  await expect(cards).toHaveCount(4)
+  await writer.getByRole('link', { name: 'Recent' }).click()
+  await expect(writer.getByRole('radiogroup', { name: 'Which songs' })).toHaveCount(0)
+  await writer.context().close()
+})
+
 test('how a song stands is on top of its page, while there is something to know or do', async ({ browser }) => {
   test.slow()
   const title = newTitle()

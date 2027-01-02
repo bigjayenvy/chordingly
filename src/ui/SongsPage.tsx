@@ -4,8 +4,11 @@ import type { Theme } from '../theme/theme'
 import { SongCards, type SortBy, type Stars } from './SongCards'
 import type { Played } from '../player/preferences'
 import type { Song } from '../songs/types'
+import { hasAccounts, useAccount } from '../account/useAccount'
+import type { MySongs } from '../published/protocol'
 import { Icon } from './Icon'
 import { AppHeader, NavBar } from './NavBar'
+import { useAnswer } from './Publish'
 import { some, SongFile } from './SongFile'
 import { address, type SongsList } from './useRoute'
 import { useScreen } from './useScreen'
@@ -32,11 +35,36 @@ type Props = {
   onRestored: () => void
 }
 
-export function SongsPage({ list, songs, played, stars, onPlay, isOwn, onDelete, sets, theme, onTheme, onRestored }: Props) {
+type Standing = 'all' | 'published' | 'waiting' | 'rejected'
+const STANDINGS: [Standing, string][] = [['all', 'All'], ['published', 'Published'], ['waiting', 'Waiting'], ['rejected', 'Rejected']]
+const ABOUT: Partial<Record<Standing, string>> = {
+  waiting: 'Nobody else sees what is waiting until it is approved.',
+  rejected: 'Nobody else sees what was rejected. It stays on your own devices. Open a song to see why.',
+}
+
+/** How each of the player's songs stands. A published one can have a new version that waits or was declined. */
+function useStandings(wanted: boolean) {
+  const { state } = useAccount()
+  const { answer } = useAnswer<MySongs>('/published', wanted && hasAccounts && state !== 'out' && state !== 'loading')
+  return (song: Song, standing: Standing) => {
+    const mine = answer?.songs.find((m) => m.source === song.id)
+    if (standing === 'all') return true
+    return Boolean(mine && { published: mine.id, waiting: mine.waiting, rejected: mine.refused && !mine.waiting }[standing])
+  }
+}
+
+export function SongsPage({ list, songs: all, played, stars, onPlay, isOwn, onDelete, sets, theme, onTheme, onRestored }: Props) {
   useScreen('Songs')
   const box = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [sorting, setSorting] = useState(false)
+  const [standing, setStanding] = useState<Standing>('all')
+  const stands = useStandings(list === 'own')
+  // Without a song that was sent in, there is nothing to choose from.
+  const choices = list === 'own' ? STANDINGS.map(([is, name]) => ({ is, name, count: all.filter((song) => stands(song, is)).length })) : []
+  const canChoose = choices.some(({ is, count }) => is !== 'all' && count > 0)
+  const shown = canChoose ? standing : 'all'
+  const songs = shown === 'all' ? all : all.filter((song) => stands(song, shown))
   // Recent songs start with the last one played.
   const [sort, setSort] = useState<SortBy>()
   const found = query.trim()
@@ -103,11 +131,24 @@ export function SongsPage({ list, songs, played, stars, onPlay, isOwn, onDelete,
           <Icon name="search" />
         </button>
       </div>
+      {canChoose && (
+        <div>
+          <div className="song-filter" role="radiogroup" aria-label="Which songs">
+            {choices.map(({ is, name, count }) => (
+              <label key={is} className="list-chip label">
+                <input type="radio" name="standing" checked={shown === is} onChange={() => setStanding(is)} />
+                {name} <span className="muted">{count}</span>
+              </label>
+            ))}
+          </div>
+          {ABOUT[shown] && songs.length > 0 && <p className="small muted">{ABOUT[shown]}</p>}
+        </div>
+      )}
       {found.length ? (
         <SongCards songs={found} sort={query.trim() ? undefined : sort} played={played} stars={stars} onPlay={onPlay} isOwn={isOwn} onDelete={onDelete} />
       ) : (
         <p className="body muted" role="status">
-          {songs.length ? 'None of these songs match. Search all songs on Home.' : LISTS[list].none}
+          {songs.length ? 'None of these songs match. Search all songs on Home.' : shown === 'all' ? LISTS[list].none : 'None of your songs.'}
         </p>
       )}
       {/* Here too, as it needs no account. */}

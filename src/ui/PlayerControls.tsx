@@ -10,8 +10,6 @@ import type { View } from '../player/preferences'
 type Props = {
   ref: Ref<HTMLDivElement>
   visible: boolean
-  /** Opened from the menu button, so show everything. */
-  menu: boolean
   status: Status
   /** The line that is lit, and how long it lasts. */
   line: number
@@ -95,7 +93,7 @@ export function PlayerControls(props: Props) {
           </button>
         ))}
       </div>
-      {(!running || props.menu) && (
+      {!running && (
         <div className="controls-more">
           <button
             className="small"

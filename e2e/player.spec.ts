@@ -222,20 +222,26 @@ test('controls are hidden while playing, and a tap that pauses brings them back'
   await expect(controls).not.toHaveAttribute('inert')
 })
 
-test('a phone has a menu button that shows every control without pausing', async ({ page, isMobile }) => {
+test('a pause button stays at the bottom while it plays', async ({ page }) => {
   await open(page)
+  const pause = page.locator('.floating-pause')
+  // Not over the countdown.
+  await expect(pause).toHaveCount(0)
   await pass(page, 4_050)
-  if (!isMobile) return expect(page.locator('.menu-button')).toBeHidden()
-  await button(page, 'Menu').click()
-  // It stays, unlike the controls a mouse brings back.
+  const { width, height } = page.viewportSize()!
+  const box = (await pause.boundingBox())!
+  expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2)
+  expect(box.y).toBeGreaterThan(height / 2)
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0)
   await pass(page, 6_000)
+  await expect(pause).toBeVisible()
+  await pause.click()
+  await page.clock.runFor(50)
+  await expect(status(page)).toHaveAttribute('data-status', 'paused')
+  // The controls are there instead.
+  await expect(pause).toHaveCount(0)
+  await expect(button(page, 'Resume')).toBeVisible()
   await expect(button(page, 'Stop')).toBeVisible()
-  await expect(page.locator('.bars')).toBeVisible()
-  await expect(status(page)).toHaveAttribute('data-status', 'playing')
-  await button(page, 'Close').click()
-  await pass(page, 3_100)
-  await expect(page.getByTestId('controls')).toHaveAttribute('inert')
-  await expect(status(page)).toHaveAttribute('data-status', 'playing')
 })
 
 test('tapping a line moves there only while paused', async ({ page, isMobile }) => {
