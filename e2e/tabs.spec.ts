@@ -37,7 +37,7 @@ test('the notes slide past the line in time, with chords and words', async ({ pa
   await page.clock.install({ time: 0 })
   await add(page)
   await page.clock.pauseAt(60_000)
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.getByTestId('tab')).toBeVisible()
   const pass = async (ms: number) => {
     await page.clock.fastForward(ms)
@@ -78,7 +78,7 @@ test('Chords and Tabs can be swapped, and every size fits', async ({ page }) => 
   // Nothing half faded while we look.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await add(page)
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await page.keyboard.press('PageDown')
   await expect(button(page, 'Tabs')).toHaveAttribute('aria-pressed', 'true')
@@ -91,7 +91,7 @@ test('Chords and Tabs can be swapped, and every size fits', async ({ page }) => 
   const tabs = page.getByRole('radiogroup', { name: 'View' }).getByRole('radio', { name: 'Tabs' })
   await expect(tabs).not.toBeChecked()
   await tabs.check()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('tab')).toBeVisible()
   await page.keyboard.press('PageDown')
@@ -118,7 +118,7 @@ test('Chords and Tabs can be swapped, and every size fits', async ({ page }) => 
 test('with less motion the bars stand still and the line moves', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await add(page)
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'playing')
   const places = await page.evaluate(async () => {
     const x = (name: string) => new DOMMatrix(getComputedStyle(document.querySelector(name)!).transform).m41

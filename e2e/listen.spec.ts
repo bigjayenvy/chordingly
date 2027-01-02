@@ -72,7 +72,7 @@ test('pauses by itself when the player stops, and lets go of the microphone', as
   await listenRow(page).click()
   await expect(page.getByText('The microphone is on only while a song plays.')).toBeVisible()
   await expect.poll(() => openTracks(page)).toBe(0)
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player-details')).toContainText('Listening')
   await expect.poll(() => openTracks(page)).toBe(1)
   // Still going while the strums last.
@@ -102,7 +102,7 @@ test('is off until asked for, and explains a refusal', async ({ page }) => {
   await expect(listenRow(page)).not.toBeChecked()
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.map((v) => v.id)).toEqual([])
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(player(page)).toHaveAttribute('data-status', 'count-in')
   await expect(page.locator('.player-details')).not.toContainText('Listening')
 })

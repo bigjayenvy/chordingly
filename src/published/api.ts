@@ -32,7 +32,14 @@ export async function fetchList(): Promise<Listed[]> {
   const response = await fetch(SONGS, plain)
   if (!response.ok) throw new Error(`The songs answered ${response.status}`)
   const { songs } = (await response.json()) as { songs: Listed[] }
-  return songs.filter((song) => isPublished(song.id) && cleanText(song.title, 120))
+  return songs
+    .filter((song) => isPublished(song.id) && cleanText(song.title, 120))
+    .map(({ pictureMark, plays, ...song }) => ({
+      ...song,
+      // It becomes part of an address.
+      ...(typeof pictureMark === 'string' && /^[0-9a-f]{8}$/.test(pictureMark) && { pictureMark }),
+      ...(Number.isSafeInteger(plays) && { plays }),
+    }))
 }
 
 /** 'gone' when it was taken back or taken down. Throws without a signal. */

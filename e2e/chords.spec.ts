@@ -7,11 +7,11 @@ const chord = (page: Page, name: string) => page.getByRole('button', { name, exa
 async function open(page: Page, id = 'tiny-sun', view = 'Sheet') {
   await page.clock.install({ time: 0 })
   await page.goto(`/#/song/${id}`)
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play Now', exact: true })).toBeVisible()
   // With keys, as a mouse would stay behind and rest on a chord.
   await page.getByRole('radio', { name: view }).press('Space')
   await page.clock.pauseAt(10_000)
-  await page.getByRole('button', { name: 'Play', exact: true }).press('Enter')
+  await page.getByRole('button', { name: 'Play Now', exact: true }).press('Enter')
   await expect(player(page)).toBeVisible()
   // Past the count-in, with the controls faded.
   await page.clock.runFor(50)

@@ -35,7 +35,7 @@ test('after one visit, library and saved songs open and play offline', async ({ 
     await expect(again.getByRole('img', { name: 'Chordingly' })).toBeVisible()
     await again.getByRole('searchbox').fill(name)
     await found(again).first().click()
-    await button(again, 'Play').click()
+    await button(again, 'Play Now').click()
     await expect(again.locator('.player')).toHaveAttribute('data-status', 'count-in')
   }
   // Every font, including the one only Sheet View uses, comes from the device.
