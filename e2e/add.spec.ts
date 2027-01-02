@@ -609,9 +609,7 @@ test('the bars of a line can be changed while playing, without stopping the song
   await page.clock.runFor(5_000)
   await expect(player).toHaveAttribute('data-status', 'playing')
   const controls = async () => {
-    const menu = button(page, 'Menu')
-    if (await menu.isVisible()) await menu.click()
-    else await page.mouse.move(200 + Math.random() * 50, 200)
+    await page.mouse.move(200 + Math.random() * 50, 200)
   }
   // The first line has 4 bars of 2 seconds. One more keeps it for 10 seconds.
   await controls()

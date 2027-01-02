@@ -2284,18 +2284,36 @@ button.song {
   display: none;
 }
 
-.menu-button {
+.floating-pause {
+  position: absolute;
+  bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-2)));
+  left: 50%;
   display: grid;
-  flex: none;
   place-items: center;
-  width: var(--space-12);
-  height: var(--space-12);
+  width: calc(var(--space-16) + var(--space-2));
+  height: calc(var(--space-16) + var(--space-2));
   padding: 0;
-  border: 1px solid var(--edge);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--ink);
+  background: var(--ember);
+  color: var(--on-ember);
+  /* The song goes on below it. */
+  box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--ground) 70%, transparent);
+  transform: translateX(-50%);
   cursor: pointer;
+}
+
+.floating-pause .icon {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
+/* The next line ends above it. On a short phone large words matter more, and
+   only the next line can pass behind it. The line that is played never does. */
+@media (min-height: 700px) {
+  .player:is([data-status='playing'], [data-status='count-in']):not(.following) .campfire {
+    margin-bottom: calc(var(--space-16) + var(--space-12));
+  }
 }
 
 /* The section and the bars come first. The picture then says it. */
@@ -2319,11 +2337,11 @@ button.song {
     gap: var(--space-2);
   }
 
-  .player-header .highlight-row span {
+  .player-now:has(.bars-stepper) .highlight-row span {
     display: none;
   }
 
-  .player-header .highlight-row .icon {
+  .player-now:has(.bars-stepper) .highlight-row .icon {
     display: block;
   }
 }
@@ -2334,12 +2352,6 @@ button.song {
   }
 }
 
-/* With a mouse, moving it brings the controls back. */
-@media (hover: hover) and (pointer: fine) {
-  .menu-button {
-    display: none;
-  }
-}
 
 /* A chord stacked on the letters it belongs to */
 
@@ -2821,8 +2833,7 @@ button.song {
   background: none;
 }
 
-/* A phone on its side has little height to spare: one row for the header, and
-   the menu button in a column of its own. */
+/* A phone on its side has little height to spare: one row for the header. */
 @media (max-height: 500px) {
   .player-header {
     display: flex;
@@ -2897,19 +2908,16 @@ button.song {
   }
 }
 
-@media (max-height: 500px) and (not ((hover: hover) and (pointer: fine))) {
-  .player-now {
-    padding-right: calc(var(--right) + var(--space-16));
-  }
-
+/* There it has a column of its own, as the height is for the song. */
+@media (max-height: 500px) {
   .stage {
     margin-inline-end: calc(var(--space-16) + var(--space-8));
   }
 
-  .menu-button {
-    position: absolute;
-    top: var(--top);
+  .floating-pause {
     right: var(--right);
+    left: auto;
+    transform: none;
   }
 }
 
@@ -3543,7 +3551,7 @@ button.song {
 
 /* In an installed app the page goes on behind the clock of the phone. What
    scrolls there would mix with it. */
-.page:not(.lists, .home)::before {
+.page:not(.home)::before {
   content: '';
   position: fixed;
   z-index: 3;
@@ -3552,6 +3560,11 @@ button.song {
   left: 0;
   height: env(safe-area-inset-top);
   background: var(--ground);
+}
+
+/* As the header below it. */
+.lists.page::before {
+  background: var(--surface);
 }
 
 /* ---- The first row of a page ---- */
@@ -4101,6 +4114,44 @@ button.song {
   border-radius: var(--radius-pill);
   color: var(--ink);
   text-decoration: none;
+}
+
+/* Which of the player's own songs: smaller, as it is part of the list above. */
+.song-filter {
+  display: flex;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.song-filter .list-chip {
+  position: relative;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.song-filter .list-chip:has(:checked) {
+  border-color: var(--chord);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.song-filter + p {
+  margin-top: var(--space-6);
+}
+
+.song-filter input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.song-filter .list-chip:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .list-chip .icon {

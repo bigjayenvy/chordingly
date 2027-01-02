@@ -53,9 +53,6 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
   const running = now.status === 'playing' || now.status === 'count-in'
   const counting = now.status === 'count-in'
   const [visible, show] = useFadingControls(running)
-  // The menu stays open until it is closed, or the song stops or starts.
-  const [menu, setMenu] = useState(false)
-  useEffect(() => setMenu(false), [running])
   const [typing, setTyping] = useState(false)
   const [listening, setListening] = useState(saved.listen ?? false)
   const [heardStop, setHeardStop] = useState(false)
@@ -215,11 +212,6 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
         }}
         note={microphone === 'on' ? 'Listening' : microphone === 'failed' ? "Can't hear you" : ''}
       >
-        {running && !counting && (
-          <button className="menu-button" aria-label={menu ? 'Close' : 'Menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            <Icon name={menu ? 'close' : 'menu'} />
-          </button>
-        )}
       </PlayerHeader>
       {withTab && (
         <div className="tab-switch" role="group" aria-label="Show">
@@ -242,8 +234,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
       />
       <PlayerControls
         ref={controls}
-        visible={(visible || menu || typing) && !counting}
-        menu={menu}
+        visible={(visible || typing) && !counting}
         status={now.status}
         line={now.line}
         bars={timeline.lines[now.line]!.beats / timeline.beatsPerBar}
@@ -269,6 +260,12 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
         onNext={onNext}
         onStop={onStop}
       />
+      {/* Always in the same place. The controls have one of their own when they show. */}
+      {running && !counting && !visible && !typing && (
+        <button type="button" className="floating-pause" aria-label="Pause" onClick={() => transport.pause()}>
+          <Icon name="pause" />
+        </button>
+      )}
       {openChord && <ChordPopup chord={openChord} player={player} onHeight={setPopupHeight} onLost={closeChord} />}
     </main>
   )
