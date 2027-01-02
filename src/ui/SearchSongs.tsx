@@ -1,11 +1,26 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Listed } from '../published/protocol'
 import { searchSongs, webSearchUrl } from '../songs/search'
+import { Cover } from './Cover'
 import { Icon } from './Icon'
 import { shortCredit } from './SongList'
 import { address, goTo } from './useRoute'
 
-type Findable = Listed & { chordNames?: string[] }
+type Findable = Listed & {
+  chordNames?: string[]
+  picture?: string
+  /** Started on this device, for a song that isn't published. */
+  myPlays?: number
+}
+
+const short = new Intl.NumberFormat('en', { notation: 'compact' })
+const times = (n: number) => `${short.format(n)} ${n === 1 ? 'play' : 'plays'}`
+
+/** Who played it, and how often it was played here. */
+function about(song: Findable) {
+  const plays = song.plays ? times(song.plays) : song.myPlays ? `${times(song.myPlays)} by you` : ''
+  return [shortCredit(song), plays].filter(Boolean).join(' · ')
+}
 
 type Props = {
   /** Every song that can be found. */
@@ -135,8 +150,11 @@ export function SearchSongs({ songs, query, onQuery, onOpen }: Props) {
               {found.map((song) => (
                 <li key={song.id}>
                   <a href={address({ screen: 'song', id: song.id })}>
-                    <span className="label">{song.title}</span>
-                    <span className="small muted">{shortCredit(song)}</span>
+                    <Cover song={song} />
+                    <span>
+                      <span className="label">{song.title}</span>
+                      <span className="small muted">{about(song)}</span>
+                    </span>
                   </a>
                 </li>
               ))}

@@ -37,7 +37,7 @@ test('adding songs and set-lists needs an account, and goes on after signing in'
   await check(page)
   // Playing needs none.
   await page.goto('/#/song/amazing-grace')
-  await expect(button(page, 'Play')).toBeVisible()
+  await expect(button(page, 'Play Now')).toBeVisible()
 
   await googleSignsIn(context, randomUUID())
   await page.goto('/#/add')
@@ -92,7 +92,7 @@ test('the bars of the lit line stand at the top, for whoever made the song', asy
   test.slow()
   await toTempo(page)
   await button(page, 'Use this tempo').click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   const bars = page.getByRole('group', { name: 'Bars for this line' })
   await expect(bars).toBeVisible()
   await expect(bars).toContainText('4')
@@ -133,7 +133,7 @@ test('the song page and the tempo page fit on a phone', async ({ page, isMobile 
   for (const [width, height] of [[375, 553], [390, 664], [430, 743]] as const) {
     await page.setViewportSize({ width, height })
     await page.goto('/#/song/bahay-kubo')
-    const play = (await button(page, 'Play').boundingBox())!
+    const play = (await button(page, 'Play Now').boundingBox())!
     expect(play.y + play.height, `Play at ${width}`).toBeLessThanOrEqual(height)
     // On one line, crown and all.
     expect((await link(page, 'Share and Play').boundingBox())!.height, `at ${width}`).toBeLessThan(52)

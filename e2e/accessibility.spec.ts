@@ -75,7 +75,7 @@ test('each screen has its own title and takes the focus', async ({ page }) => {
   // A song that everyone can open is named. One of the player's own never is, see pages.spec.
   await expect(page).toHaveTitle('Amazing Grace chords and lyrics by Traditional | Chordingly')
   await expect(page.getByRole('heading', { name: 'Amazing Grace' })).toBeFocused()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page).toHaveTitle('Player - Chordingly')
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   // Space plays and pauses straight away.
@@ -88,7 +88,7 @@ test('a song can be found, played and stopped with only a keyboard', async ({ pa
   test.skip(isMobile, 'needs a keyboard')
   const tabTo = async (name: string) => {
     const at = () => page.evaluate(() => (document.activeElement?.textContent || document.activeElement?.ariaLabel || '').trim())
-    for (let i = 0; i < 40 && !(name === 'Play' ? (await at()) === name : (await at()).startsWith(name)); i++) await page.keyboard.press('Tab')
+    for (let i = 0; i < 40 && !(name === 'Play Now' ? (await at()) === name : (await at()).startsWith(name)); i++) await page.keyboard.press('Tab')
     expect(await at()).toContain(name)
   }
   await page.goto('/')
@@ -97,8 +97,8 @@ test('a song can be found, played and stopped with only a keyboard', async ({ pa
   await page.keyboard.type('grace')
   await tabTo('Amazing Grace')
   await page.keyboard.press('Enter')
-  await expect(button(page, 'Play')).toBeVisible()
-  await tabTo('Play')
+  await expect(button(page, 'Play Now')).toBeVisible()
+  await tabTo('Play Now')
   await page.keyboard.press('Enter')
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await page.keyboard.press('Space')

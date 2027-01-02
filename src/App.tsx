@@ -401,6 +401,8 @@ function Screens({ initialTheme, initialSongs, initialSets, initialPublished, in
   return (
     <Home
       songs={songs.filter((s) => !twice.has(s.id))}
+      // The writer's own copy has the plays of the one everyone has.
+      everyonesPlays={(id) => published.list.find((p) => p.id === (myPublished[id] ?? id))?.plays}
       sets={sets.all.length}
       demo={demoSong}
       unfinished={unfinished.step && { title: draftTitle(unfinished.draft), step: unfinished.step }}

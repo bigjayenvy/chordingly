@@ -57,7 +57,7 @@ test('paste, check, details, tempo, play, and it is still there next time', asyn
   await button(page, 'Use this tempo').click()
 
   await expect(page.getByRole('heading', { name: 'My Campfire Song' })).toBeVisible()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('line-now')).toContainText('climbing')
   await page.goBack()
@@ -68,7 +68,7 @@ test('paste, check, details, tempo, play, and it is still there next time', asyn
   await page.goto('/')
   await page.getByRole('searchbox').fill('campfire')
   await found(page).click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 
   for (const request of requests) {
@@ -291,7 +291,7 @@ test('a saved song can be edited, without touching a song being added', async ({
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Ours' })).toBeVisible()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(button(page, 'Em').first()).toBeVisible()
   await page.goBack()
   await button(page, 'Back').click()
@@ -319,7 +319,7 @@ test('a saved song can be deleted, after asking', async ({ page }) => {
 
 test('included songs cannot be edited or deleted', async ({ page }) => {
   await page.goto('/#/song/amazing-grace')
-  await expect(button(page, 'Play')).toBeVisible()
+  await expect(button(page, 'Play Now')).toBeVisible()
   await expect(button(page, 'Edit song')).toHaveCount(0)
   await expect(button(page, 'Delete song')).toHaveCount(0)
   await page.goto('/#/edit/amazing-grace/check')
@@ -333,7 +333,7 @@ test('notes above the song are not played, unless you say so', async ({ page }) 
   await button(page, 'Next').click()
   await button(page, 'Faster').click()
   await button(page, 'Use this tempo').click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('section')).toHaveText('Intro')
   await page.goBack()
@@ -379,7 +379,7 @@ test('a song saved with its notes starts at the first real section', async ({ pa
   await page.reload()
   await page.getByRole('searchbox').fill('Old')
   await found(page).filter({ hasText: /^Old$/ }).click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.getByTestId('section')).toHaveText('Intro')
 })
 
@@ -443,7 +443,7 @@ test('a song pasted with stars around its chords plays chords and words as one l
   for (const name of ['Looks right', 'Next']) await button(page, name).click()
   await tapTempo(page)
   await button(page, 'Use this tempo').click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   const first = page.getByTestId('line-now')
   await expect(first).toContainText('G#m7')
   await expect(first).toContainText('quiet')
@@ -598,7 +598,7 @@ test('the bars of a line can be changed while playing, without stopping the song
   await page.goto('/#/add')
   await page.locator('textarea').fill('{title: Mine}\n{tempo: 120}\n[Verse]\n[G]Sparks are [D]climbing\n[Em]Every [C]coal\n[Chorus]\n[G]Home')
   for (const name of ['Next', 'Looks right', 'Next', 'Use this tempo']) await button(page, name).click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   const player = page.locator('.player')
   const bars = page.getByRole('textbox', { name: 'Bars for this line' })
   const lit = (words: string) => expect(page.locator('.sheet-line.line-box')).toContainText(words)
@@ -757,7 +757,7 @@ test('changes to a saved song are kept without any button, and can all be undone
   await expect(page.getByText('All changes saved.')).toBeVisible()
   // Straight back, with the line still open.
   await button(page, 'Back').click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(button(page, 'Em').first()).toBeAttached()
   await page.goBack()
 

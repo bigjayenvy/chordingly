@@ -91,7 +91,7 @@ test('a song is seen by nobody until it is approved, and goes when it is taken b
   expect(itsPage).toBe(`/song/chords-lyrics-${title.toLowerCase().replace(' ', '-')}-by-sam-rivera-pub`)
   await expect(page).toHaveTitle(`${title} chords and lyrics by Sam Rivera | Chordingly`)
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `https://chordingly.com${itsPage}`)
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect(page.getByTestId('first-line')).toContainText('Lanterns')
   await page.goto('/')
@@ -223,7 +223,7 @@ test('an approver can put a song right, and the writer can take that over', asyn
   await expect(owner.getByRole('heading', { level: 1 })).toHaveText('To approve')
   await find(page, title)
   await page.getByRole('link', { name: title }).click()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.getByTestId('first-line')).toContainText('river')
 
   // The writer's own is left alone until they say so.
@@ -232,7 +232,7 @@ test('an approver can put a song right, and the writer can take that over', asyn
   await expect(state(writer)).toContainText('We corrected something before publishing')
   await button(writer, 'Use it here too').click()
   await expect(state(writer)).toHaveText('Published')
-  await button(writer, 'Play').click()
+  await button(writer, 'Play Now').click()
   await expect(writer.getByTestId('first-line')).toContainText('river')
   for (const p of [writer, owner]) await p.context().close()
 })
@@ -488,6 +488,10 @@ test('a song goes out with its own picture, which the approver sees first', asyn
   const song = (await (await sent).json()) as { id: string; picture?: string; pictureMark: string }
   expect(song.picture).toBeUndefined()
   expect(song.pictureMark).toMatch(/^[0-9a-f]{8}$/)
+  await find(page, title)
+  const thumbnail = page.getByRole('region', { name: 'Songs found' }).locator('img.cover')
+  await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await page.goBack()
   await expect.poll(() => width(page)).toBe(480)
   const image = await request.get(`http://localhost:8787/songs/${song.id}/image`, { headers: { Origin: 'http://localhost:4173' } })
   expect(image.headers()['content-type']).toBe('image/jpeg')
@@ -538,7 +542,7 @@ test('an artist sees how often a song is used, and nobody is named', async ({ pa
   await expect.poll(kinds).toEqual(['page open', 'song open'])
   await link(page, 'Spotify').click()
   await expect.poll(kinds).toEqual(['page open', 'song open', 'song listen'])
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect.poll(kinds).toEqual(['page open', 'song open', 'song listen', 'song play'])
   for (const { headers, body } of sent) {
     expect(headers.authorization).toBeUndefined()
@@ -560,6 +564,13 @@ test('an artist sees how often a song is used, and nobody is named', async ({ pa
   await writer.getByRole('link', { name: title }).waitFor()
   await writer.waitForTimeout(4000)
   expect(sent).toHaveLength(4)
+  // Everyone sees the plays in the search, the writer too. Nothing else is told.
+  for (const p of [page, writer]) {
+    await find(p, title)
+    await expect(p.getByRole('region', { name: 'Songs found' }).getByRole('link', { name: title })).toContainText(/Sam Rivera · 1 play$/)
+  }
+  const told = (await (await page.request.get('http://localhost:8787/songs', { headers: { Origin: 'http://localhost:4173' } })).json()) as { songs: { title: string; plays?: number }[] }
+  expect(Object.keys(told.songs.find((song) => song.title === title)!).sort()).toEqual(['chords', 'composer', 'id', 'originalArtist', 'plays', 'slug', 'title'])
   await writer.goto('/#/account')
   await writer.getByRole('link', { name: 'Your numbers' }).click()
   await expect(card(writer, title).locator('dd')).toHaveText(['1', '1', '1'])
@@ -621,7 +632,7 @@ test('how a song stands is on top of its page, while there is something to know 
   await onTop()
   // Play still shows at once, above the bar at the bottom.
   const playShows = async () => {
-    const [play, bar] = [(await button(writer, 'Play').boundingBox())!, (await writer.locator('.bottom-bar').boundingBox())!]
+    const [play, bar] = [(await button(writer, 'Play Now').boundingBox())!, (await writer.locator('.bottom-bar').boundingBox())!]
     expect(play.y + play.height).toBeLessThanOrEqual(bar.y)
   }
   await playShows()
@@ -638,7 +649,7 @@ test('how a song stands is on top of its page, while there is something to know 
   // All is well, so it steps back.
   await writer.reload()
   await expect(state(writer)).toHaveText('Published')
-  expect((await note.boundingBox())!.y).toBeGreaterThan((await button(writer, 'Play').boundingBox())!.y)
+  expect((await note.boundingBox())!.y).toBeGreaterThan((await button(writer, 'Play Now').boundingBox())!.y)
   await button(writer, 'Edit song').click()
   await writer.locator('.check-line').first().click({ position: { x: 150, y: 48 } })
   await button(writer, 'Longer').click()
@@ -783,14 +794,14 @@ test('an opened song plays without a signal', async ({ page, browser, context })
   await expect(card(owner, title)).toHaveCount(0)
   await find(page, title)
   await page.getByRole('link', { name: title }).click()
-  await expect(button(page, 'Play')).toBeVisible()
+  await expect(button(page, 'Play Now')).toBeVisible()
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
     if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r))
   })
   await context.setOffline(true)
   await page.reload()
-  await button(page, 'Play').click()
+  await button(page, 'Play Now').click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   for (const p of [writer, owner]) await p.context().close()
 })

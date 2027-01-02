@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { songKeys } from '../chords/names'
+import { songKeys, transposeSong } from '../chords/names'
 import { hasAccounts } from '../account/useAccount'
 import { canPlayTogether, canShare } from '../group/useGroup'
 import { askForMicrophone, canListen } from '../listen/microphone'
@@ -9,6 +9,7 @@ import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
 import { Cover } from './Cover'
+import { WordsDrawer } from './WordsDrawer'
 import { Icon, type IconName, IN_PREMIUM, PremiumMark } from './Icon'
 import { MoreMenu } from './MoreMenu'
 import { PageTop } from './NavBar'
@@ -187,7 +188,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
       )}
       <Problem>{refused && "We can't use the microphone. Allow it for this site in your browser's settings, then try again."}</Problem>
       <button className="button main label" onClick={onPlay}>
-        <Icon name="play" /> Play
+        <Icon name="play" /> Play Now
       </button>
       <div className="controls-main song-ways">
         <a className="button label" href={address({ screen: 'add-to-set', id: song.id })}>
@@ -211,6 +212,7 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
       <ListenOn song={song} />
       {hasAccounts && !own && isPublished(song.id) && publishing}
       {own && <OwnSong id={song.id} onEdit={() => own.onEdit(saved.bpm ?? song.bpm, key)} onDelete={own.onDelete} />}
+      <WordsDrawer song={transposeSong(song, key)} />
     </main>
   )
 }

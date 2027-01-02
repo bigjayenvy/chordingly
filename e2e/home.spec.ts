@@ -21,8 +21,10 @@ test('a first visit is short, and Amazing Grace starts from the search box', asy
   await expect(list).toHaveCount(0)
   await search.pressSequentially('a')
   await expect(list.getByRole('link').first()).toHaveText(/^Amazing Grace/)
+  // With its artwork.
+  await expect(list.getByRole('link').first().locator('.cover')).toBeVisible()
   await list.getByRole('link', { name: 'Amazing Grace' }).click()
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Play Now', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })
 
@@ -33,7 +35,7 @@ test('songs played last have a page, newest at the top', async ({ page }) => {
   await page.getByRole('button', { name: 'Back' }).click()
   for (const name of ['Red River Valley', 'Amazing Grace']) {
     await openIncluded(page, name)
-    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await page.getByRole('button', { name: 'Play Now', exact: true }).click()
     await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
     await page.goBack()
     await page.getByRole('button', { name: 'Back' }).click()
@@ -110,7 +112,7 @@ test('a song we do not have offers to add it or search the web', async ({ page, 
 test('a recent song can be played or starred at once, and found by its chords', async ({ page }) => {
   await page.goto('/')
   await openIncluded(page, 'Amazing Grace')
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Play Now', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
   await expect.poll(() => saved(page, 'recent')).toMatchObject([{ id: 'amazing-grace' }])
   await page.goto('/#/songs/recent')
@@ -174,7 +176,7 @@ test('included songs can be found by where they are from, and played', async ({ 
   await page.getByRole('searchbox').fill('philippines')
   await expect(found(page)).toHaveText([/^Atin Cu Pung Singsing/, /^Bahay Kubo/, /^Leron, Leron Sinta/, /^Sitsiritsit/])
   await found(page).nth(1).click()
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Play Now', exact: true }).click()
   await expect(page.locator('.player')).toHaveAttribute('data-status', 'count-in')
 })
 

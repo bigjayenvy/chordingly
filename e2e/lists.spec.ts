@@ -281,7 +281,7 @@ test('nothing hides behind the menu, however small the phone', async ({ page, is
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
       const room = () => page.evaluate(() => {
         const bar = document.querySelector('.nav-bar, .bottom-bar')!
-        const last = [...document.querySelectorAll('main *')].filter((el) => !bar.contains(el) && el.getClientRects().length && getComputedStyle(el).position !== 'absolute' && !el.closest('.visually-hidden'))
+        const last = [...document.querySelectorAll('main *')].filter((el) => !bar.contains(el) && el.getClientRects().length && getComputedStyle(el).position !== 'absolute' && !el.closest('.visually-hidden, .drawer > *'))
         return bar.getBoundingClientRect().top - Math.max(...last.map((el) => el.getBoundingClientRect().bottom))
       })
       await expect.poll(room, `${place} at ${width}`).toBeGreaterThanOrEqual(8)

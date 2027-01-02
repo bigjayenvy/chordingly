@@ -50,6 +50,9 @@ const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10)
 const toBytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 type SignUps = Record<string, number>
 
+/** What the list says about a song, with which picture it has. */
+const inList = (song: Song): Listed => ({ ...listed(song), ...(song.picture && { pictureMark: markOf(song.picture) }) })
+
 export class Shelf extends DurableObject<ShelfEnv> {
   #sql = this.ctx.storage.sql
 
@@ -64,6 +67,10 @@ export class Shelf extends DurableObject<ShelfEnv> {
     // Songs from before they had one.
     for (const row of this.#rows('song IS NOT NULL AND slug IS NULL ORDER BY shown_at')) {
       this.#sql.exec('UPDATE songs SET slug = ? WHERE id = ?', this.#newSlug(JSON.parse(row.song!) as Song, row.shown_at), row.id)
+    }
+    // Songs from before the list told of their pictures.
+    for (const { id, song } of this.#sql.exec<{ id: string; song: string }>(`SELECT id, song FROM songs WHERE song IS NOT NULL AND listed NOT LIKE '%"pictureMark"%' AND json_extract(song, '$.picture') IS NOT NULL`).toArray()) {
+      this.#sql.exec('UPDATE songs SET listed = ? WHERE id = ?', JSON.stringify(inList(JSON.parse(song) as Song)), id)
     }
     this.#sql.exec(`CREATE TABLE IF NOT EXISTS artists (
       owner TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, slug TEXT UNIQUE, page TEXT, waiting TEXT,
@@ -110,10 +117,15 @@ export class Shelf extends DurableObject<ShelfEnv> {
   }
 
   list(): Listed[] {
+    const plays = new Map(this.#sql.exec<{ what: string; n: number }>("SELECT what, SUM(n) AS n FROM counts WHERE kind = 'play' GROUP BY what").toArray().map(({ what, n }) => [what, n]))
     return this.#sql
       .exec<{ listed: string; slug: string }>('SELECT listed, slug FROM songs WHERE song IS NOT NULL ORDER BY shown_at DESC LIMIT ?', MOST_LISTED)
       .toArray()
-      .map((row) => ({ ...(JSON.parse(row.listed) as Listed), slug: row.slug }))
+      .map((row) => {
+        const song = JSON.parse(row.listed) as Listed
+        const times = plays.get(song.id)
+        return { ...song, slug: row.slug, ...(times && { plays: times }) }
+      })
   }
 
   /** As text, since it is only passed on. By its id, or the name in its address. */
@@ -346,7 +358,7 @@ export class Shelf extends DurableObject<ShelfEnv> {
         text,
         row.slug ?? this.#newSlug(JSON.parse(text) as Song, Date.now()),
         Number(text !== row.waiting),
-        JSON.stringify(listed(JSON.parse(text) as Song)),
+        JSON.stringify(inList(JSON.parse(text) as Song)),
         row.shown_at || Date.now(),
         id,
       )

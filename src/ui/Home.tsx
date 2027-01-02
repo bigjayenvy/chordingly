@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import logoOnDark from '../../brand/logos/logo-on-dark.svg'
 import logoOnLight from '../../brand/logos/logo-on-light.svg'
 import { useAccount } from '../account/useAccount'
 import { useGroup } from '../group/useGroup'
+import { loadPlays } from '../player/preferences'
+import { isPublished } from '../published/api'
 import { listed, type Listed } from '../published/protocol'
 import { GETSONGBPM_KEY } from '../songs/lookup'
 import { chordNamesOf } from '../songs/search'
@@ -19,6 +21,8 @@ import { useScreen } from './useScreen'
 
 type Props = {
   songs: Song[]
+  /** How often everyone played a published song. */
+  everyonesPlays: (id: string) => number | undefined
   /** How many set-lists there are. */
   sets: number
   /** A song that was being added. */
@@ -34,9 +38,11 @@ type Props = {
   onTheme: (theme: Theme) => void
 }
 
-export function Home({ songs, demo, published, query, onQuery, onPlay, sets, unfinished, theme, onTheme }: Props) {
+export function Home({ songs, everyonesPlays, demo, published, query, onQuery, onPlay, sets, unfinished, theme, onTheme }: Props) {
   useScreen()
   const [searching, setSearching] = useState(false)
+  const [myPlays, setMyPlays] = useState<Record<string, number>>({})
+  useEffect(() => void loadPlays().then(setMyPlays), [])
   return (
     <main className={searching ? 'page home with-nav searching' : 'page home with-nav'}>
       <header>
@@ -47,7 +53,15 @@ export function Home({ songs, demo, published, query, onQuery, onPlay, sets, unf
       </header>
 
       <SearchSongs
-        songs={[...songs.map((s) => ({ ...listed(s), chordNames: chordNamesOf(s) })), ...published.filter((p) => !songs.some((s) => s.id === p.id))]}
+        songs={[...songs.map((s) => ({
+          ...listed(s),
+          picture: s.picture,
+          pictureMark: s.pictureMark,
+          plays: everyonesPlays(s.id),
+          // Songs that only this device counts.
+          myPlays: isPublished(s.id) ? undefined : myPlays[s.id],
+          chordNames: chordNamesOf(s),
+        })), ...published.filter((p) => !songs.some((s) => s.id === p.id))]}
         query={query}
         onQuery={onQuery}
         onOpen={setSearching}
