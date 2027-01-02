@@ -10,6 +10,7 @@ import { Icon } from './Icon'
 import { Preview } from './Preview'
 import { Again, Tick, toSend, TRY_AGAIN, useAnswer } from './Publish'
 import { ListenOn } from './ShareSong'
+import { tuningName } from '../songs/tuning'
 import { SongWords } from './SongWords'
 import { address, goTo } from './useRoute'
 
@@ -189,7 +190,7 @@ export function ReviewSong({ id, reviewed, onEdit, onForget }: {
       )}
       <div className="body muted">
         {song.originalArtist !== song.composer && <p>Played by {song.originalArtist}</p>}
-        <p>{[song.key && `Key ${song.key}`, song.capo > 0 && `Capo ${song.capo}`, `${Math.round(song.bpm)} BPM`].filter(Boolean).join(' · ')}</p>
+        <p>{[song.key && `Key ${song.key}`, song.capo > 0 && `Capo ${song.capo}`, song.tuning && tuningName(song.tuning), `${Math.round(song.bpm)} BPM`].filter(Boolean).join(' · ')}</p>
         {item.update && <p>A new version of a song that is already up.</p>}
       </div>
       <div className="controls-main">

@@ -1,18 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { chordShape } from '../chords/shapes'
+import { keepsShapes, type Tuning } from '../songs/tuning'
 import { ChordDiagram } from './ChordDiagram'
 import { placePopup, POPUP_GAP } from './placePopup'
 import type { OpenChord } from './useChordPopup'
 
 type Props = {
   chord: OpenChord
+  tuning?: Tuning
   player: RefObject<HTMLElement | null>
   onHeight: (height: number) => void
   onLost: () => void
 }
 
 /** How to hold a chord. The song keeps playing underneath. */
-export function ChordPopup({ chord, player, onHeight, onLost }: Props) {
+export function ChordPopup({ chord, tuning, player, onHeight, onLost }: Props) {
   const popup = useRef<HTMLDivElement>(null)
   const shape = chordShape(chord.name)
 
@@ -72,6 +74,7 @@ export function ChordPopup({ chord, player, onHeight, onLost }: Props) {
     <div className={`chord-popup ${chord.by}`} ref={popup} role="status" data-testid="chord-popup">
       <p className="heading chord-name">{chord.name}</p>
       {shape ? <ChordDiagram shape={shape} /> : <p className="body">No shape for this chord yet</p>}
+      {shape && !keepsShapes(tuning) && <p className="small muted">In standard tuning</p>}
     </div>
   )
 }

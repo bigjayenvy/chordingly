@@ -9,6 +9,7 @@ import type { Song } from '../songs/types'
 import { isPublished } from '../published/api'
 import { Problem } from './AddSong'
 import { Cover } from './Cover'
+import { tuningName, tuningNotes } from '../songs/tuning'
 import { WordsDrawer } from './WordsDrawer'
 import { Icon, type IconName, IN_PREMIUM, PremiumMark } from './Icon'
 import { MoreMenu } from './MoreMenu'
@@ -130,6 +131,13 @@ export function SongReady({ song, saved, own, everyones, onDevice, onEditHere, o
         <Tile name="Key" icon="note" value={key ?? 'Not set'} />
         <Tile name="Capo" icon="capo" value={song.capo ? `Fret ${song.capo}` : 'None'} />
         <Tile name="Tempo" icon="metronome" value={`${Math.round(bpm)} BPM`} />
+        <div className="tuning">
+          <dt className="small muted">Tuning</dt>
+          <dd className="label">
+            <Icon name="guitar" /> {tuningName(song.tuning)}
+            <span className="small muted">{tuningNotes(song.tuning)}</span>
+          </dd>
+        </div>
       </dl>
       <section className="view-card" aria-labelledby="view-row">
         <h2 className="label muted" id="view-row">

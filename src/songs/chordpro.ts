@@ -1,3 +1,4 @@
+import { readTuning } from './tuning'
 import { isStave, isTabLine } from './tab'
 import type { Chord, Line, Rights, Section, Song } from './types'
 
@@ -99,6 +100,11 @@ export function parseChordPro(text: string): ParseResult {
       case 'key':
         song.key = value
         break
+      case 'tuning': {
+        const tuning = readTuning(value)
+        if (tuning && tuning !== 'standard') song.tuning = tuning
+        break
+      }
       case 'capo':
         song.capo = wholeNumber(value, 0) ?? song.capo
         break

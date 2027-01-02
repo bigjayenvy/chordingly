@@ -3,6 +3,7 @@ import type { Shown } from '../player/preferences'
 import type { Timeline } from '../player/timeline'
 import type { Snapshot, Transport } from '../player/transport'
 import type { Song } from '../songs/types'
+import { tuningName } from '../songs/tuning'
 import { Icon } from './Icon'
 import { BarsStepper } from './BarsStepper'
 import { CampfireView } from './CampfireView'
@@ -55,6 +56,7 @@ export function PlayerHeader({ song, timeline, transport, now, note, highlight, 
                 </span>
               )}
               {song.capo > 0 && <span className="tag">Capo {song.capo} </span>}
+              {song.tuning && <span className="tag">{tuningName(song.tuning)} </span>}
               <span className="tag tempo-tag">{now.bpm} BPM</span>
               {note && <span className="tag"> {note}</span>}
             </p>

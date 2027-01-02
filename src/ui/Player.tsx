@@ -266,7 +266,7 @@ export function Player({ song: given, saved, playNow, onPlayed, onBars, onNext, 
           <Icon name="pause" />
         </button>
       )}
-      {openChord && <ChordPopup chord={openChord} player={player} onHeight={setPopupHeight} onLost={closeChord} />}
+      {openChord && <ChordPopup chord={openChord} tuning={song.tuning} player={player} onHeight={setPopupHeight} onLost={closeChord} />}
     </main>
   )
 }

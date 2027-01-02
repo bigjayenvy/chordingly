@@ -6,6 +6,7 @@ import { BPM_STEP, MAX_BPM, MIN_BPM } from '../player/transport'
 import { draftTitle, hasContent, isNewText, readDraft, rowsInNewKey, settled, startedWith, toSong, withKey, type Details, type Draft } from '../songs/draft'
 import { lookupKey } from '../songs/lookup'
 import { composerSearchUrl } from '../songs/search'
+import { ALL_TUNINGS, isTuning, tuningName, tuningNotes } from '../songs/tuning'
 import type { Song } from '../songs/types'
 import { likelyChords } from '../songs/editRows'
 import { addPart } from '../songs/parts'
@@ -558,6 +559,15 @@ function DetailsStep({ lookup, draft, onDraft, onNext, steps, onDone }: StepProp
               </option>
             ))}
           </Choice>
+          <div className="whole-row">
+          <Choice name="Tuning" icon="guitar" value={details.tuning ?? ''} onChange={(tuning) => set({ tuning: isTuning(tuning) ? tuning : undefined })}>
+            {[undefined, ...ALL_TUNINGS].map((tuning) => (
+              <option key={tuning ?? ''} value={tuning ?? ''}>
+                {tuningName(tuning)} ({tuningNotes(tuning)})
+              </option>
+            ))}
+          </Choice>
+          </div>
           <Choice
             name="Time signature"
             icon="time"

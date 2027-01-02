@@ -4058,6 +4058,7 @@ button.song {
   }
 
   .list-head .button {
+    padding-inline: var(--space-2);
     grid-row: 1 / span 2;
     grid-column: 2;
   }
@@ -4375,9 +4376,25 @@ button.song {
 
 /* On a short phone everything down to Play still shows at once. */
 @media (max-height: 600px) {
+  .song-page.page,
+  .song-page .tiles {
+    gap: var(--space-2);
+  }
+
   .song-page.page {
-    gap: var(--space-3);
-    padding-top: max(var(--space-3), env(safe-area-inset-top));
+    padding-top: max(var(--space-2), env(safe-area-inset-top));
+  }
+
+  .song-page .tiles > div {
+    padding-block: var(--space-1);
+  }
+
+  .song-page .listen-row {
+    min-height: calc(var(--space-8) + var(--space-2));
+  }
+
+  .song-page .listen-row .switch {
+    margin-block: 0;
   }
 }
 
@@ -4433,6 +4450,30 @@ button.song {
   border: 1px solid var(--edge);
   border-radius: var(--radius-md);
   background: var(--surface);
+}
+
+.whole-row {
+  grid-column: 1 / -1;
+}
+
+/* One line below the others, as its name can be long. */
+.tiles > .tuning {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.tiles dd .small {
+  margin-inline-start: var(--space-1);
+}
+
+@media (max-width: 340px) {
+  .tiles dd .small {
+    display: none;
+  }
 }
 
 .tiles dd {

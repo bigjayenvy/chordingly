@@ -1,6 +1,7 @@
 import { parseChordName } from '../chords/names'
 import { parseChordPro, readDirective, SECTION_WORDS, sectionHeading, type ParsedSong } from './chordpro'
 import { isStave, isTabLine } from './tab'
+import { readTuning } from './tuning'
 import type { Chord, Line, Section } from './types'
 
 // Reads a song pasted from anywhere: chords over lyrics, or ChordPro. The
@@ -290,6 +291,11 @@ function readSheet(lines: string[], text: string): Pasted {
 
 /** Lines above the song, such as "Capo: 2nd fret" or "Key: G". */
 function readFact(line: string, details: Pasted['details']): boolean {
+  const tuning = readTuning(line.match(/^\s*tuning\s*:\s*(.+)$/i)?.[1] ?? '')
+  if (tuning) {
+    if (tuning !== 'standard') details.tuning = tuning
+    return true
+  }
   const capo = line.match(/^\s*capo\b\D*(\d{1,2})\D*$/i)
   if (capo) {
     details.capo = Number(capo[1])

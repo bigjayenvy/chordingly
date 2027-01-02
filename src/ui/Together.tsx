@@ -339,7 +339,7 @@ function FollowSong({ following, song: original, shared }: {
           message={now.status === 'paused' || now.status === 'ended' ? message[now.status] : undefined}
         />
       </footer>
-      {open && <ChordPopup chord={open} player={player} onHeight={setPopupHeight} onLost={close} />}
+      {open && <ChordPopup chord={open} tuning={song.tuning} player={player} onHeight={setPopupHeight} onLost={close} />}
     </main>
   )
 }
